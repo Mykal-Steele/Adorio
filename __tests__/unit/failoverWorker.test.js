@@ -36,7 +36,8 @@ function fakeFetch(answers) {
     calls.push({
       host: url.origin,
       path: url.pathname + url.search,
-      method: input.method ?? 'GET',
+      method: input.method ?? init.method ?? 'GET',
+      body: init.body,
     });
     const answer = answers[url.origin];
     if (answer === 'hang') {
@@ -71,9 +72,10 @@ function setup({
   health,
   timeoutMs = 50,
   slowTimeoutMs = 200,
+  envExtra = {},
 } = {}) {
   const fetchImpl = fakeFetch(answers);
-  const env = { FAILOVER_STATE: makeKv(health) };
+  const env = { FAILOVER_STATE: makeKv(health), ...envExtra };
   const ctx = makeCtx();
   const worker = createWorker({ hosts, fetchImpl, timeoutMs, slowTimeoutMs, probeTimeoutMs: 50 });
   return { worker, fetchImpl, env, ctx };
@@ -245,6 +247,120 @@ describe('scheduled probe', () => {
     await worker.scheduled({}, env, ctx);
     await worker.scheduled({}, env, ctx);
     expect(env.FAILOVER_STATE.puts).toBe(0);
+  });
+});
+
+describe('failover alerts', () => {
+  const RESEND = 'https://api.resend.com';
+  const alertEnv = { RESEND_API_KEY: 're_test', ALERT_EMAIL: 'me@example.com' };
+  const emails = (fetchImpl) =>
+    fetchImpl.calls.filter((c) => c.host === RESEND).map((c) => JSON.parse(c.body));
+  const steady = { healthy: true, fail: 0, ok: 2 };
+  const allUp = { a: steady, b: steady, c: steady };
+
+  async function runCron(worker, env, ctx, times = 1) {
+    for (let i = 0; i < times; i += 1) {
+      await worker.scheduled({}, env, ctx);
+      await ctx.settle();
+    }
+  }
+
+  test('sends nothing while the primary stays up', async () => {
+    const { worker, fetchImpl, env, ctx } = setup({ health: allUp, envExtra: alertEnv });
+    await runCron(worker, env, ctx, 3);
+    expect(emails(fetchImpl)).toEqual([]);
+  });
+
+  test('emails once when traffic moves off the primary, naming the host now serving', async () => {
+    const answers = { 'https://a.example': 503 };
+    const { worker, fetchImpl, env, ctx } = setup({
+      answers,
+      health: allUp,
+      envExtra: alertEnv,
+    });
+    await runCron(worker, env, ctx, 4);
+    const sent = emails(fetchImpl);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].to).toEqual(['me@example.com']);
+    expect(sent[0].subject).toMatch(/\bb\b/);
+    expect(sent[0].text).toMatch(/\ba\b/);
+  });
+
+  test('emails again when the primary is back', async () => {
+    const answers = { 'https://a.example': 503 };
+    const { worker, fetchImpl, env, ctx } = setup({
+      answers,
+      health: allUp,
+      envExtra: alertEnv,
+    });
+    await runCron(worker, env, ctx, 2);
+    answers['https://a.example'] = 200;
+    await runCron(worker, env, ctx, 3);
+    const sent = emails(fetchImpl);
+    expect(sent).toHaveLength(2);
+    expect(sent[1].subject).toMatch(/\ba\b/);
+    expect(sent[1].subject).not.toEqual(sent[0].subject);
+  });
+
+  test('picks up a failover that live traffic caused, not only the probes', async () => {
+    const down = { healthy: false, fail: 2, ok: 0 };
+    const { worker, fetchImpl, env, ctx } = setup({
+      answers: { 'https://a.example': 503 },
+      health: { a: down, b: steady, c: steady },
+      envExtra: alertEnv,
+    });
+    await env.FAILOVER_STATE.put('alert-state', JSON.stringify({ serving: 'a' }));
+    await runCron(worker, env, ctx);
+    expect(emails(fetchImpl)).toHaveLength(1);
+  });
+
+  test('says every host is down when none is up', async () => {
+    const answers = {
+      'https://a.example': 503,
+      'https://b.example': 503,
+      'https://c.example': 503,
+    };
+    const { worker, fetchImpl, env, ctx } = setup({
+      answers,
+      health: allUp,
+      envExtra: alertEnv,
+    });
+    await runCron(worker, env, ctx, 3);
+    const sent = emails(fetchImpl);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].subject.toLowerCase()).toContain('down');
+  });
+
+  test('tries again on the next run when Resend fails', async () => {
+    const answers = { 'https://a.example': 503, [RESEND]: 500 };
+    const { worker, fetchImpl, env, ctx } = setup({
+      answers,
+      health: allUp,
+      envExtra: alertEnv,
+    });
+    await runCron(worker, env, ctx, 2);
+    expect(emails(fetchImpl)).toHaveLength(1);
+    answers[RESEND] = 200;
+    await runCron(worker, env, ctx, 2);
+    expect(emails(fetchImpl)).toHaveLength(2);
+  });
+
+  test('does nothing without an API key and still updates health', async () => {
+    const { worker, fetchImpl, env, ctx } = setup({
+      answers: { 'https://a.example': 503 },
+      health: allUp,
+    });
+    await runCron(worker, env, ctx, 2);
+    expect(emails(fetchImpl)).toEqual([]);
+    expect(env.FAILOVER_STATE.read().a.healthy).toBe(false);
+  });
+
+  test('a steady state costs no KV writes once the alert state is stored', async () => {
+    const { worker, env, ctx } = setup({ health: allUp, envExtra: alertEnv });
+    await runCron(worker, env, ctx);
+    const after = env.FAILOVER_STATE.puts;
+    await runCron(worker, env, ctx, 3);
+    expect(env.FAILOVER_STATE.puts).toBe(after);
   });
 });
 

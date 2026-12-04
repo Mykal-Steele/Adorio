@@ -1,6 +1,12 @@
 {
   "hosts": [
     {
+      "name": "cloudrun-sg",
+      "origin": "https://adorio-827690319645.asia-southeast1.run.app",
+      "platform": "cloud-run",
+      "region": "asia-southeast1"
+    },
+    {
       "name": "northflank-us",
       "origin": "https://p01--adorio--y9gwmvv64g9t.code.run",
       "platform": "northflank",

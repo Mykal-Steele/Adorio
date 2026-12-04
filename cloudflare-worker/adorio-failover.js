@@ -7,6 +7,10 @@ export const HOSTS = hostsFile.hosts.filter((host) => host.enabled !== false);
 
 const HEALTH_PATH = '/api/health';
 const KV_KEY = 'host-health';
+// Which host was serving when the last alert went out, so each change of host
+// sends one email instead of one every five minutes.
+const ALERT_KEY = 'alert-state';
+const ALERT_FROM = 'Adorio alerts <noreply@oakar.dev>';
 const FAIL_THRESHOLD = 2;
 const OK_THRESHOLD = 2;
 // /api/coding/run runs real code through Piston and normal runs have taken 5.6-5.9s,
@@ -86,6 +90,67 @@ export function createWorker({
     }
   }
 
+  const servingHost = (health) => hosts.find((host) => health[host.name]?.healthy !== false);
+
+  function alertMessage(serving, health) {
+    const primary = hosts[0].name;
+    const subject = !serving
+      ? 'Adorio is down: every host failed its health check'
+      : serving.name === primary
+        ? `Adorio is back on ${primary}`
+        : `Adorio failed over to ${serving.name}`;
+    const lines = hosts.map(
+      (host) => `${host.name}: ${health[host.name]?.healthy === false ? 'down' : 'up'}`,
+    );
+    const text = [
+      subject,
+      '',
+      ...lines,
+      '',
+      `Primary is ${primary}. Checked ${new Date().toISOString()} by the adorio-failover Worker.`,
+    ].join('\n');
+    return { subject, text };
+  }
+
+  async function sendAlert(env, message) {
+    try {
+      const res = await fetchImpl('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ from: ALERT_FROM, to: [env.ALERT_EMAIL], ...message }),
+        signal: AbortSignal.timeout(probeTimeoutMs),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  // Emails when the host serving traffic changes: a failover, a recovery, or
+  // every host down. The first run only records the current host. A failed send
+  // leaves the old state, so the next run tries again.
+  async function checkAlert(env, health) {
+    if (!env.RESEND_API_KEY || !env.ALERT_EMAIL) return;
+    const serving = servingHost(health);
+    const now = serving?.name ?? null;
+    let last;
+    try {
+      last = await env.FAILOVER_STATE.get(ALERT_KEY, { type: 'json' });
+    } catch {
+      return;
+    }
+    if (last && last.serving === now) return;
+    if (last && !(await sendAlert(env, alertMessage(serving, health)))) return;
+    try {
+      await env.FAILOVER_STATE.put(ALERT_KEY, JSON.stringify({ serving: now }));
+    } catch {
+      // the next run sends again, which beats missing the alert
+    }
+  }
+
   async function probe(host) {
     try {
       const res = await fetchImpl(host.origin + HEALTH_PATH, {
@@ -139,6 +204,7 @@ export function createWorker({
       if (hosts.some((host) => !sameHealth(health[host.name], next[host.name]))) {
         await writeHealth(env, next);
       }
+      await checkAlert(env, next);
     },
   };
 }
