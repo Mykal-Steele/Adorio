@@ -73,11 +73,19 @@ function setup({
   timeoutMs = 50,
   slowTimeoutMs = 200,
   envExtra = {},
+  cache,
 } = {}) {
   const fetchImpl = fakeFetch(answers);
   const env = { FAILOVER_STATE: makeKv(health), ...envExtra };
   const ctx = makeCtx();
-  const worker = createWorker({ hosts, fetchImpl, timeoutMs, slowTimeoutMs, probeTimeoutMs: 50 });
+  const worker = createWorker({
+    hosts,
+    fetchImpl,
+    timeoutMs,
+    slowTimeoutMs,
+    probeTimeoutMs: 50,
+    cache: cache ?? null,
+  });
   return { worker, fetchImpl, env, ctx };
 }
 
@@ -247,6 +255,133 @@ describe('scheduled probe', () => {
     await worker.scheduled({}, env, ctx);
     await worker.scheduled({}, env, ctx);
     expect(env.FAILOVER_STATE.puts).toBe(0);
+  });
+});
+
+// Stands in for caches.default: keyed by URL, keeps what put() stored.
+function makeCache() {
+  const store = new Map();
+  return {
+    store,
+    async match(request) {
+      const hit = store.get(request.url);
+      return hit ? hit.clone() : undefined;
+    },
+    async put(request, response) {
+      store.set(request.url, response.clone());
+    },
+  };
+}
+
+const page =
+  (cacheControl, extra = {}) =>
+  () =>
+    new Response('<html>page</html>', {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/html',
+        ...(cacheControl ? { 'Cache-Control': cacheControl } : {}),
+        ...extra,
+      },
+    });
+
+describe('edge cache for pages that do not change', () => {
+  async function twice(answer, init) {
+    const cache = makeCache();
+    const { worker, fetchImpl, env, ctx } = setup({
+      answers: { 'https://a.example': answer },
+      cache,
+    });
+    const first = await worker.fetch(req('/projects', init), env, ctx);
+    await ctx.settle();
+    const second = await worker.fetch(req('/projects', init), env, ctx);
+    await ctx.settle();
+    const originCalls = fetchImpl.calls.filter((c) => c.host === 'https://a.example').length;
+    return { first, second, originCalls, cache };
+  }
+
+  test('serves a prerendered page from the edge the second time', async () => {
+    const { first, second, originCalls } = await twice(page('s-maxage=31536000'));
+    expect(originCalls).toBe(1);
+    expect(first.headers.get('X-Edge-Cache')).toBe('MISS');
+    expect(second.headers.get('X-Edge-Cache')).toBe('HIT');
+    expect(await second.text()).toBe('<html>page</html>');
+  });
+
+  test('keeps a page at the edge for at most 10 minutes, so a deploy shows up on its own', async () => {
+    const { cache } = await twice(page('s-maxage=31536000'));
+    const stored = cache.store.get('https://adorio.space/projects');
+    expect(stored.headers.get('Cache-Control')).toBe('s-maxage=600');
+  });
+
+  test('keeps hashed build files for as long as the app says', async () => {
+    const { cache, originCalls } = await twice(page('public, max-age=31536000, immutable'));
+    expect(originCalls).toBe(1);
+    const stored = cache.store.get('https://adorio.space/projects');
+    expect(stored.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable');
+  });
+
+  test('never caches a page the app marks private or no-store', async () => {
+    const { originCalls } = await twice(
+      page('private, no-cache, no-store, max-age=0, must-revalidate'),
+    );
+    expect(originCalls).toBe(2);
+  });
+
+  test('never caches a response without a cache header, like the API', async () => {
+    const { originCalls } = await twice(page(null));
+    expect(originCalls).toBe(2);
+  });
+
+  test('never caches a response that sets a cookie', async () => {
+    const { originCalls } = await twice(page('s-maxage=600', { 'Set-Cookie': 'sid=1' }));
+    expect(originCalls).toBe(2);
+  });
+
+  test('skips the cache for in-app navigation, which gets a different payload at the same URL', async () => {
+    const { originCalls, cache } = await twice(page('s-maxage=600'), { headers: { RSC: '1' } });
+    expect(originCalls).toBe(2);
+    expect(cache.store.size).toBe(0);
+  });
+
+  test('skips the cache when an agent asks for the markdown copy', async () => {
+    const { originCalls, cache } = await twice(page('s-maxage=600'), {
+      headers: { Accept: 'text/markdown' },
+    });
+    expect(originCalls).toBe(2);
+    expect(cache.store.size).toBe(0);
+  });
+
+  test('skips the cache for requests that carry credentials', async () => {
+    const { originCalls } = await twice(page('s-maxage=600'), {
+      headers: { Authorization: 'Bearer x' },
+    });
+    expect(originCalls).toBe(2);
+  });
+
+  test('never caches a POST', async () => {
+    const { originCalls } = await twice(page('s-maxage=600'), { method: 'POST', body: 'x' });
+    expect(originCalls).toBe(2);
+  });
+
+  test('never caches an error', async () => {
+    const { originCalls } = await twice(
+      () => new Response('nope', { status: 404, headers: { 'Cache-Control': 's-maxage=600' } }),
+    );
+    expect(originCalls).toBe(2);
+  });
+
+  test('still serves a cached page when every host is down', async () => {
+    const cache = makeCache();
+    const answers = { 'https://a.example': page('s-maxage=600') };
+    const { worker, env, ctx } = setup({ answers, cache });
+    await worker.fetch(req('/projects'), env, ctx);
+    await ctx.settle();
+    answers['https://a.example'] = 503;
+    answers['https://b.example'] = 503;
+    answers['https://c.example'] = 503;
+    const res = await worker.fetch(req('/projects'), env, ctx);
+    expect(res.status).toBe(200);
   });
 });
 

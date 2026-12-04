@@ -20,6 +20,14 @@ To take a host out for a while, set `"enabled": false` on it and deploy the Work
 - A GET that times out or gets a 5xx is tried on the next host. A POST, PUT, PATCH or DELETE is only sent to the next host if the first one refused the connection. If it timed out it may already have been saved, so the visitor gets a 504 instead of a duplicate.
 - If every host is marked down, the Worker still tries them all in order before answering 502.
 
+## Edge cache
+
+The Worker keeps responses the app marks cacheable in Cloudflare's cache, so repeat visits don't reach Cloud Run (whose egress Google bills from the first GB in Asia), and those pages still load when every host is down. Responses carry `X-Edge-Cache: HIT` or `MISS`.
+
+- Cached: 200 responses with `s-maxage`, or `public` with `max-age`, and no `Set-Cookie`. In practice the prerendered pages, `llms.txt` and the hashed files in `/_next/static/`.
+- Never cached: anything `private`, `no-store` or `no-cache`, responses without a cache header (the API, `/social`), POSTs, errors, requests with `Authorization`, in-app navigation (`RSC` and `Next-Router-*` headers) and the markdown copy for agents.
+- Pages stay at the edge for 10 minutes at most, so a deploy shows up on its own. Hashed build files keep the app's one year, because each build gives them new names. CI's Purge Everything also clears the cache.
+
 ## Alerts
 
 When the host serving traffic changes, the Worker's cron run emails `ALERT_EMAIL` (set in `cloudflare-worker/wrangler.toml`) through Resend:

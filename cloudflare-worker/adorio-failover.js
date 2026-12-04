@@ -40,6 +40,51 @@ function nextHealth(entry = { healthy: true, fail: 0, ok: 0 }, passed) {
   return { healthy: entry.healthy && fail < FAIL_THRESHOLD, fail, ok: 0 };
 }
 
+// Edge cache for pages the app marks cacheable (prerendered pages, hashed build
+// files). It saves Cloud Run egress, which Google bills from the first GB in Asia,
+// and keeps those pages up when every host is down. The app decides what is
+// cacheable through Cache-Control; nothing private, cookie-setting or uncached is
+// stored.
+// Pages live at most 10 minutes at the edge, so a deploy shows up even if the CI
+// purge fails. Hashed build files change name every build, so they keep the
+// app's year.
+const PAGE_EDGE_SECONDS = 600;
+// Next.js answers these with a different payload at the same URL (in-app
+// navigation, prefetch), so they never touch the cache.
+const NEXT_ROUTER_HEADERS = [
+  'rsc',
+  'next-router-state-tree',
+  'next-router-prefetch',
+  'next-router-segment-prefetch',
+];
+
+function isCacheableRequest(request) {
+  if (request.method !== 'GET') return false;
+  if (request.headers.has('authorization')) return false;
+  if (NEXT_ROUTER_HEADERS.some((name) => request.headers.has(name))) return false;
+  // the markdown copy for agents lives at the same URL (see src/proxy.ts)
+  if ((request.headers.get('accept') ?? '').includes('text/markdown')) return false;
+  return true;
+}
+
+// Returns the Cache-Control to store the response under, or null to not store it.
+function edgeCacheControl(response) {
+  if (response.status !== 200 || response.headers.has('set-cookie')) return null;
+  const cc = (response.headers.get('cache-control') ?? '').toLowerCase();
+  if (!cc || /private|no-store|no-cache/.test(cc)) return null;
+  const seconds = (name) => Number(cc.match(new RegExp(`(?:^|[ ,])${name}=(\\d+)`))?.[1] ?? 0);
+  const ttl = seconds('s-maxage') || (/public/.test(cc) ? seconds('max-age') : 0);
+  if (ttl <= 0) return null;
+  if (cc.includes('immutable')) return response.headers.get('cache-control');
+  return `s-maxage=${Math.min(ttl, PAGE_EDGE_SECONDS)}`;
+}
+
+function withHeader(res, name, value) {
+  const headers = new Headers(res.headers);
+  headers.set(name, value);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
 const sameHealth = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 function withServedBy(res, name) {
@@ -55,6 +100,7 @@ export function createWorker({
   slowTimeoutMs = 20000,
   // Long enough for a host that scales to zero to start (4 to 8s on Cloud Run).
   probeTimeoutMs = 10000,
+  cache = globalThis.caches?.default ?? null,
 } = {}) {
   async function readHealth(env) {
     try {
@@ -159,6 +205,15 @@ export function createWorker({
         return new Response('Bad request', { status: 400 });
       }
 
+      const useCache = Boolean(cache) && isCacheableRequest(request);
+      // keyed by URL alone: the requests that get a different body at the same
+      // URL never reach the cache
+      const cacheKey = useCache ? new Request(url.toString()) : null;
+      if (useCache) {
+        const hit = await cache.match(cacheKey).catch(() => undefined);
+        if (hit) return withHeader(hit, 'X-Edge-Cache', 'HIT');
+      }
+
       const health = await readHealth(env);
       const isUp = (host) => health[host.name]?.healthy !== false;
       // Hosts marked down still go at the end: if every healthy host fails too,
@@ -169,7 +224,21 @@ export function createWorker({
 
       for (const host of order) {
         const { response, timedOut } = await tryHost(host, request, url, limitMs);
-        if (response && response.status < 500) return withServedBy(response, host.name);
+        if (response && response.status < 500) {
+          const served = withServedBy(response, host.name);
+          const store = useCache ? edgeCacheControl(served) : null;
+          if (!store) return served;
+          const headers = new Headers(served.headers);
+          headers.set('Cache-Control', store);
+          headers.delete('Vary');
+          const stored = new Response(served.body, { status: 200, headers });
+          ctx.waitUntil(cache.put(cacheKey, stored.clone()).catch(() => {}));
+          return withHeader(
+            withHeader(stored, 'Cache-Control', served.headers.get('cache-control')),
+            'X-Edge-Cache',
+            'MISS',
+          );
+        }
         ctx.waitUntil(recordFailure(env, host.name));
         if (response && !retrySafe) return withServedBy(response, host.name);
         if (timedOut && !retrySafe) return new Response('Gateway timeout', { status: 504 });
