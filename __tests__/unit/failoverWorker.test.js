@@ -304,6 +304,8 @@ describe('edge cache for pages that do not change', () => {
     const { first, second, originCalls } = await twice(page('s-maxage=31536000'));
     expect(originCalls).toBe(1);
     expect(first.headers.get('X-Edge-Cache')).toBe('MISS');
+    expect(first.headers.get('Cache-Control')).toBe('s-maxage=31536000');
+    expect(first.headers.has('X-Origin-Cache-Control')).toBe(false);
     expect(second.headers.get('X-Edge-Cache')).toBe('HIT');
     expect(await second.text()).toBe('<html>page</html>');
   });
@@ -312,6 +314,24 @@ describe('edge cache for pages that do not change', () => {
     const { cache } = await twice(page('s-maxage=31536000'));
     const stored = cache.store.get('https://adorio.space/projects');
     expect(stored.headers.get('Cache-Control')).toBe('s-maxage=600');
+  });
+
+  // Cloudflare adds the zone's browser TTL (max-age) to what cache.match returns,
+  // which would keep pages in visitors' browsers for hours after a deploy.
+  test('a cache hit tells the browser what the app said, not what the edge stored', async () => {
+    const cache = makeCache();
+    const { worker, env, ctx } = setup({
+      answers: { 'https://a.example': page('s-maxage=31536000') },
+      cache,
+    });
+    await worker.fetch(req('/projects'), env, ctx);
+    await ctx.settle();
+    const stored = cache.store.get('https://adorio.space/projects');
+    stored.headers.set('Cache-Control', 'max-age=14400, s-maxage=600');
+    const hit = await worker.fetch(req('/projects'), env, ctx);
+    expect(hit.headers.get('X-Edge-Cache')).toBe('HIT');
+    expect(hit.headers.get('Cache-Control')).toBe('s-maxage=31536000');
+    expect(hit.headers.has('X-Origin-Cache-Control')).toBe(false);
   });
 
   test('keeps hashed build files for as long as the app says', async () => {

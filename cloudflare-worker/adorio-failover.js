@@ -211,7 +211,16 @@ export function createWorker({
       const cacheKey = useCache ? new Request(url.toString()) : null;
       if (useCache) {
         const hit = await cache.match(cacheKey).catch(() => undefined);
-        if (hit) return withHeader(hit, 'X-Edge-Cache', 'HIT');
+        if (hit) {
+          // cache.match adds the zone's browser TTL to Cache-Control, so hand the
+          // browser the header the app sent instead
+          const headers = new Headers(hit.headers);
+          const original = headers.get('X-Origin-Cache-Control');
+          if (original) headers.set('Cache-Control', original);
+          headers.delete('X-Origin-Cache-Control');
+          headers.set('X-Edge-Cache', 'HIT');
+          return new Response(hit.body, { status: hit.status, headers });
+        }
       }
 
       const health = await readHealth(env);
@@ -230,14 +239,13 @@ export function createWorker({
           if (!store) return served;
           const headers = new Headers(served.headers);
           headers.set('Cache-Control', store);
+          headers.set('X-Origin-Cache-Control', served.headers.get('cache-control'));
           headers.delete('Vary');
-          const stored = new Response(served.body, { status: 200, headers });
-          ctx.waitUntil(cache.put(cacheKey, stored.clone()).catch(() => {}));
-          return withHeader(
-            withHeader(stored, 'Cache-Control', served.headers.get('cache-control')),
-            'X-Edge-Cache',
-            'MISS',
+          const [toCache, toBrowser] = served.body.tee();
+          ctx.waitUntil(
+            cache.put(cacheKey, new Response(toCache, { status: 200, headers })).catch(() => {}),
           );
+          return withHeader(new Response(toBrowser, served), 'X-Edge-Cache', 'MISS');
         }
         ctx.waitUntil(recordFailure(env, host.name));
         if (response && !retrySafe) return withServedBy(response, host.name);
