@@ -19,6 +19,7 @@ ai-slop/**/node_modules
 ai-slop/**/dist
 .github/
 scripts/
+!scripts/hosting/load-env.sh
 .husky/
 
 # Secrets — env_file/build-args inject what the container needs at runtime;
