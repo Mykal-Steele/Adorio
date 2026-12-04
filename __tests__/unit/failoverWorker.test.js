@@ -284,6 +284,7 @@ describe('failover alerts', () => {
     expect(sent[0].to).toEqual(['me@example.com']);
     expect(sent[0].subject).toMatch(/\bb\b/);
     expect(sent[0].text).toMatch(/\ba\b/);
+    expect(sent[0].html).toContain('<table');
   });
 
   test('emails again when the primary is back', async () => {

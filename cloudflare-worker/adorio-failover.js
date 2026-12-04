@@ -1,4 +1,5 @@
 import hostsFile from '../hosting/hosts.json' with { type: 'json' };
+import { buildAlertEmail } from './alert-email.js';
 
 // Hosts are tried in the order hosting/hosts.json lists them. Moving the app to
 // another platform means editing that file and running `wrangler deploy`, not
@@ -92,26 +93,6 @@ export function createWorker({
 
   const servingHost = (health) => hosts.find((host) => health[host.name]?.healthy !== false);
 
-  function alertMessage(serving, health) {
-    const primary = hosts[0].name;
-    const subject = !serving
-      ? 'Adorio is down: every host failed its health check'
-      : serving.name === primary
-        ? `Adorio is back on ${primary}`
-        : `Adorio failed over to ${serving.name}`;
-    const lines = hosts.map(
-      (host) => `${host.name}: ${health[host.name]?.healthy === false ? 'down' : 'up'}`,
-    );
-    const text = [
-      subject,
-      '',
-      ...lines,
-      '',
-      `Primary is ${primary}. Checked ${new Date().toISOString()} by the adorio-failover Worker.`,
-    ].join('\n');
-    return { subject, text };
-  }
-
   async function sendAlert(env, message) {
     try {
       const res = await fetchImpl('https://api.resend.com/emails', {
@@ -143,9 +124,16 @@ export function createWorker({
       return;
     }
     if (last && last.serving === now) return;
-    if (last && !(await sendAlert(env, alertMessage(serving, health)))) return;
+    const at = new Date();
+    if (last) {
+      const message = buildAlertEmail({ serving, hosts, health, now: at, since: last.since });
+      if (!(await sendAlert(env, message))) return;
+    }
     try {
-      await env.FAILOVER_STATE.put(ALERT_KEY, JSON.stringify({ serving: now }));
+      await env.FAILOVER_STATE.put(
+        ALERT_KEY,
+        JSON.stringify({ serving: now, since: at.toISOString() }),
+      );
     } catch {
       // the next run sends again, which beats missing the alert
     }

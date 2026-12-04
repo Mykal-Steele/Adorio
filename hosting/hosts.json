@@ -4,13 +4,15 @@
       "name": "cloudrun-sg",
       "origin": "https://adorio-827690319645.asia-southeast1.run.app",
       "platform": "cloud-run",
-      "region": "asia-southeast1"
+      "region": "asia-southeast1",
+      "dashboard": "https://console.cloud.google.com/run/detail/asia-southeast1/adorio/metrics?project=adorio"
     },
     {
       "name": "northflank-us",
       "origin": "https://p01--adorio--y9gwmvv64g9t.code.run",
       "platform": "northflank",
-      "region": "us-central"
+      "region": "us-central",
+      "dashboard": "https://app.northflank.com"
     }
   ]
 }
