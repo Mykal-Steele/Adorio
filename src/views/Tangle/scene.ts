@@ -620,7 +620,7 @@ export class TangleScene {
     const ease = (from: number, to: number, speed: number) =>
       this.still ? to : from + (to - from) * (1 - Math.exp(-dt * speed));
 
-    this.lift = ease(this.lift, this.liftGoal, 5);
+    this.lift = ease(this.lift, this.liftGoal, 8);
     this.lit = ease(this.lit, time > 0.1 ? 1 : 0, 3.2);
     this.dim = ease(this.dim, this.dimGoal, 6);
     const alone = this.tall && this.picked >= 0 && this.goal === this.combIndex;

@@ -50,7 +50,9 @@ export const wallFragment = /* glsl */ `
     vec2 soft = vec2(.006 + blur * .02) * vec2(1., ratio);
     vec2 edge = smoothstep(-soft, soft, uv) * smoothstep(-soft, soft, 1. - uv);
     vec3 c = texture2D(pic, uv, blur * 5.).rgb;
-    return vec4(c, edge.x * edge.y);
+    // The projector has an edge, so a slide on its way out never crosses the words
+    float gate = smoothstep(.5, .46, abs(at.x - frame.x) / frame.z);
+    return vec4(c, edge.x * edge.y * gate);
   }
 
   void main() {

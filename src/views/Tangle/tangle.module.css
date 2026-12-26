@@ -194,6 +194,11 @@
   mask-image: linear-gradient(transparent, #000 26px calc(100% - 44px), transparent);
 }
 
+/* Waits until the wires are out of the way */
+.stop[data-open] .story {
+  animation: show 0.3s 0.28s both;
+}
+
 .more p {
   color: var(--light);
 }
@@ -467,6 +472,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .stop[data-here] .word,
+  .stop[data-open] .story,
   .names li,
   .menu button {
     animation: none;
