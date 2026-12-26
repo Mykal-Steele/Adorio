@@ -349,7 +349,7 @@ export const portfolioData = {
       ],
       numbers: [
         'About 5 people use /social and /coding regularly, and about 20 when my class was on it.',
-        'Over 750 commits on main since January 2025, all mine apart from a few by Dependabot.',
+        'Over 750 commits on main since January 2025, all mine.',
         'Over 850 unit tests and about 80 integration tests.',
       ],
       hardPart:
