@@ -174,7 +174,11 @@ export const createWallet: MakeRoom = (to, { kit, calm, after, say, offer, beep 
           0.3 + Math.min(f, 1.25) * 0.86,
         );
         // Spins as it falls, then lies down with the 10 up
-        c.coin.rotation.set(-1.25 * Math.min(1, Math.max(0, f - 0.75) * 2.2), 0, (f / 2.2) * Math.PI * 4);
+        c.coin.rotation.set(
+          -1.25 * Math.min(1, Math.max(0, f - 0.75) * 2.2),
+          0,
+          (f / 2.2) * Math.PI * 4,
+        );
       }
     },
   };
