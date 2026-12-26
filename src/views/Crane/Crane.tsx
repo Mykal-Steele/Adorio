@@ -159,6 +159,10 @@ export default function Crane() {
   return (
     <main ref={root} className={s.port} data-mode={mode}>
       <div className={s.stage} aria-hidden="true">
+        <picture>
+          <source media="(max-aspect-ratio: 17/20)" srcSet="/port/first-phone.webp" />
+          <img src="/port/first.webp" alt="" />
+        </picture>
         <canvas ref={canvas} />
       </div>
 
@@ -382,7 +386,7 @@ export default function Crane() {
 // The shipping label. It hangs on the container's side and swings with it.
 function Label({ at }: { at: RefObject<HTMLDivElement | null> }) {
   return (
-    <div ref={at} className={s.label}>
+    <div ref={at} className={s.label} data-label>
       <dl>
         <div>
           <dt>From</dt>

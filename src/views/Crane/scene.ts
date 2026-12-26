@@ -92,6 +92,7 @@ export function startPort(
   const free = new Spring(0, 40, 12);
   const sink = new Spring(0, 160, 9);
   const swing = new Spring(0, 30, 2.4);
+  const carry = new Spring(0, 90, 19);
 
   // Rooms
   const rooms = makers.map((make, i) => {
@@ -199,7 +200,9 @@ export function startPort(
           // Between rooms the words move over like pages, everywhere else they fade
           x: slides && p > FIRST - 0.5 && p < END - 0.5 ? (k - p) * wide : 0,
           on:
-            slides && p >= FIRST && p <= JOBS ? 1 - part(off, 0.5, 0.95) : 1 - part(off, 0.12, 0.4),
+            slides && p >= FIRST && p <= JOBS
+              ? 1 - part(off, 0.5, 0.95)
+              : (1 - part(off, 0.12, 0.4)) * (k ? 1 : Math.min(1, Math.max(0, 1 - carry.value))),
         };
       }),
       (() => {
@@ -407,9 +410,13 @@ export function startPort(
     port.step(dt, time);
     yard.group.position.x = home;
     yard.group.visible = p > SKILLS - 1.5;
+    // On a phone the words stand where the next plots are painted, so only one of them shows
+    carry.to = phone && held ? 1 : 0;
+    carry.step(dt);
     port.clear(
-      yard.group.visible ? nearest(home) + 1 : -1,
-      phone && hoist.standing ? part(p, 0.3, 0.9) : 1,
+      yard.group.visible,
+      nearest(home),
+      phone ? Math.max(part(p, 0.3, 0.9), Math.min(1, Math.max(0, carry.value))) : 1,
     );
     if (yard.group.visible) yard.step(dt, time);
     const near = p - FIRST;

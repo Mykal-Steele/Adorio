@@ -57,10 +57,17 @@
   inset: 0;
   height: 100svh;
 }
-.stage canvas {
+.stage :is(canvas, img) {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
+}
+.stage img {
+  object-fit: cover;
+}
+.stage canvas {
   opacity: 0;
   transition: opacity 0.35s;
 }
@@ -130,7 +137,7 @@
   opacity: 1;
   pointer-events: auto;
 }
-.words > * {
+.port .words > * {
   max-width: 1240px;
   margin-inline: auto;
 }
@@ -555,15 +562,17 @@
   background: var(--ground);
 }
 .port[data-mode='flat'] .stage {
-  position: absolute;
-  height: 88px;
-  background: var(--cobalt);
+  position: relative;
+  height: min(56vw, 60svh);
 }
-.port[data-mode='flat'] canvas {
+.port[data-mode='flat'] :is(canvas, .sound) {
   display: none;
 }
+.port[data-mode='flat'] .stage img {
+  object-position: top;
+}
 .port[data-mode='flat'] .top {
-  position: relative;
+  position: absolute;
 }
 .port[data-mode='flat'] .stop {
   height: auto;
@@ -587,6 +596,9 @@
   opacity: 1 !important;
   transform: none !important;
   pointer-events: auto !important;
+}
+.port[data-mode='flat'] h2.sr {
+  margin-bottom: 16px;
 }
 .port[data-mode='flat'] .sr {
   position: static;

@@ -51,6 +51,19 @@ export default function LandingPage() {
   return (
     <>
       <JsonLd data={profilePageJsonLd()} />
+      <link rel="preload" as="image" href="/port/first.webp" media="(min-aspect-ratio: 17/20)" />
+      <link
+        rel="preload"
+        as="image"
+        href="/port/first-phone.webp"
+        media="(max-aspect-ratio: 17/20)"
+      />
+      <noscript>
+        <style>{`main[data-mode] section{height:auto!important;padding:40px 0}
+main[data-mode] section:first-of-type{padding-top:70svh}
+main[data-mode] [data-words]{position:relative!important;top:auto!important;opacity:1!important;pointer-events:auto!important}
+main[data-mode] [data-label]{position:static!important;opacity:1!important;pointer-events:auto!important;margin:0 24px 28px}`}</style>
+      </noscript>
       <Crane />
     </>
   );
