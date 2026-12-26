@@ -112,11 +112,16 @@
     0 0 16px rgb(0 0 0 / 0.7);
 }
 
-.top > *:hover,
-.sound:hover,
 .top > [aria-current],
 .top > [aria-expanded='true'] {
   color: var(--amber) !important;
+}
+
+@media (hover: hover) {
+  .top > *:hover,
+  .sound:hover {
+    color: var(--amber) !important;
+  }
 }
 
 .sound {

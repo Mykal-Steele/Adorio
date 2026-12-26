@@ -706,6 +706,24 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
     return ray.intersectObject(object, true)[0] ?? null;
   };
 
+  // The top edge is easy to grab, also a little outside it, where the loose corner sticks out
+  const sheet = new THREE.Plane();
+  function onSeal(e: PointerEvent) {
+    if (!held || held.open || held.item === 'sticker' || held.item.kind === 'can') return false;
+    if (Math.cos(held.yaw) < 0.7) return false;
+    aim(e);
+    const { group, item } = held;
+    sheet.setFromNormalAndCoplanarPoint(
+      V(0, 0, 1).applyQuaternion(group.quaternion),
+      group.position,
+    );
+    const at = ray.ray.intersectPlane(sheet, V());
+    if (!at) return false;
+    group.worldToLocal(at);
+    const { w, h } = bagSize(item);
+    return Math.abs(at.x) < w * 0.64 && at.y > h * 0.3 && at.y < h * 0.62;
+  }
+
   function setOver(slot: Slot | null, other: THREE.Object3D | null = null) {
     if (overSlot !== slot) {
       if (overSlot) overSlot.over = 0;
@@ -829,11 +847,7 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
         held.prints.length && touches(e, held.prints[held.index].mesh) ? 'card' : 'no';
       return;
     }
-    const hit = touches(e, held.group);
-    if (hit && held.item !== 'sticker' && held.item.kind !== 'can' && Math.cos(held.yaw) > 0.7) {
-      const local = held.group.worldToLocal(hit.point.clone());
-      if (local.y > heightOf(held.item) * 0.33) held.dragging = 'tear';
-    }
+    if (onSeal(e)) held.dragging = 'tear';
   };
 
   const onMove = (e: PointerEvent) => {
@@ -873,13 +887,11 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
     if (held) {
       const overCard = held.open && held.prints.length && touches(e, held.prints[held.index].mesh);
       const hit = !held.open && touches(e, held.group);
-      const top = hit && held.group.worldToLocal(hit.point.clone()).y > heightOf(held.item) * 0.33;
-      const tears = top && held.item !== 'sticker' && held.item.kind !== 'can';
       canvas.style.cursor = overCard
         ? held.zoom
           ? 'zoom-out'
           : 'zoom-in'
-        : tears && Math.cos(held.yaw) > 0.7
+        : onSeal(e)
           ? 'ew-resize'
           : hit
             ? 'grab'
@@ -941,9 +953,9 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
       else putDown();
       return;
     }
-    if (touches(e, h.group)) {
-      if (was === 'tear') open();
-      else turn();
+    if (was === 'tear') open();
+    else if (touches(e, h.group)) {
+      turn();
     } else putDown();
   };
 
