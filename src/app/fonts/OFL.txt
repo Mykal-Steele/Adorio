@@ -2,6 +2,13 @@ Copyright 2017 The Playfair Display Project Authors (https://github.com/clausegg
 Copyright 2019 The Karla Project Authors (https://github.com/googlefonts/karla)
 Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime).
 Copyright (c) 2010-2012 Patrick Wagesreiter (mail@patrickwagesreiter.at)
+Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
+Copyright 2022 The Bagel Fat Project Authors (https://github.com/JAMO-TYPEFACE/BagelFat)
+Copyright (c) 2011 Fontstage (info@fontstage.com), with Reserved Font Name "Chango"
+Copyright (c) 2011 Juan Montoreano (juan@remolacha.biz), with Reserved Font Names "Lilita One"
+Copyright (c) 2015 Jonny Pinhorn (jonpinhorn.typedesign@gmail.com)
+Copyright 2011 The Rammetto Project Authors (https://github.com/googlefonts/RammettoFont), with Reserved Font Name Rammetto.
+Copyright 2020 The Dela Gothic Project Authors (https://github.com/syakuzen/DelaGothic)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

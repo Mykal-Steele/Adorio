@@ -1,0 +1,593 @@
+:global(body):has(.page) {
+  overflow: hidden;
+  background: #08090b;
+}
+
+.page {
+  --amber: #ffb33e;
+  --paper: #f3f1ea;
+  --black: #08090b;
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--black);
+  color: #eef0ee;
+  font:
+    400 clamp(17px, 1.2vw, 23px) / 1.5 var(--font-machine),
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.page a {
+  color: inherit;
+}
+
+.page :focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.page [hidden] {
+  display: none;
+}
+
+.canvas,
+.poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.canvas {
+  display: block;
+  touch-action: none;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+.canvas[data-on] {
+  opacity: 1;
+}
+
+.poster {
+  background: var(--black) url('/vending/night.webp') center / auto 100% no-repeat;
+}
+
+.poster[data-gone] {
+  visibility: hidden;
+  transition: visibility 0s 0.6s;
+}
+
+/* No 3D here: the picture stays, and steps back when there's something to read */
+.page[data-flat] .canvas {
+  display: none;
+}
+
+.page[data-flat][data-held] .poster,
+.page[data-flat][data-place='stool'] .poster {
+  filter: brightness(0.18);
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The menu and the sound switch */
+.top {
+  position: absolute;
+  z-index: 3;
+  top: 14px;
+  right: 24px;
+  display: flex;
+  gap: 4px;
+}
+
+.top > *,
+.sound {
+  padding: 10px 14px !important;
+  font-weight: 700 !important;
+  font-size: 17px !important;
+  text-decoration: none;
+  text-shadow:
+    0 0 6px rgb(0 0 0 / 0.9),
+    0 0 16px rgb(0 0 0 / 0.7);
+}
+
+.top > *:hover,
+.sound:hover,
+.top > [aria-current],
+.top > [aria-expanded='true'] {
+  color: var(--amber) !important;
+}
+
+.sound {
+  position: absolute;
+  z-index: 3;
+  right: 24px;
+  bottom: 12px;
+  color: #c9cecf !important;
+}
+
+/* The show gets the whole stage */
+.top,
+.sound {
+  transition: opacity 0.3s;
+}
+
+.page[data-drop] .top:not(:focus-within, :hover) {
+  opacity: 0;
+}
+
+.page[data-list] .sound {
+  display: none;
+}
+
+/* Dark behind the words while you sit and read */
+.page::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to left,
+    rgb(5 6 7 / 0.94) 30%,
+    rgb(5 6 7 / 0.8) 38%,
+    transparent 52%
+  );
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+.page[data-place='stool']::after {
+  opacity: 1;
+}
+
+.under {
+  display: none;
+}
+
+.tag {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  top: 0;
+  padding: 5px 12px 6px;
+  border-radius: 6px;
+  background: var(--paper);
+  color: #14161a;
+  font-weight: 700;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.14s;
+  white-space: nowrap;
+}
+
+/* The words beside whatever you're holding */
+.hand {
+  position: absolute;
+  z-index: 2;
+  right: max(5vw, 28px);
+  top: 50%;
+  width: min(23em, 31vw);
+  max-height: 80dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #4b5157 transparent;
+  padding: 4px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(24px, -50%);
+  transition:
+    opacity 0.2s,
+    transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1),
+    visibility 0s 0.2s;
+}
+
+.hand[data-on] {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%);
+  transition-delay: 0.16s, 0.1s, 0s;
+}
+
+.page[data-zoom] .hand,
+.page[data-list] .hand {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.hand h2 {
+  margin: 0 0 0.35em;
+  font-size: 2em;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  font-weight: 800;
+  text-wrap: balance;
+}
+
+.hand p {
+  margin: 0 0 1em;
+  color: #d6dad9;
+  text-wrap: pretty;
+}
+
+.hand p.what {
+  font-size: 1.12em;
+  line-height: 1.45;
+  color: #f6f5f0;
+}
+
+.act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 1.2em 0;
+}
+
+.act button {
+  padding: 11px 18px;
+  border-radius: 8px;
+  font-weight: 700;
+  background: #2a2f34;
+  transition:
+    transform 0.12s,
+    background 0.15s;
+}
+
+.act button:hover {
+  background: #3a4147;
+}
+
+.act button[data-main] {
+  background: var(--amber);
+  color: #17130a;
+}
+
+.act button[data-main]:hover {
+  background: #ffc76e;
+}
+
+.act button:active {
+  transform: scale(0.96);
+}
+
+.act button span {
+  font-weight: 500;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 22px;
+}
+
+.links a,
+.used button {
+  padding: 8px 0 !important;
+  font-weight: 700 !important;
+  color: #fff !important;
+  text-decoration: underline;
+  text-decoration-color: var(--amber);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+.links a:hover,
+.used button:hover {
+  color: var(--amber) !important;
+}
+
+.used button {
+  margin-right: 14px;
+}
+
+.hand h2.canName {
+  font-size: 1.5em;
+}
+
+.skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin: 0 0 0.9em;
+}
+
+.skills button {
+  padding: 6px 0;
+  color: #aab0b2;
+  font-weight: 700;
+  border-bottom: 2px solid transparent;
+}
+
+.skills button:hover {
+  color: #fff;
+}
+
+.skills button[aria-pressed='true'] {
+  color: #fff;
+  border-color: var(--amber);
+}
+
+/* The machine's display, as big as the page */
+.list {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: auto;
+  background: #0e0903;
+  color: var(--amber);
+  outline: none !important;
+  opacity: 0;
+  visibility: hidden;
+  /* Grows out of the display on the machine */
+  clip-path: inset(18% 34% 70% 58% round 8px);
+  transition:
+    clip-path 0.42s cubic-bezier(0.3, 0.9, 0.2, 1),
+    opacity 0.12s 0.24s,
+    visibility 0s 0.42s;
+}
+
+.list[data-on] {
+  opacity: 1;
+  visibility: visible;
+  clip-path: inset(0 0 0 0 round 0);
+  transition-delay: 0s;
+  transition-duration: 0.42s, 0.08s, 0s;
+}
+
+.listInside {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 0 clamp(32px, 5vw, 96px);
+  padding: 84px clamp(24px, 5vw, 96px) 72px;
+  max-width: 1900px;
+  margin: 0 auto;
+}
+
+.shelf h2 {
+  margin: 0 0 0.5em;
+  font-size: 1.35em;
+  font-weight: 800;
+  color: #ffd592;
+}
+
+.shelf h2:not(:first-child) {
+  margin-top: 1.6em;
+}
+
+.shelf ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.shelf li a {
+  text-decoration: none;
+}
+
+.shelf:first-child li a {
+  display: grid;
+  grid-template-columns: 2.6em 1fr;
+  padding: 0.32em 0;
+  line-height: 1.32;
+}
+
+.shelf:first-child li span {
+  grid-row: span 2;
+  font-weight: 700;
+  color: #b87b22;
+}
+
+.shelf:first-child li em {
+  font-style: normal;
+  color: #d79a3c;
+}
+
+.shelf strong {
+  font-weight: 700;
+}
+
+.shelf a:hover,
+.shelf a:hover em,
+.shelf a:hover span {
+  color: #fff3dc !important;
+}
+
+.canRow h3 {
+  margin: 0;
+  font-size: 1em;
+  font-weight: 700;
+}
+
+.canRow h3 span {
+  display: inline-block;
+  width: 2em;
+  color: #b87b22;
+}
+
+.canRow p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  margin: 0 0 0.8em 2.1em;
+}
+
+.canRow p a {
+  padding: 2px 0;
+  color: #d79a3c;
+  text-decoration: none;
+}
+
+.plain li {
+  margin: 0 0 0.6em;
+  line-height: 1.4;
+  color: #d79a3c;
+}
+
+.plain li strong,
+.plain li a {
+  color: var(--amber);
+  font-weight: 700;
+}
+
+.plain li a {
+  text-decoration: underline !important;
+  text-decoration-thickness: 1px !important;
+  text-underline-offset: 4px;
+}
+
+.flatPicture {
+  position: absolute;
+  z-index: 2;
+  left: 5vw;
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: 54vw;
+  max-height: 76dvh;
+  border: 8px solid var(--paper);
+  border-radius: 14px;
+}
+
+@media (max-width: 1100px) {
+  .listInside {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 759px) {
+  .page {
+    font-size: 17px;
+  }
+
+  .poster {
+    background-image: url('/vending/night-phone.webp');
+  }
+
+  .page[data-flat] .poster {
+    background-image: url('/vending/night-phone-still.webp');
+  }
+
+  .top {
+    top: 0;
+    left: 0;
+    right: 0;
+    justify-content: space-between;
+    gap: 0;
+    padding: 6px 6px 22px;
+    background: linear-gradient(rgb(5 6 7 / 0.88) 45%, transparent);
+  }
+
+  .top > * {
+    padding: 12px 10px !important;
+    font-size: 16px !important;
+  }
+
+  .sound {
+    right: 6px;
+    bottom: 4px;
+    font-size: 16px !important;
+  }
+
+  .under {
+    display: block;
+    position: absolute;
+    left: 16px;
+    bottom: 14px;
+    margin: 0;
+    color: #d6dad9;
+    pointer-events: none;
+    text-shadow: 0 0 8px #000;
+  }
+
+  .page[data-held] .sound,
+  .page[data-held] .under,
+  .page[data-place='stool'] .sound,
+  .page[data-place='stool'] .under {
+    display: none;
+  }
+
+  .hand {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: auto;
+    max-height: 41dvh;
+    padding: 4px 20px 26px;
+    mask-image: linear-gradient(#000 calc(100% - 30px), transparent);
+    transform: translateY(24px);
+  }
+
+  .hand[data-on] {
+    transform: none;
+  }
+
+  .page::after {
+    background: linear-gradient(to top, rgb(5 6 7 / 0.96) 40%, transparent 56%);
+  }
+
+  .hand h2 {
+    font-size: 1.6em;
+  }
+
+  .hand p.what {
+    font-size: 1.04em;
+  }
+
+  .act {
+    margin: 0.8em 0;
+    gap: 8px;
+  }
+
+  .act button {
+    padding: 12px 13px;
+  }
+
+  .listInside {
+    grid-template-columns: 1fr;
+    padding: 72px 20px 48px;
+  }
+
+  .shelf + .shelf {
+    margin-top: 2em;
+  }
+
+  .list {
+    clip-path: inset(20% 5% 70% 60% round 8px);
+  }
+
+  .flatPicture {
+    left: 5vw;
+    top: 30%;
+    max-width: 90vw;
+    max-height: 44dvh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page *,
+  .page *::before {
+    transition: none !important;
+  }
+}
