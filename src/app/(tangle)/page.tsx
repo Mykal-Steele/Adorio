@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { About } from '@/views/Portfolio/pages/About';
+import Tangle from '@/views/Tangle/Tangle';
 import { JsonLd } from '@/components/JsonLd';
 import { profilePageJsonLd } from '@/lib/identity';
 
@@ -51,7 +51,7 @@ export default function LandingPage() {
   return (
     <>
       <JsonLd data={profilePageJsonLd()} />
-      <About />
+      <Tangle />
     </>
   );
 }
