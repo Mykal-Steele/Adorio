@@ -67,28 +67,28 @@ npm run test:prod        # integration tests against prod containers
 ### Request Flow (Production)
 
 ```
-Browser → Cloudflare CDN (SSL mode: Full strict) → Azure Container Apps ingress (managed TLS, Envoy)
-  └─ Container App `adorio` (single active revision, minReplicas 1, autoscale to 3)
-       └─ Nginx (plain HTTP :8080 — Container Apps terminates TLS at the platform edge)
+Browser → Cloudflare CDN (SSL mode: Full strict) → failover Worker → Cloud Run (Northflank if Cloud Run is down)
+  └─ Service `adorio` (asia-southeast1, scales 0 to 1)
+       └─ Nginx (plain HTTP :8080, TLS ends at the platform edge)
             ├─ /api/*          → localhost:3000 (Express backend)
             ├─ /cao/*          → static files /usr/share/nginx/html/cao/ (ai-slop)
             ├─ /_next/static/* → localhost:3001 (Next.js, 1yr cache)
             └─ /*              → localhost:3001 (Next.js SSR, proxy_buffering off)
 ```
 
-The backend, Next.js standalone server, and Nginx all run in the same Docker container, same as before the Azure migration. `nginx.production.conf` no longer terminates TLS itself (dropped in the migration — Container Apps' ingress does that now with a free managed certificate). `nginx.production.conf` / `nginx.development.conf` are still selected at image build time via the `$ENV` build arg.
+The backend, Next.js standalone server, and Nginx all run in the same Docker container on every host. `nginx.production.conf` / `nginx.development.conf` are selected at image build time via the `$ENV` build arg. The production config listens on plain HTTP, because the hosts terminate TLS at their edge.
 
-**Custom domain**: `adorio.space` and `www.adorio.space` are both bound to the Container App with Azure-managed certificates (`SniEnabled`). Root domain uses an A record to the Container Apps environment's static IP + `HTTP` validation (apex domains can't use CNAME/managed-cert validation the way subdomains can); `www` uses a CNAME straight to the container app's default FQDN + `CNAME` validation. Both records are proxied through Cloudflare (SSL mode `Full (strict)`, safe now that the origin presents a real trusted cert instead of a manually mounted one).
+**Routing**: the Worker in `cloudflare-worker/` sends each request to the first healthy host in `hosting/hosts.json`. Every response carries an `X-Served-By` header with the host that answered.
 
 ### Hosting
 
-- **Platform**: Azure Container Apps — region `southeastasia`, resource group `adorio-prod-rg`, subscription funded by a recurring $150/mo Visual Studio Enterprise credit
-- **Compute**: single Container App (`adorio`) — 1.0 vCPU / 2Gi memory, `minReplicas: 1` (always warm, no cold start), `maxReplicas: 3`, `/api/health` wired as both liveness and readiness probe
-- **Registry**: Azure Container Registry `adorioacr` — the container app pulls images via its own user-assigned managed identity (`AcrPull`), no admin credentials on the registry
-- **Deploys**: a separate user-assigned managed identity authenticates GitHub Actions via OIDC (no stored secret) with `AcrPush` + `Container Registry Tasks Contributor` (registry-scoped) and `Container Apps Contributor` (resource-group-scoped) — see `infra/main.bicep`
-- **Infra as code**: `infra/main.bicep` (app stack: environment, registry, container app, identities, RBAC) and `infra/budget.bicep` (subscription cost budget) — both applied manually, **not** run automatically by CI. Apply `main.bicep` with `node infra/deploy.mjs` (add `--what-if` for a dry run): it loads secrets from `.env.production` and passes the image that is running now. `containerImage` has no default on purpose, so a template apply can never reset the live app to some other image. Don't `source` `.env.production` in a shell: the `&` in `MONGO_URI` drops that variable
-- **Budget guardrail**: subscription-level Azure Cost Management budget, $150/mo, email alerts at 50/80/100% actual spend and 100% forecasted — alert-only, does not cap or throttle spend automatically
-- **Code runner (Piston)**: one VM, `adorio-piston-vm` (`Standard_D4as_v5`), defined in `infra/piston.bicep`. It is deallocated whenever nobody is running Java/Python code, so it bills by the hour of real use. The backend starts it when a logged-in user opens a Java/Python problem, keeps it on for `PISTON_IDLE_MINUTES` (30) after each run, and deallocates it after that (`backend/services/codeRunnerService.js`). An admin can hold it on for a class from the practice page. Safeguards: a daily on-time cap (`PISTON_DAILY_LIMIT_MINUTES`, 480), and a timer on the VM itself that deallocates it after 5 hours without a submission in case the backend never does. The backend acts through its own identity (`adorio-piston-control-identity`) with a custom role limited to read, start, and deallocate on that one VM
+See `hosting/README.md` for how the hosts, failover, edge cache and alerts work.
+
+- **Primary**: Google Cloud Run, service `adorio` in project `adorio`, region `asia-southeast1` (1 vCPU / 512Mi, min 0 and max 1 instances)
+- **Failover**: Northflank builds the same commit on its own
+- **Env vars**: on Cloud Run they live in one Secret Manager secret, `adorio-env`, mounted as a file that `scripts/hosting/load-env.sh` exports at startup. Northflank has its own copy in its dashboard
+- **Azure**: Azure Container Apps hosted the site until Azure access ended in November 2026. `infra/main.bicep`, `infra/budget.bicep` and `infra/deploy.mjs` are from that setup and deploy nothing today
+- **Code runner (Piston)**: written for one Azure VM, `adorio-piston-vm` (`Standard_D4as_v5`), defined in `infra/piston.bicep`. It is deallocated whenever nobody is running Java/Python code, so it bills by the hour of real use. The backend starts it when a logged-in user opens a Java/Python problem, keeps it on for `PISTON_IDLE_MINUTES` (30) after each run, and deallocates it after that (`backend/services/codeRunnerService.js`). An admin can hold it on for a class from the practice page. Safeguards: a daily on-time cap (`PISTON_DAILY_LIMIT_MINUTES`, 480), and a timer on the VM itself that deallocates it after 5 hours without a submission in case the backend never does. The backend acts through its own identity (`adorio-piston-control-identity`) with a custom role limited to read, start, and deallocate on that one VM
 - **Database**: MongoDB Atlas (connection via `MONGO_URI`)
 - **Images**: Cloudinary
 
@@ -102,11 +102,11 @@ Pipeline order (each step gates the next):
 2. **Lint** — `npm run lint`
 3. **TypeScript + build** — `npm run build`
 4. **Integration tests** — spins up prod Docker containers, runs Puppeteer tests (`npm run test:prod`)
-5. **Deploy** — authenticates to Azure via OIDC (`azure/login`, no stored client secret), builds and pushes the image with `az acr build` (runs the existing multi-stage `Dockerfile` unmodified via ACR Tasks, cloud-side), rolls out the new image with `az containerapp update`, verifies `/api/health` actually comes back healthy on the real FQDN with `scripts/wait-for-url.cjs` before the job succeeds — a revision that never goes healthy fails the deploy loudly instead of silently leaving a broken revision live — then purges the whole Cloudflare cache via the API
+5. **Deploy** — signs in to Google Cloud with Workload Identity (no stored key), builds and pushes the image to Artifact Registry, deploys it to the Cloud Run service, checks `/api/health` with `scripts/wait-for-url.cjs`, then purges the whole Cloudflare cache via the API. Only the image changes; the rest of the service config stays as it is
 
 **Why the Cloudflare purge step exists**: Next.js serves prerendered pages (like `/`) with `Cache-Control: s-maxage=31536000` (1 year). Cloudflare takes that literally and will keep serving the same cached HTML for up to a year without re-checking origin. Since `output: 'standalone'` builds only ship the current build's `_next/static/chunks/`, a stale cached HTML page from before a deploy points at chunk hashes that no longer exist on disk — every asset 404s (served as `text/plain`, which the browser refuses to run/apply due to strict MIME checking) and the page never hydrates, showing a white screen. Purging on every successful deploy forces Cloudflare to re-fetch HTML that matches what's actually on disk. If this ever needs doing manually: Cloudflare dashboard → Caching → Configuration → Purge Everything.
 
-Secrets stored in GitHub: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` (identify the deploy-time managed identity — no password or key material, just identifiers), `CLOUDFLARE_ZONE_ID` + `CLOUDFLARE_API_TOKEN` (token scoped to `Zone.Cache Purge` only, for the `adorio.space` zone), plus all app env vars injected during the integration-test step. Runtime secrets the live Container App actually uses (`MONGO_URI`, `JWT_SECRET`, etc.) are baked in separately via the Bicep deployment, not by this pipeline.
+Secrets stored in GitHub: `CLOUDFLARE_ZONE_ID` + `CLOUDFLARE_API_TOKEN` for the purge, plus the app env vars the integration tests use. The deploy job needs no stored Google Cloud key.
 
 ### Frontend Architecture (`src/`)
 
@@ -196,9 +196,9 @@ All backend code uses ES Modules (`"type": "module"`). The pattern is strict **C
 
 **Rate limits**: 300 req/15 min general; 30 req/10 min for post creation; 60 req/1 min for likes; 20 req/5 min for secret message retrieval.
 
-**Never answer 5xx for "the code runner is off or starting".** The Cloudflare failover worker treats any 5xx from the Azure backend as the primary being down, and two in a row fail the whole site over to Northflank. `/api/coding/run` answers 409 with `details.code = 'RUNNER_NOT_READY'` instead, and the runner status routes always answer 200 with a `state`.
+**Never answer 5xx for "the code runner is off or starting".** The Cloudflare failover worker treats any 5xx from the primary host as that host being down, and two in a row move the whole site to Northflank. `/api/coding/run` answers 409 with `details.code = 'RUNNER_NOT_READY'` instead, and the runner status routes always answer 200 with a `state`.
 
-**The Northflank failover copy cannot start the code runner** (it has no Azure identity, and `PISTON_VM_RESOURCE_ID` is not set there). It reports the runner as `offline` unless the VM happens to be on, and the practice page shows a maintenance message. This is intended.
+**Hosts outside Azure cannot start the code runner** (they have no Azure identity). A host without `PISTON_VM_RESOURCE_ID` reports the runner as `offline` unless the VM happens to be on, and the practice page shows a maintenance message. This is intended.
 
 **SecretEnv (`GET /api/secretenv`, `GET /api/secretenv/:name`) is intentionally unauthenticated** — it is a personal, curl-friendly encrypted message saver. Named envs use a passphrase with AES-256-GCM; legacy records use the old password+email hash. Do not add auth middleware to these routes.
 
@@ -293,15 +293,15 @@ One centralized set at the repo root — frontend, backend, and Docker dev all r
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `.env`                         | Docker Compose's own `${VAR}` substitution inside `docker-compose*.yml` (currently just `VITE_GEMINI_API_KEY`) — not app runtime config                           |
 | `.env.development`             | Local dev, all of it: native `npm run dev` / `npm run dev:backend`, and `docker compose up --build` (`env_file:`)                                                 |
-| `.env.production`              | Local "production-mode" testing only (`npm run bs`, `docker-compose.prod.yml`) — real prod secrets live in Azure Container App config, set via `infra/main.bicep` |
+| `.env.production`              | Local "production-mode" testing only (`npm run bs`, `docker-compose.prod.yml`) — real prod secrets live in Secret Manager, see `hosting/README.md`                |
 | `ai-slop/.../.env.development` | The ai-slop Vite app's own build — only `VITE_GEMINI_API_KEY`, since that's the only var its code reads                                                           |
 | `backend-go/.env`              | The experimental (undeployed) Go backend — only `JWT_SECRET`/`MONGO_URI`, kept in sync manually                                                                   |
 | `scripts/.env`                 | `scripts/audit.mjs` only — a single `AUDIT_PASSWORD`, unrelated to the app                                                                                        |
 | `infra/.secrets/`              | Deploy-time secrets (SSH key, TLS keypair, Piston auth token) for redeploying `infra/piston.bicep` — never app runtime config, see its `README.md`                |
 
-To rotate the secrets in these files, in Azure and on GitHub together, run `npm run secrets` and see `docs/secret-rotation.md`. `npm run secrets:check` compares them without changing anything.
+`npm run secrets` (see `docs/secret-rotation.md`) rotates the secrets in these files and on GitHub, but it was written for the Azure setup and still targets Azure. To change a value on Cloud Run, follow `hosting/README.md`. Don't `source` `.env.production` in a shell: the `&` in `MONGO_URI` drops that variable.
 
-All of the above are gitignored and local-only. Nothing here is what's actually running in production — that's Azure Container App secrets (`infra/main.bicep`) and, for the Northflank failover copy, its own separately-configured dashboard env vars — anything changed here that the app needs at runtime must be mirrored there too.
+All of the above are gitignored and local-only. Nothing here is what's actually running in production — that's the `adorio-env` secret in Google Secret Manager and, for the Northflank failover copy, its own separately-configured dashboard env vars — anything changed here that the app needs at runtime must be mirrored there too.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
