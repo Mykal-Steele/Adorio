@@ -130,10 +130,9 @@
   line-height: 1;
 }
 .page[data-drawn] .name {
-  clip-path: inset(50%);
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
+  opacity: 0;
+  user-select: none;
+  transition: opacity 0.25s 0.2s;
 }
 .page[data-flat] .name {
   position: static;
@@ -442,21 +441,33 @@
     width: auto;
   }
   .hero .spot {
-    height: 66svh;
-    margin: 40px calc(var(--edge) * -0.8) 0;
+    height: 58svh;
+    margin: 44px calc(var(--edge) * -0.8) 0;
   }
-  .hero .words,
   .end {
     display: block;
   }
-  .hero .words > div + div {
-    margin-top: 8px;
+  /* The name, what he does, then the button, before the finger has to scroll */
+  .hero {
+    display: flex;
+    flex-direction: column;
+  }
+  .hero .words,
+  .hero .words > div {
+    display: contents;
+  }
+  .hero .doing {
+    margin: 10px 0 14px;
+  }
+  .hero h2 ~ p,
+  .hero .under {
+    order: 1;
   }
   .name {
-    top: 100px;
+    top: 82px;
     text-align: left;
     left: 14px;
-    font-size: 39vw;
+    font-size: 37.5vw;
     line-height: 0.75;
   }
   .hero h2 {
