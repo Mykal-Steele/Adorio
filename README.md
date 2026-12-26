@@ -5,7 +5,7 @@
 
 My personal site and a social app, plus a handful of side projects, all living in one repo and deployed together. Live at [oakar.dev](https://oakar.dev).
 
-**Stack:** Next.js 16 (App Router) + Express + MongoDB, served through Nginx in Docker, hosted on Azure Container Apps.
+**Stack:** Next.js 16 (App Router) + Express + MongoDB, served through Nginx in Docker, hosted on Google Cloud Run with a failover copy on Northflank.
 
 ## What's actually on this site
 
@@ -92,7 +92,8 @@ npm run dev:ai-slop    # AI sidecar only, if working on /cao
 - `backend/`: Express API. Most server work starts here.
 - `ai-slop/AI-Slop-For-CAO-exam/`: separate Vite app served at `/cao/`.
 - `backend-go/`: experimental backend, not deployed. Ignore for normal product work.
-- `infra/`: Bicep templates for the Azure hosting setup. Applied by hand, not by CI.
+- `hosting/`: the list of hosts the site runs on, and how failover works.
+- `infra/`: Bicep templates for the old Azure hosting setup and the Piston VM. Applied by hand, not by CI.
 - `cloudflare-worker/`: failover worker that sits in front of the site.
 - `public/`: static assets.
 - `scripts/`: repo utilities.
@@ -228,6 +229,8 @@ Runs Java/Python submissions on the Coding page. No shared instance, you deploy 
 
 ## Deploying your own copy to Azure
 
+My own copy left Azure in November 2026 and now runs on Google Cloud Run, see [hosting/README.md](hosting/README.md). The Azure templates are still here if you want to use them.
+
 One Docker image on Azure Container Apps, covers everything except Piston. `infra/main.bicep` creates the Container Apps environment, the registry, the container app, and the GitHub Actions deploy identity (OIDC, no stored password).
 
 1. Fork the repo. Edit `infra/main.bicep`'s `githubRepo` param default to `your-username/your-fork`, the OIDC trust is scoped to one repo.
@@ -264,17 +267,17 @@ One Docker image on Azure Container Apps, covers everything except Piston. `infr
    | `AZURE_SUBSCRIPTION_ID`         | `az account show --query id -o tsv`                                                                    |
    | `MONGO_URI`, `JWT_SECRET`, etc. | same values from step 2, CI's integration tests need them too, full list in `.github/workflows/ci.yml` |
 
-4. Push to `main`. CI builds the real image, pushes it, deploys it, replacing the placeholder. After this, `infra/main.bicep` only gets manually re-applied for infra changes, not code changes, CI handles those via `az containerapp update`. Always pass `containerImage=<currently running image>` on a manual re-apply, no default on purpose so a re-apply can't silently reset the live image.
+4. Swap the deploy job. The one in `.github/workflows/ci.yml` deploys to my Cloud Run service, so replace it with one that builds your image and runs `az containerapp update`. `infra/main.bicep` only gets manually re-applied for infra changes. Always pass `containerImage=<currently running image>` on a manual re-apply, no default on purpose so a re-apply can't silently reset the live image.
 
 5. Custom domain and budget alerts are optional. Custom domain: `az containerapp hostname add`. Budget alert: `infra/budget.bicep`.
 
 ## Environment variables
 
-All of these are gitignored, local-only. Nothing in git ever has real secrets in it. Production reads its own values straight from Azure Container App config (`infra/main.bicep`), not from any of these files.
+All of these are gitignored, local-only. Nothing in git ever has real secrets in it. Production reads its own values from Google Secret Manager on Cloud Run and from the Northflank dashboard, not from any of these files.
 
 ### Root `.env.development` / `.env.production`
 
-Copy `.env.example` to get started (see the setup steps above). One shared file for both the frontend and the backend (`backend/config/environment.js` reads it directly, resolved from the repo root regardless of where you start it from). `.env.production` is only for local "does this behave right in prod mode" testing, real production secrets live in Azure, not here.
+Copy `.env.example` to get started (see the setup steps above). One shared file for both the frontend and the backend (`backend/config/environment.js` reads it directly, resolved from the repo root regardless of where you start it from). `.env.production` is only for local "does this behave right in prod mode" testing, real production secrets live on the hosts, not here.
 
 **Required** (the backend refuses to start cleanly without these):
 

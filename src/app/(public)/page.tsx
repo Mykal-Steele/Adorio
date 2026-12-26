@@ -6,7 +6,7 @@ import { profilePageJsonLd } from '@/lib/identity';
 export const metadata: Metadata = {
   title: { absolute: 'Oakar Oo | Backend Developer' },
   description:
-    'Backend developer in Bangkok. I focus on backends and the setup that keeps them running, mostly with TypeScript, Express, Hono, Prisma, and Docker on Azure and Google Cloud.',
+    'Backend developer in Bangkok. I focus on backends and the setup that keeps them running, mostly with TypeScript, Express, Hono, Prisma, and Docker on Google Cloud.',
   keywords: [
     'Oakar Oo',
     'Kruskal',
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Oakar Oo | Backend Developer',
     description:
-      'Backend developer in Bangkok, studying CS at KMUTT and looking for a software engineering internship.',
+      'Software engineer intern at Issa Compass, studying CS at KMUTT in Bangkok. Looking for a software engineering internship from June 2027.',
     url: 'https://oakar.dev',
     siteName: 'Oakar Oo',
     images: [
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
     creator: '@kruskal_oakar',
     title: 'Oakar Oo | Backend Developer',
     description:
-      'Backend developer in Bangkok, studying CS at KMUTT and looking for a software engineering internship.',
+      'Software engineer intern at Issa Compass, studying CS at KMUTT in Bangkok. Looking for a software engineering internship from June 2027.',
     images: ['https://oakar.dev/og.png'],
   },
 };

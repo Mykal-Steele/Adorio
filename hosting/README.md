@@ -1,6 +1,6 @@
 # Hosting
 
-`hosts.json` is the list of places the app runs. The Cloudflare Worker in `cloudflare-worker/` sends each request to the first host on the list that is up, and moves down the list when one fails. Every response carries an `X-Served-By` header with the name of the host that answered.
+`hosts.json` is the list of places the app runs. The Cloudflare Worker in `cloudflare-worker/` sends each request to the first host on the list that is up, and moves down the list when one fails. Responses from a host carry an `X-Served-By` header with that host's name. The Worker's own 502 and 504 errors don't.
 
 Every host runs the same Docker image and answers `GET /api/health` with 200 when it can serve traffic.
 
