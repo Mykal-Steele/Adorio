@@ -125,7 +125,7 @@ export const stops: Stop[] = [
           'smartcity-financial/top-up',
           1425,
           1600,
-          'The top-up page of the smart city wallet with a PromptPay QR code',
+          'The top-up page of the smart city wallet, with a balance and an amount to send',
         ),
       },
       {
