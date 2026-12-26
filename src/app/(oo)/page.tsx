@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { About } from '@/views/Portfolio/pages/About';
+import Oo from '@/views/Oo/Oo';
 import { JsonLd } from '@/components/JsonLd';
 import { profilePageJsonLd } from '@/lib/identity';
 
@@ -51,7 +51,12 @@ export default function LandingPage() {
   return (
     <>
       <JsonLd data={profilePageJsonLd()} />
-      <About />
+      <noscript>
+        <style>{`main[data-ready] section{height:auto!important;padding:28px 0;background:var(--ground)}
+main[data-ready] [data-words]{position:static!important;opacity:1!important}
+main[data-ready] [data-words] *{pointer-events:auto!important}`}</style>
+      </noscript>
+      <Oo />
     </>
   );
 }
