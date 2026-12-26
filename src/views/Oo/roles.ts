@@ -20,7 +20,7 @@ import {
   write,
   type Pen,
 } from './pen';
-import { pack, pay, reels, rolled, scaled, turnTo, type Size } from './rules';
+import { pay, reels, rolled, scaled, sort, turnTo, type Size } from './rules';
 import type { Hand, Hooks } from './stage';
 import type { Noise } from './sound';
 
@@ -41,7 +41,11 @@ export interface Role {
   over?(g: Pen, k: number): void;
   step(dt: number, hand: Hand): void;
   act?(): void;
+  // True while it's acting something out
+  busy?(): boolean;
   pick?(i: number): void;
+  // A part of the drawing that can be taken hold of like the big circle
+  solid?(x: number, y: number): boolean;
   grab?(which: 0 | 1, x: number, y: number): boolean;
   drag?(which: 0 | 1, x: number, y: number): void;
   drop?(): void;
@@ -271,6 +275,7 @@ const checkin: Make = ({ calm, say, offer, beep, after }) => {
       const on = 1 - part(Math.hypot(card.x - reader.x, card.y - reader.y), 60, reader.r);
       card.r = home.r * mix(1, busy ? 0.0001 + 0.62 * (1 - clamp(ok.value + wait.value)) : 1, on);
     },
+    busy: () => busy,
     act() {
       if (!busy) tap();
     },
@@ -332,6 +337,7 @@ const wallet: Make = ({ calm, say, offer, beep, after }) => {
         discs[i].y = y - Math.sin(hop[i] * Math.PI) * 70;
       });
     },
+    busy: () => busy,
     act() {
       if (busy) return;
       busy = true;
@@ -437,6 +443,7 @@ const server: Make = ({ calm, say, offer, beep, after }) => {
       lil.r = r * (1 + (calm ? 0 : Math.sin(time * 1.7) * 0.03 * (1 - clamp(open.value))));
       lil.y = 570 - lil.r;
     },
+    busy: () => busy,
     act() {
       if (busy) return;
       busy = true;
@@ -557,6 +564,7 @@ const bot: Make = ({ calm, say, offer, beep, after }) => {
       }
       size();
     },
+    busy: () => goal !== null,
     act() {
       if (goal !== null) return;
       answer = '';
@@ -646,6 +654,7 @@ const chess: Make = ({ calm, say, offer, beep, after }) => {
     step(dt) {
       if (run >= 0) used[run] = Math.min(limit, used[run] + dt);
     },
+    busy: () => busy,
     act() {
       if (busy) return;
       busy = true;
@@ -791,6 +800,7 @@ const wheels: Make = ({ calm, say, beep, pick }) => {
       const i = clamp(Math.round(way / far), 0, homes.length - 1);
       if (Math.abs(way - i * far) < 150) arrive(i);
     },
+    solid: (x, y) => x > 480 && x < 960 && y > 0 && y < 380,
     act: () => go((at + 1) % homes.length),
     pick: go,
     grab(_, x) {
@@ -817,12 +827,12 @@ const sets: Make = () => {
     shape(stack) {
       if (stack) {
         Object.assign(big, disc(330, 330, 330));
-        Object.assign(lil, disc(490, 742, 206));
-        return { w: 700, h: 950 };
+        Object.assign(lil, disc(376, 646, 254));
+        return { w: 660, h: 900 };
       }
       Object.assign(big, disc(360, 370, 360));
-      Object.assign(lil, disc(840, 420, 232));
-      return { w: 1074, h: 734 };
+      Object.assign(lil, disc(735, 420, 260));
+      return { w: 995, h: 732 };
     },
     face() {},
     over(g, k) {
@@ -836,30 +846,12 @@ const sets: Make = () => {
     },
     step() {},
     words(at, hooks) {
-      const { behind, both, front, line: high } = hooks.measure();
-      const gap = 4;
-      // The middle of what's left of each circle once the shared part is taken off
-      const far = Math.hypot(lil.x - big.x, lil.y - big.y);
-      const way = [(lil.x - big.x) / far, (lil.y - big.y) / far];
-      const a = far - lil.r;
-      const b = big.r;
-      const cut = (d: Disc, from: number, to: number) => ({
-        x: at.x + (d.x + (way[0] * (from + to)) / 2) * at.s,
-        y: at.y + (d.y + (way[1] * (from + to)) / 2) * at.s,
-      });
-      const left = cut(big, -big.r, a);
-      const mid = cut(big, a, b);
-      const right = cut(big, b, far + lil.r);
-      const sets: [number[], { x: number; y: number }, number][] = [
-        [behind, left, ((big.r + a) / 2) * at.s * 1.06],
-        [both, mid, Math.max(((b - a) / 2) * at.s * 1.7, 60)],
-        [front, right, ((far + lil.r - b) / 2) * at.s],
-      ];
-      const spots: { x: number; y: number }[] = [];
-      for (const [widths, middle, r] of sets) {
-        let found = null;
-        for (let f = 1; !found && f < 1.7; f += 0.05) found = pack(widths, r * f - 6, high, gap);
-        found?.forEach((s) => spots.push({ x: middle.x + s.x, y: middle.y + s.y }));
+      const on = (d: Disc) => ({ x: at.x + d.x * at.s, y: at.y + d.y * at.s, r: d.r * at.s - 5 });
+      let spots = null;
+      // Smaller letters only when there's no other way
+      for (let size = 1; !spots && size > 0.6; size -= 0.05) {
+        const { behind, both, front, line: high } = hooks.measure(size);
+        spots = sort(on(big), on(lil), [behind, both, front], high, 2);
       }
       hooks.onSpots(spots);
     },

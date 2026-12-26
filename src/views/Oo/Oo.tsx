@@ -57,6 +57,7 @@ export default function Oo() {
   const [loud, setLoud] = useState(true);
   const [said, setSaid] = useState<string[]>(ids.map(() => ''));
   const [offers, setOffers] = useState(stories.map((t) => t.act));
+  const [busy, setBusy] = useState(ids.map(() => false));
   const [home, setHome] = useState(0);
   const [hole, setHole] = useState(0);
   const [skill, setSkill] = useState(words[0].id);
@@ -104,8 +105,10 @@ export default function Oo() {
           },
           onSay: (i, text) => setSaid((all) => all.map((old, k) => (k === i ? text : old))),
           onOffer: (i, name) => setOffers((all) => all.map((old, k) => (k === i - 1 ? name : old))),
+          onBusy: (i, on) => setBusy((all) => all.map((old, k) => (k === i ? on : old))),
           onPick: (i, k) => (i === WHEELS ? setHome(k) : setHole(k)),
-          measure() {
+          measure(size) {
+            cloud.current!.style.setProperty('--size', String(size));
             const all = [...cloud.current!.children] as HTMLElement[];
             const wide = all.map((el) => el.offsetWidth);
             const [a, b] = [skills.behind.length, skills.behind.length + skills.both.length];
@@ -133,16 +136,20 @@ export default function Oo() {
     let fingers = 0;
     let from = scrollY;
     let down = true;
+    let stood = Math.round(along(scrollY, tops));
     const settle = () => {
       clearTimeout(idle);
       if (calm) return;
       if (scrollY !== from) down = scrollY > from;
       from = scrollY;
       idle = setTimeout(() => {
+        if (fingers) return;
         const at = along(scrollY, tops);
-        const stop = down ? Math.ceil(at - 0.02) : Math.floor(at + 0.02);
-        if (fingers || Math.abs(at - stop) < 0.004) return;
-        scrollTo({ top: tops[stop], behavior: 'smooth' });
+        let stop = down ? Math.ceil(at - 0.02) : Math.floor(at + 0.02);
+        // One short flick from where it stood is enough to go on
+        if (at === stood && Math.abs(scrollY - tops[at]) > 24) stop += down ? 1 : -1;
+        stood = Math.min(tops.length - 1, Math.max(0, stop));
+        if (Math.abs(scrollY - tops[stood]) > 2) scrollTo({ top: tops[stood], behavior: 'smooth' });
       }, 220);
     };
     const finger = (e: TouchEvent) => {
@@ -159,7 +166,8 @@ export default function Oo() {
       const el = e.target as HTMLElement;
       const i = sections.findIndex((section) => section.contains(el));
       if (i < 0 || !el.matches(':focus-visible')) return;
-      if (Math.abs(along(scrollY, tops) - i) > 0.3) scrollTo({ top: tops[i], behavior: 'instant' });
+      if (Math.abs(along(scrollY, tops) - i) > 0.3)
+        scrollTo({ top: tops[(stood = i)], behavior: 'instant' });
     };
     main.addEventListener('focusin', focus);
     return () => {
@@ -241,7 +249,12 @@ export default function Oo() {
               <p className={s.lead}>{t.lead}</p>
             </div>
             <div className={s.try}>
-              <button type="button" className={s.act} onClick={() => act(k + 1)}>
+              <button
+                type="button"
+                className={s.act}
+                aria-disabled={busy[k + 1]}
+                onClick={() => act(k + 1)}
+              >
                 {offers[k]}
               </button>
               <p aria-live="polite">{said[k + 1]}</p>

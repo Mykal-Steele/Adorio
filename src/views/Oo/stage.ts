@@ -1,7 +1,7 @@
 import { makers, type Role } from './roles';
 import { clamp, dot, ease, mix, part, Spring, TURN, type Pen } from './pen';
 import { fit } from './rules';
-import { looks } from './stops';
+import { looks, SKILLS } from './stops';
 import type { Sound } from './sound';
 
 export interface Hooks {
@@ -14,8 +14,9 @@ export interface Hooks {
   onSay(stop: number, text: string): void;
   onOffer(stop: number, name: string): void;
   onPick(stop: number, i: number): void;
+  onBusy(stop: number, busy: boolean): void;
   // Where the words inside the two circles go
-  measure(): { behind: number[]; both: number[]; front: number[]; line: number };
+  measure(size: number): { behind: number[]; both: number[]; front: number[]; line: number };
   onSpots(spots: { x: number; y: number }[] | null): void;
 }
 
@@ -38,6 +39,8 @@ export function startStage(
   let high = 0;
   let dpr = 1;
   let stack = false;
+  // Where a drawing has to stop, because words stand beside it
+  let ends: number[] = [];
   let time = 0;
   let p = where();
   if (calm) p = Math.round(p);
@@ -65,11 +68,17 @@ export function startStage(
     canvas.width = Math.round(wide * dpr);
     canvas.height = Math.round(high * dpr);
     stack = wide / high < 0.85;
+    // A phone on its side: everything stands beside its picture
+    const flat = !stack && high < 480;
     const edge = stack ? 18 : clamp(wide * 0.045, 20, 76);
-    const inner = Math.max(edge, (wide - 1280) / 2);
+    const inner = Math.max(edge, (wide - 1760) / 2);
     const heights = hooks.heights();
+    ends = looks.map((look, i) =>
+      flat && i && look.side === 'top' ? inner + (wide - inner * 2) * 0.375 : Infinity,
+    );
     places = roles.map((role, i) => {
-      const { side } = looks[i];
+      const own = looks[i].side;
+      const side = flat && i && own !== 'right' ? 'left' : own;
       const need = heights[i];
       const box = role.shape(stack);
       const over = stack || side === 'top' || side === 'small';
@@ -80,8 +89,13 @@ export function startStage(
         const w = (box.w / box.h) * h;
         to = { x: inner, y: to.y + (to.h - h) * (stack ? 0.5 : 0.8), w, h };
       } else if (!over) {
-        const w = (wide - inner * 2) * 0.55;
-        to = { x: side === 'left' ? inner : wide - inner - w, y: top, w, h: high - top - 40 };
+        const w = (wide - inner * 2) * (flat && i !== SKILLS ? 0.36 : 0.55);
+        to = {
+          x: side === 'left' ? inner : wide - inner - w,
+          y: top,
+          w,
+          h: high - top - (flat ? 16 : 40),
+        };
       }
       hooks.onPlace(i, over ? high - need : null);
       return fit(box, { ...to, w: Math.max(60, to.w), h: Math.max(60, to.h) });
@@ -144,6 +158,11 @@ export function startStage(
     const scene = (draw?: (g: Pen, k: number) => void) => {
       if (!draw || grown < 0.01) return;
       g.save();
+      if (ends[k] < wide) {
+        g.beginPath();
+        g.rect(0, 0, ends[k], high);
+        g.clip();
+      }
       g.translate(at.x, at.y);
       g.scale(at.s, at.s);
       g.globalAlpha = grown;
@@ -211,6 +230,8 @@ export function startStage(
   };
   const find = (x: number, y: number): 0 | 1 | null => {
     if (!resting()) return null;
+    const at = places[here()];
+    if (roles[here()].solid?.((x - at.x) / at.s, (y - at.y) / at.s)) return 0;
     for (const which of [...(roles[here()].order ?? [0, 1])].reverse())
       if (Math.hypot(x - bodies[which].x, y - bodies[which].y) < bodies[which].r + 6)
         return which as 0 | 1;
@@ -277,6 +298,7 @@ export function startStage(
   canvas.addEventListener('pointercancel', lift);
   document.documentElement.addEventListener('pointerleave', gone);
 
+  const acting = roles.map(() => false);
   let frame = 0;
   let last = 0;
   function tick(stamp: number) {
@@ -301,6 +323,8 @@ export function startStage(
         y: (hand.y - at.y) / at.s,
         seen: hand.seen && Math.abs(p - k) < 0.4,
       });
+      const now = role.busy?.() ?? false;
+      if (now !== acting[k]) hooks.onBusy(k, (acting[k] = now));
     });
     place(dt);
     draw();

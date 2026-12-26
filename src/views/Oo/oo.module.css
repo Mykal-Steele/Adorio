@@ -1,11 +1,11 @@
 .page {
   --now: #17140f;
   --edge: clamp(20px, 4.5vw, 76px);
-  --inner: max(var(--edge), calc((100vw - 1280px) / 2));
+  --inner: max(var(--edge), calc((100vw - 1760px) / 2));
   position: relative;
   background: #f2553a;
   color: #17140f;
-  font: 400 17px/1.45 var(--font-text);
+  font: 400 clamp(17px, 8.8px + 0.57vw, 24px) / 1.45 var(--font-text);
   -webkit-font-smoothing: antialiased;
 }
 .page :is(h1, h2, h3, p, ul, ol) {
@@ -18,7 +18,7 @@
 }
 .page h1,
 .page h2 {
-  font: 600 clamp(34px, 3.7vw, 58px) / 0.98 var(--font-round);
+  font: 600 clamp(34px, 3.7vw, 84px) / 0.98 var(--font-round);
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
@@ -54,6 +54,7 @@
   height: 100svh;
   touch-action: pan-y;
   opacity: 0;
+  user-select: none;
 }
 .page[data-ready='true'] .stage {
   opacity: 1;
@@ -70,6 +71,7 @@
   color: var(--now);
   font-weight: 600;
   pointer-events: none;
+  user-select: none;
 }
 .top nav {
   display: flex;
@@ -130,7 +132,7 @@
   grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
   gap: 20px 72px;
   align-items: end;
-  font-size: 20px;
+  font-size: 1.18em;
 }
 
 .story {
@@ -139,7 +141,7 @@
 }
 .lead {
   margin-top: 14px !important;
-  font-size: 21px;
+  font-size: 1.24em;
   line-height: 1.36;
   font-weight: 500;
 }
@@ -191,8 +193,9 @@
 }
 .cloud button {
   display: block;
-  padding: 7px 10px;
+  padding: 0.38em 0.6em;
   border-radius: 99px;
+  font-size: calc(var(--size, 1) * 1em);
   font-weight: 600;
   color: #17140f;
   white-space: nowrap;
@@ -235,7 +238,7 @@
   font-weight: 600;
 }
 .jobs h3 {
-  font: 600 clamp(24px, 2.3vw, 34px) / 1.05 var(--font-round);
+  font: 600 clamp(24px, 2.3vw, 48px) / 1.05 var(--font-round);
   letter-spacing: -0.02em;
   margin: 4px 0 8px;
   text-wrap: balance;
@@ -247,7 +250,7 @@
   color: #17140f !important;
   padding: 14px 26px 13px;
   border-radius: 99px;
-  font: 600 clamp(26px, 2.5vw, 36px) / 1.1 var(--font-round);
+  font: 600 clamp(26px, 2.5vw, 52px) / 1.1 var(--font-round);
   letter-spacing: -0.02em;
   text-decoration: none;
 }
@@ -256,7 +259,7 @@
   .top :is(a, button):hover {
     text-decoration: underline;
   }
-  .act:hover,
+  .act:not([aria-disabled='true']):hover,
   .mail:hover {
     transform: scale(1.04);
   }
@@ -365,8 +368,8 @@
     padding: 11px 17px !important;
   }
   .cloud button {
-    padding: 5px 6px;
-    font-size: 15px;
+    padding: 0.3em 0.42em;
+    font-size: calc(var(--size, 1) * 15px);
   }
   .small a {
     grid-template-columns: 7.4em 1fr;
@@ -380,5 +383,137 @@
   .jobs h3 {
     font-size: 22px;
     margin: 1px 0 3px;
+  }
+}
+
+/* A small phone */
+@media (max-aspect-ratio: 17/20) and (max-height: 640px) {
+  .page {
+    font-size: 14.5px;
+    line-height: 1.32;
+  }
+  .page h1,
+  .page h2 {
+    font-size: 26px;
+  }
+  .lead {
+    margin-top: 4px !important;
+    font-size: 15.5px;
+  }
+  .act {
+    padding: 9px 15px !important;
+  }
+  .try p,
+  .cloud button {
+    font-size: calc(var(--size, 1) * 14px);
+  }
+  .words,
+  .words[data-side] {
+    padding-bottom: 12px;
+  }
+  .about {
+    min-height: 5.3em;
+  }
+  .jobs {
+    gap: 9px;
+  }
+  .jobs h3 {
+    font-size: 18px;
+  }
+  .small a {
+    font-size: 13.5px;
+    padding-block: 3px;
+    line-height: 1.22;
+  }
+}
+@media (max-width: 350px) {
+  .top {
+    font-size: 14px;
+  }
+  .top :is(a, button) {
+    padding: 11px 5px !important;
+  }
+  .about {
+    min-height: 6.7em;
+  }
+}
+
+/* A phone on its side */
+@media (min-aspect-ratio: 17/20) and (max-height: 479px) {
+  .page {
+    --edge: max(20px, env(safe-area-inset-left));
+    font-size: 14px;
+    line-height: 1.32;
+  }
+  .page h1,
+  .page h2 {
+    font-size: 26px;
+  }
+  .top {
+    padding-top: 2px;
+  }
+  .hello {
+    font-size: 15px;
+  }
+  .stop:not(:first-of-type) .words {
+    inset: 0 0 0 40%;
+    display: grid;
+    align-content: center;
+    padding: 46px var(--inner) 10px 0;
+  }
+  .stop:not(:first-of-type) .words[data-side='right'] {
+    inset: 0 40% 0 0;
+    padding: 46px 0 10px var(--inner);
+  }
+  .stop:not(:first-of-type) .words:has(.about) {
+    left: 58%;
+  }
+  .words .story:not(:has(.about)),
+  .words[data-side='top'] .story {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 24px;
+  }
+  .story:has(.mail) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .story > .notes {
+    grid-area: 1 / 2 / span 2;
+  }
+  .story > :is(h2, ol) {
+    grid-column: 1 / -1;
+  }
+  .lead {
+    margin-top: 5px !important;
+    font-size: 15px;
+  }
+  .act {
+    padding: 8px 15px !important;
+  }
+  .try p {
+    margin-top: 6px;
+  }
+  .small {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 28px;
+  }
+  .small a {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-block: 5px;
+    line-height: 1.22;
+  }
+  .jobs {
+    gap: 10px 24px;
+  }
+  .jobs h3 {
+    font-size: 18px;
+    margin: 1px 0 3px;
+  }
+  .cloud button {
+    font-size: calc(var(--size, 1) * 14px);
+  }
+  .mail {
+    padding: 10px 20px 9px;
+    font-size: 22px;
   }
 }

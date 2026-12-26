@@ -51,30 +51,111 @@ export function turnTo(from: number, i: number, holes: number) {
   return to + Math.round((from - to) / whole) * whole;
 }
 
-// Rows of words in a circle, the longest rows in the middle. Null when they don't fit.
-export function pack(widths: number[], r: number, line: number, gap: number) {
-  for (let rows = 1; rows * line <= r * 2; rows++) {
+export interface Round {
+  x: number;
+  y: number;
+  r: number;
+}
+type Span = [number, number];
+
+// How much of a circle a row covers: all of it that's sure to be inside, or all that touches
+function across({ x, y, r }: Round, row: number, line: number, touch = false): Span | null {
+  const off = Math.abs(row - y);
+  const edge = touch ? Math.max(0, off - line / 2) : off + line / 2;
+  if (edge >= r) return null;
+  const half = Math.sqrt(r * r - edge * edge);
+  return [x - half, x + half];
+}
+
+// Names in rows. `span` says from where to where a row at some height can go.
+function lay(
+  widths: number[],
+  line: number,
+  gap: number,
+  span: (y: number) => Span | null,
+  [top, middle, bottom]: [number, number, number],
+) {
+  const place = (rows: number, y0: number, most: number) => {
     const spots: { x: number; y: number }[] = [];
     let next = 0;
     for (let row = 0; row < rows && next < widths.length; row++) {
-      const y = (row - (rows - 1) / 2) * line;
-      const edge = Math.abs(y) + line / 2;
-      const room = 2 * Math.sqrt(Math.max(0, r * r - edge * edge));
-      let wide = 0;
+      const y = y0 + row * line;
+      const free = span(y);
+      if (!free) continue;
+      const room = Math.min(most, free[1] - free[0]);
       const start = next;
+      let wide = 0;
       while (next < widths.length) {
         const more = wide + (next > start ? gap : 0) + widths[next];
         if (more > room) break;
         wide = more;
         next++;
       }
-      let x = -wide / 2;
+      let x = (free[0] + free[1] - wide) / 2;
       for (let i = start; i < next; i++) {
         spots.push({ x: x + widths[i] / 2, y });
         x += widths[i] + gap;
       }
     }
-    if (next === widths.length) return spots;
+    return next === widths.length ? spots : null;
+  };
+  const longest = Math.max(...widths);
+  for (let rows = 1; rows * line <= bottom - top; rows++) {
+    const high = ((rows - 1) * line) / 2;
+    // From the middle outwards, until it fits
+    for (let off = 0; off <= bottom - top; off += line / 6)
+      for (const y0 of [middle - high - off, middle - high + off]) {
+        if (y0 - line / 2 < top || y0 + high * 2 + line / 2 > bottom) continue;
+        if (!place(rows, y0, Infinity)) continue;
+        // Rows of about the same length look better than one short one at the end
+        let most = longest;
+        for (; ; most += 6) {
+          const even = place(rows, y0, most);
+          if (even) return even;
+        }
+      }
   }
   return null;
+}
+
+// Names for only the big circle, for both, and for only the small one. Null when they don't fit.
+export function sort(big: Round, lil: Round, sets: number[][], line: number, gap: number) {
+  const without = (c: Round, other: Round) => (y: number) => {
+    const own = across(c, y, line);
+    const taken = across(other, y, line, true);
+    if (!own || !taken || taken[0] >= own[1] || taken[1] <= own[0]) return own;
+    const left: Span = [own[0], taken[0] - gap];
+    const right: Span = [taken[1] + gap, own[1]];
+    const best = left[1] - left[0] > right[1] - right[0] ? left : right;
+    return best[1] > best[0] ? best : null;
+  };
+  const shared = (y: number): Span | null => {
+    const a = across(big, y, line);
+    const b = across(lil, y, line);
+    if (!a || !b) return null;
+    const both: Span = [Math.max(a[0], b[0]), Math.min(a[1], b[1])];
+    return both[1] > both[0] ? both : null;
+  };
+  // The middle of each part lies on the line through both circles
+  const far = Math.hypot(lil.x - big.x, lil.y - big.y);
+  const down = (lil.y - big.y) / far;
+  const height = (from: number, to: number) => big.y + (down * (from + to)) / 2;
+  const spots = [
+    lay(sets[0], line, gap, without(big, lil), [
+      big.y - big.r,
+      height(-big.r, far - lil.r),
+      big.y + big.r,
+    ]),
+    lay(sets[1], line, gap, shared, [
+      Math.max(big.y - big.r, lil.y - lil.r),
+      height(far - lil.r, big.r),
+      Math.min(big.y + big.r, lil.y + lil.r),
+    ]),
+    lay(sets[2], line, gap, without(lil, big), [
+      lil.y - lil.r,
+      height(big.r, far + lil.r),
+      lil.y + lil.r,
+    ]),
+  ];
+  return spots.every((part) => part) ? spots.flatMap((part) => part!) : null;
 }

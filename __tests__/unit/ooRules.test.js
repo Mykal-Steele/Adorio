@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { along, fit, pack, pay, reels, rolled, scaled, turnTo } from '../../src/views/Oo/rules.ts';
+import { along, fit, pay, reels, rolled, scaled, sort, turnTo } from '../../src/views/Oo/rules.ts';
 
 const area = (r) => Math.PI * r * r;
 
@@ -92,35 +92,65 @@ describe('the dial', () => {
   });
 });
 
-describe('words inside a circle', () => {
-  const widths = [90, 60, 74, 120, 40, 66, 82, 58, 96, 70, 110, 52, 64, 88];
-  const r = 190;
-  const line = 34;
-  const gap = 10;
-  const spots = pack(widths, r, line, gap);
+describe('the names in the two circles', () => {
+  const line = 28;
+  const gap = 4;
+  const sets = [
+    [50, 64, 44, 70, 48, 72, 68, 58, 60, 92, 66, 78, 64, 58, 110, 60, 84, 40],
+    [88, 84, 62],
+    [56, 98, 58],
+  ];
+  const layouts = {
+    'side by side': [
+      { x: 230, y: 240, r: 230 },
+      { x: 495, y: 270, r: 155 },
+    ],
+    'one above the other': [
+      { x: 177, y: 177, r: 177 },
+      { x: 205, y: 390, r: 128 },
+    ],
+  };
 
-  it('places every word', () => {
-    expect(spots).toHaveLength(widths.length);
-  });
+  for (const [name, [big, lil]] of Object.entries(layouts)) {
+    const spots = sort(big, lil, sets, line, gap);
+    const corners = (x, y, w) =>
+      [-1, 1].flatMap((sx) => [-1, 1].map((sy) => [x + (sx * w) / 2, y + (sy * line) / 2]));
+    const inside = (c, [x, y]) => Math.hypot(x - c.x, y - c.y) <= c.r + 0.01;
+    // The closest a name comes to the middle of a circle
+    const clear = (c, x, y, w) =>
+      Math.hypot(
+        Math.max(0, Math.abs(x - c.x) - w / 2),
+        Math.max(0, Math.abs(y - c.y) - line / 2),
+      ) >=
+      c.r - 0.01;
 
-  it('keeps every word inside', () => {
-    spots.forEach(({ x, y }, i) => {
-      for (const sx of [-1, 1])
-        for (const sy of [-1, 1])
-          expect(Math.hypot(x + (sx * widths[i]) / 2, y + (sy * line) / 2)).toBeLessThanOrEqual(r);
+    it(`${name}: every name stands in its own part`, () => {
+      expect(spots).toHaveLength(sets.flat().length);
+      let k = 0;
+      sets.forEach((widths, set) =>
+        widths.forEach((w) => {
+          const { x, y } = spots[k++];
+          const all = corners(x, y, w);
+          if (set < 2) expect(all.every((p) => inside(big, p))).toBe(true);
+          if (set > 0) expect(all.every((p) => inside(lil, p))).toBe(true);
+          if (set === 0) expect(clear(lil, x, y, w)).toBe(true);
+          if (set === 2) expect(clear(big, x, y, w)).toBe(true);
+        }),
+      );
     });
-  });
 
-  it('never lets two words touch', () => {
-    spots.forEach((a, i) =>
-      spots.slice(i + 1).forEach((b, k) => {
-        const apart = Math.abs(a.x - b.x) - (widths[i] + widths[i + 1 + k]) / 2;
-        expect(Math.abs(a.y - b.y) >= line - 0.01 || apart >= gap - 0.01).toBe(true);
-      }),
-    );
-  });
+    it(`${name}: no two names touch`, () => {
+      const widths = sets.flat();
+      spots.forEach((a, i) =>
+        spots.slice(i + 1).forEach((b, k) => {
+          const apart = Math.abs(a.x - b.x) - (widths[i] + widths[i + 1 + k]) / 2;
+          expect(Math.abs(a.y - b.y) >= line - 0.01 || apart >= 0).toBe(true);
+        }),
+      );
+    });
+  }
 
-  it('says so when they do not fit', () => {
-    expect(pack(widths, 80, line, gap)).toBeNull();
+  it('says so when they don’t fit', () => {
+    expect(sort({ x: 80, y: 80, r: 80 }, { x: 170, y: 90, r: 50 }, sets, line, gap)).toBeNull();
   });
 });
