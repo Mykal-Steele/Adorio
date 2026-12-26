@@ -108,7 +108,7 @@ export function Certificates() {
       ))}
 
       <div className="mt-16 flex flex-col items-start md:mt-20" style={{ gap: 12 }}>
-        <p style={body}>The rest of my certificates are on LinkedIn.</p>
+        <p style={body}>More of my certificates are on LinkedIn.</p>
         <a
           href={`https://${linkedin}`}
           target="_blank"
