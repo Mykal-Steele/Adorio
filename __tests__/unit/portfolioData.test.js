@@ -233,3 +233,16 @@ describe('portfolio certificates', () => {
     expect(cert('msa').verifyUrl).toBeUndefined();
   });
 });
+
+describe('portfolio experience', () => {
+  test('should show the Issa Compass logo on the internship', () => {
+    const job = portfolioData.experience.find((e) => e.org.startsWith('Issa Compass'));
+    expect(job.logo).toBe('/experience/issa-compass.png');
+  });
+
+  test('should have a file for every logo', () => {
+    const logos = portfolioData.experience.flatMap((e) => (e.logo ? [e.logo] : []));
+    expect(logos.length).toBeGreaterThan(0);
+    for (const logo of logos) expect(existsSync(`public${logo}`)).toBe(true);
+  });
+});

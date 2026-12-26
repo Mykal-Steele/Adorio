@@ -360,29 +360,50 @@ function Experience() {
                 <div className="@[880px]:hidden" style={{ ...eyebrow, marginBottom: 6 }}>
                   {exp.period}
                 </div>
-                <h3
-                  style={{
-                    fontFamily: serif,
-                    fontSize: 23,
-                    fontWeight: 700,
-                    lineHeight: 1.2,
-                    color: 'var(--ide-text-1)',
-                    margin: 0,
-                  }}
-                >
-                  {exp.role}
-                </h3>
-                <p
-                  style={{
-                    fontFamily: sans,
-                    fontSize: 16,
-                    fontWeight: 700,
-                    color: 'var(--ide-text-3)',
-                    margin: '4px 0 0',
-                  }}
-                >
-                  {exp.org}
-                </p>
+                <div className="flex items-center" style={{ gap: 16 }}>
+                  {exp.logo && (
+                    <Image
+                      src={exp.logo}
+                      alt=""
+                      width={56}
+                      height={56}
+                      style={{
+                        width: 56,
+                        height: 56,
+                        padding: 4,
+                        flexShrink: 0,
+                        background: '#fff',
+                        border: '1px solid var(--ide-border)',
+                        borderRadius: 10,
+                      }}
+                    />
+                  )}
+                  <div>
+                    <h3
+                      style={{
+                        fontFamily: serif,
+                        fontSize: 23,
+                        fontWeight: 700,
+                        lineHeight: 1.2,
+                        color: 'var(--ide-text-1)',
+                        margin: 0,
+                      }}
+                    >
+                      {exp.role}
+                    </h3>
+                    <p
+                      style={{
+                        fontFamily: sans,
+                        fontSize: 16,
+                        fontWeight: 700,
+                        color: 'var(--ide-text-3)',
+                        margin: '4px 0 0',
+                      }}
+                    >
+                      {exp.org}
+                    </p>
+                  </div>
+                </div>
                 {exp.highlights.length > 0 && (
                   <ul
                     className="flex flex-col marker:text-[var(--ide-text-5)]"

@@ -74,6 +74,8 @@ export interface ExperienceItem {
   role: string;
   org: string;
   period: string;
+  // Shown on a white tile, so a black logo works in every theme
+  logo?: string;
   highlights: string[];
   // The project page holds the build details, so the role doesn't repeat them
   projectId?: string;
@@ -226,6 +228,7 @@ export const portfolioData = {
       role: 'Software Engineer Intern',
       org: 'Issa Compass · Visa services platform',
       period: 'Dec 2026 to Present',
+      logo: '/experience/issa-compass.png',
       highlights: [
         'Ship features and fixes across a client web app, an iOS app, and internal dashboards',
         'Build backend APIs and fix concurrency bugs in production',
