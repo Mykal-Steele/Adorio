@@ -344,7 +344,7 @@ throw new Error('Post not found');
 
 ## Environment Variables
 
-Loaded by `config/environment.js`, which resolves the repo root from its own file location (works regardless of CWD) and reads `../../.env.development` in dev. In production (Azure Container Apps, and the Northflank failover copy) env vars are injected directly by the platform — no file involved. See the root `AGENTS.md`'s Environment Files section for the full picture across all local env files.
+Loaded by `config/environment.js`, which resolves the repo root from its own file location (works regardless of CWD) and reads `../../.env.development` in dev. In production, Cloud Run mounts one Secret Manager file that `scripts/hosting/load-env.sh` exports at startup, and the Northflank failover copy injects env vars directly. See the root `AGENTS.md`'s Environment Files section for the full picture across all local env files.
 
 | Variable                                         | Purpose                                                                                                                      |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |

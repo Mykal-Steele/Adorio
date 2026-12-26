@@ -74,6 +74,8 @@ export interface ExperienceItem {
   role: string;
   org: string;
   period: string;
+  // Shown on a white tile, so a black logo works in every theme
+  logo?: string;
   highlights: string[];
   // The project page holds the build details, so the role doesn't repeat them
   projectId?: string;
@@ -212,8 +214,8 @@ export const portfolioData = {
 
   now: [
     {
-      label: 'Java Programming Mentor',
-      detail: 'SIT-KMUTT · Programming in Java',
+      label: 'Software Engineer Intern',
+      detail: 'Issa Compass · Visa services platform',
     },
     {
       label: 'Building Uniloom',
@@ -223,14 +225,25 @@ export const portfolioData = {
 
   experience: [
     {
+      role: 'Software Engineer Intern',
+      org: 'Issa Compass · Visa services platform',
+      period: 'Dec 2026 to Present',
+      logo: '/experience/issa-compass.png',
+      highlights: [
+        'Ship features and fixes across a client web app, an iOS app, and internal dashboards',
+        'Build backend APIs and fix concurrency bugs in production',
+        "Review teammates' pull requests and test fixes on the live app",
+      ],
+    },
+    {
       role: 'Computer Science Programming Mentor in Java',
       org: 'SIT-KMUTT · Programming in Java',
-      period: 'Aug 2026 to Present',
+      period: 'Aug 2026 to Dec 2026',
       highlights: [
-        'Mentor 18 first-year CS students with weekly sessions on programming logic, syntax, and OOP',
-        'Run code review, debugging help, and exam prep as a hybrid class, with code and notes shared in Microsoft Teams',
-        'Built Coding Challenges so they can practice problems that match what they learn in class and on their quizzes and exams',
-        'Students who were stuck at the start are now writing OOP code on their own',
+        'Mentored 18 first-year CS students with weekly sessions on programming logic, syntax, and OOP',
+        'Ran code review, debugging help, and exam prep as a hybrid class, with code and notes shared in Microsoft Teams',
+        'Built Coding Challenges so they could practice problems that matched what they learned in class and on their quizzes and exams',
+        'Students who were stuck at the start were writing OOP code on their own by the end',
       ],
       projectId: 'coding-challenges',
     },
@@ -303,6 +316,7 @@ export const portfolioData = {
         'MongoDB',
         'Docker',
         'Nginx',
+        'Google Cloud',
         'Azure',
         'Northflank',
         'Cloudflare',
@@ -311,8 +325,8 @@ export const portfolioData = {
       ],
       features: [
         'The backend is split into controllers, services, models, and schemas. Zod checks every request, and login, posting, likes, and code runs each have a rate limit.',
-        'One container runs Nginx, the Express API, and the Next.js server. On Azure Container Apps it had health checks and scaled from 1 to 3 copies. Now Northflank builds it from the Dockerfile on every push to main.',
-        'GitHub Actions checks format and lint, builds, and runs integration tests against production containers. While the site was on Azure, it also deployed without a stored password (OIDC), waited for the health check, and cleared the Cloudflare cache.',
+        'One container runs Nginx, the Express API, and the Next.js server. Every push to main deploys it to Google Cloud Run in Singapore, and Northflank builds the same commit as the backup.',
+        'GitHub Actions checks format and lint, builds, and runs integration tests against production containers. Then it deploys to Cloud Run without a stored password (OIDC), waits for the health check, and clears the Cloudflare cache.',
         'I wrote the Azure setup in Bicep, with a $150 monthly budget and spending alerts.',
         'A Cloudflare Worker sits in front of oakar.dev. It checks the host on /api/health and can switch traffic to a backup copy when it fails.',
       ],
@@ -325,18 +339,18 @@ export const portfolioData = {
         {
           title: 'Failover instead of a second region',
           reason:
-            'I put a Worker and a free backup copy on Northflank in front of Azure, so an outage would not take the site down and I did not have to pay for a second Azure region. That backup ended up mattering more than I planned. When my Azure access ended in November 2026, Northflank took over the whole site.',
+            'I put a Worker and a free backup copy on Northflank in front of Azure, so an outage would not take the site down and I did not have to pay for a second Azure region. That backup ended up mattering more than I planned. When my Azure access ended in November 2026, Northflank took over the whole site. Cloud Run has been the main host since December, and Northflank is the backup again.',
         },
         {
           title: 'Moved hosts as it grew',
           reason:
-            'Render in February 2025, a DigitalOcean server in May 2026, Azure Container Apps in August 2026 once the site needed scaling, managed TLS, and deploys without SSH, and Northflank in November 2026 when my Azure access ended.',
+            'Render in February 2025, a DigitalOcean server in May 2026, Azure Container Apps in August 2026 once the site needed scaling, managed TLS, and deploys without SSH, Northflank in November 2026 when my Azure access ended, and Google Cloud Run in December 2026, in Singapore next to the database.',
         },
       ],
       numbers: [
         'About 5 people use /social and /coding regularly, and about 20 when my class was on it.',
-        'Over 1,200 commits since January 2025, all mine.',
-        '195 unit tests and 76 integration tests.',
+        'Over 750 commits on main since January 2025, all mine apart from a few by Dependabot.',
+        'Over 850 unit tests and about 80 integration tests.',
       ],
       hardPart:
         "The code runner. I had to design it so running it 24/7 doesn't make me go bankrupt lol, and find a way to make it work cheap.",
@@ -602,10 +616,10 @@ export const portfolioData = {
       summary:
         'A practice site for programming classes. Students solve problems in an in-browser editor and their code is checked against tests right away.',
       problem:
-        'Students in the Java class I mentor needed practice that matches the course, with instant feedback instead of waiting for me to check their code. Paid code-runner APIs charge per run, which does not work for a whole class running code.',
-      role: 'Solo. I wrote the problems and their tests, built the editor page and test runner, and set up the sandbox on Azure that runs Java and Python.',
+        'Students in the Java class I mentored needed practice that matched the course, with instant feedback instead of waiting for me to check their code. Paid code-runner APIs charge per run, which does not work for a whole class running code.',
+      role: 'Solo. I wrote the problems and their tests, built the editor page and test runner, and set up the sandbox on Azure that ran Java and Python.',
       result:
-        "The Java class I mentor practices on it during class. They like that the problems target what they learn in class and what's on their quizzes and exams, instead of broad LeetCode questions. The sandbox costs about $6 a month because it only runs while someone is coding.",
+        'The Java class I mentored practiced on it during class. They liked that the problems targeted what they learned in class and what was on their quizzes and exams, instead of broad LeetCode questions. On Azure the sandbox cost about $6 a month because it only ran while someone was coding.',
       stack: [
         'TypeScript',
         'Java',
@@ -621,7 +635,7 @@ export const portfolioData = {
       features: [
         '16 problems: 11 algorithm problems that each come in JavaScript and Python, plus 5 Java problems that follow the course.',
         'JavaScript tests run in the browser. Java and Python code goes to the backend, which runs it on Piston and checks the output of each test.',
-        'Opening a Java or Python problem starts the sandbox VM. It turns off after 30 minutes without a run, and a daily limit plus a timer on the VM itself stop it from running all night.',
+        'On Azure, opening a Java or Python problem started the sandbox VM. It turned off after 30 minutes without a run, and a daily limit plus a timer on the VM itself stopped it from running all night.',
         'While the sandbox is starting, the API answers "not ready" instead of an error, so the page can tell students to wait a moment.',
         'Progress is saved per problem and language in the browser.',
       ],
@@ -629,12 +643,12 @@ export const portfolioData = {
         {
           title: 'Self-hosted Piston',
           reason:
-            'Paid code-runner APIs charge per run, so Java and Python run on a Piston sandbox I host on an Azure VM.',
+            'Paid code-runner APIs charge per run, so Java and Python ran on a Piston sandbox I hosted on an Azure VM.',
         },
         {
           title: 'One VM that is off by default',
           reason:
-            'An always-on scale set and load balancer cost about $60 a month sitting idle. One VM that starts on demand costs $0.22 for each hour it runs.',
+            'An always-on scale set and load balancer cost about $60 a month sitting idle. One VM that started on demand cost $0.22 for each hour it ran.',
         },
         {
           title: 'JavaScript in the browser',
@@ -776,7 +790,7 @@ export const portfolioData = {
       ],
       numbers: [
         '2,649 downloads on npm in the last year.',
-        '19 published versions since April 2026.',
+        '20 published versions since April 2026.',
       ],
       color: '#00ffc2',
       npm: 'npmjs.com/package/create-adorex',
@@ -959,7 +973,7 @@ export const portfolioData = {
       name: 'Java',
       group: 'Languages',
       story:
-        "Uni started us with Java, and I learned all my programming fundamentals with it. Now I'm the one teaching it back!\n\nWe built mostly OOP stuff and basic CLI programs, like a slot machine and a text RPG. Once I started looking around the docs, I realized how much is already built in. After discovering Java Streams I thought I had the power to do anything haha. ArrayList was pretty cool too. I realized I don't have to start from scratch to do something.\n\nToday I mostly use it for LeetCode-type problems, since Java is actually pretty fun to use, and I like making classes with it.",
+        "Uni started us with Java, and I learned all my programming fundamentals with it. Two years later I got to teach it back as a mentor!\n\nWe built mostly OOP stuff and basic CLI programs, like a slot machine and a text RPG. Once I started looking around the docs, I realized how much is already built in. After discovering Java Streams I thought I had the power to do anything haha. ArrayList was pretty cool too. I realized I don't have to start from scratch to do something.\n\nToday I mostly use it for LeetCode-type problems, since Java is actually pretty fun to use, and I like making classes with it.",
     },
     {
       id: 'python',
@@ -1081,18 +1095,25 @@ export const portfolioData = {
         "It's basically been there since the start, for CI/CD.\n\nOn Adorio, format, lint, build, and the tests all have to pass before anything deploys, which has saved me from shipping broken stuff.",
     },
     {
+      id: 'googlecloud',
+      name: 'Google Cloud',
+      group: 'Tools & Infra',
+      story:
+        "I started using it when my Azure access ended in November 2026 and my projects needed a new host. ChronoChunk went first, on a free e2-micro VM with the same Docker Compose setup it had on Azure, and it uses Gemini on Vertex AI. Adorio followed in December, on Cloud Run in Singapore.\n\nCloud Run only gives a container CPU while it starts up or handles a request, so I made the startup check wait for the whole app, not just Nginx. GitHub deploys to it with OIDC, same as on Azure, so there's no Google Cloud key stored anywhere.",
+    },
+    {
       id: 'azure',
       name: 'Azure',
       group: 'Tools & Infra',
       story:
-        "I started using it once I became a Microsoft Student Ambassador and got $150 of free Azure credit every month. Adorio, ChronoChunk, and the code runner for Coding Challenges all ran on it until my access ended in November 2026. After that Adorio moved to Northflank and ChronoChunk to Google Cloud.\n\nThe big lesson was idle costs. The code runner's scale set was costing about $60 a month just sitting there, so I switched to one VM that turns itself off when nobody is coding. I also set budget alerts so I find out before the credit runs out, not after. And GitHub deploys to it with OIDC, so there's no Azure password stored anywhere.",
+        "I started using it once I became a Microsoft Student Ambassador and got $150 of free Azure credit every month. Adorio, ChronoChunk, and the code runner for Coding Challenges all ran on it until my access ended in November 2026. After that ChronoChunk moved to Google Cloud, and Adorio went to Northflank first and then to Google Cloud Run.\n\nThe big lesson was idle costs. The code runner's scale set was costing about $60 a month just sitting there, so I switched to one VM that turned itself off when nobody was coding. I also set budget alerts so I'd find out before the credit ran out, not after. And GitHub deployed to it with OIDC, so there was no Azure password stored anywhere.",
     },
     {
       id: 'cloudflare',
       name: 'Cloudflare',
       group: 'Tools & Infra',
       story:
-        "I found out about it by accident while looking through some blog, and realized how much free stuff they give away, like caching and DNS. After a while I moved my whole domain's DNS from Namecheap to Cloudflare. It's awesome and I don't know why people don't mention it more. It's like an instant glow up for your site, for free.\n\nAdorio runs through it. A Cloudflare Worker switches the site to my free backup on Northflank if Azure goes down, and my resume lives in R2, so updating it is one upload.\n\nIt has bitten me too. After a deploy, Cloudflare kept serving old cached pages that pointed to JavaScript files that didn't exist anymore, so the site went white. Now every deploy clears the cache. And Cloudflare Fonts once rewrote my font tags and broke React on every page.",
+        "I found out about it by accident while looking through some blog, and realized how much free stuff they give away, like caching and DNS. After a while I moved my whole domain's DNS from Namecheap to Cloudflare. It's awesome and I don't know why people don't mention it more. It's like an instant glow up for your site, for free.\n\nAdorio runs through it. A Cloudflare Worker switches the site to my free backup on Northflank if Google Cloud Run goes down, and my resume lives in R2, so updating it is one upload.\n\nIt has bitten me too. After a deploy, Cloudflare kept serving old cached pages that pointed to JavaScript files that didn't exist anymore, so the site went white. Now every deploy clears the cache. And Cloudflare Fonts once rewrote my font tags and broke React on every page.",
     },
     {
       id: 'git',
@@ -1179,6 +1200,8 @@ export const portfolioData = {
         'Became a Microsoft Student Ambassador (Apr).',
         'Built CozyTalk, our first mobile app, with my team.',
         'Started a business administration degree at University of the People.',
+        'Passed the ISC2 Certified in Cybersecurity exam (Nov).',
+        'Started as a software engineer intern at Issa Compass (Dec).',
       ],
     },
     {
