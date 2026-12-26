@@ -86,15 +86,26 @@ describe('the code runner', () => {
     runner.pass(600);
     expect(runner.cost()).toBeCloseTo(0.11, 5);
   });
-  test('held awake it never stops costing', () => {
+  test('held awake for a month it costs $60, used or not', () => {
     const runner = createRunner();
     runner.hold(true);
-    runner.pass(600);
+    runner.pass(30 * 24 * 60);
     expect(runner.awake()).toBe(true);
-    expect(runner.cost()).toBeCloseTo(2.2, 5);
+    expect(runner.cost()).toBeCloseTo(60, 5);
     runner.hold(false);
     runner.pass(30);
     expect(runner.awake()).toBe(false);
+  });
+});
+
+describe('a month of letting the runner sleep', () => {
+  test('about 27 hours of class work comes to about $6', () => {
+    const runner = createRunner();
+    for (let i = 0; i < 54; i++) {
+      runner.run();
+      runner.pass(24 * 60);
+    }
+    expect(runner.cost()).toBeCloseTo(5.94, 5);
   });
 });
 
@@ -110,10 +121,12 @@ describe('what the site says at the end', () => {
     expect(farewell(noDamage())).toMatch(/didn.t break a single thing/);
   });
   test('taking the whole site down is mentioned before anything smaller', () => {
-    expect(farewell({ ...noDamage(), cuts: 2, down: 1, taps: 5, fake: 10 })).toMatch(/took my whole site down/);
+    expect(farewell({ ...noDamage(), cuts: 2, down: 1, taps: 5, fake: 10 })).toMatch(
+      /took my whole site down/,
+    );
   });
   test('money made from nothing is counted in baht', () => {
-    expect(farewell({ ...noDamage(), fake: 30 })).toContain('฿30');
+    expect(farewell({ ...noDamage(), fake: 30 })).toContain('30 baht');
   });
   test('every kind of damage gets its own line', () => {
     const lines = ['down', 'cuts', 'fake', 'awake', 'lol', 'fair', 'taps'].map((kind) =>

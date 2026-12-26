@@ -100,7 +100,14 @@ export function createName(bench: Bench): Machine {
     const light = lamp();
     add(new THREE.SphereGeometry(0.075, 16, 12), light, at, w / 2 - 0.25, h + 0.1, 0.35);
     // The fan
-    const ring = add(new THREE.TorusGeometry(0.26, 0.035, 8, 28), kit.black, at, 0, h + 0.09, -0.15);
+    const ring = add(
+      new THREE.TorusGeometry(0.26, 0.035, 8, 28),
+      kit.black,
+      at,
+      0,
+      h + 0.09,
+      -0.15,
+    );
     ring.rotation.x = Math.PI / 2;
     const fan = group(at, 0, h + 0.09, -0.15);
     for (let i = 0; i < 4; i++) {
@@ -116,14 +123,22 @@ export function createName(bench: Bench): Machine {
   const ww = narrow ? 1.55 : 2.5;
   const worker = group(zone, 0, 0, -0.1);
   crate(kit, worker, ww, 0.72, 1.1);
-  pencil(worker, 'the switch', narrow ? 0.26 : 0.32, { align: 'center' }).position.set(0, 0.36, 0.562);
+  pencil(worker, 'the switch', narrow ? 0.26 : 0.32, { align: 'center' }).position.set(
+    0,
+    0.36,
+    0.562,
+  );
   // The arm is the red pencil from the table
   const dial = group(worker, 0, 0.72 + THICK, 0.1);
   add(rod(0.16, 0.12), kit.black, dial, 0, 0.06, 0);
   const arm = group(dial, 0, 0.16, 0);
   const lead = add(rod(0.055, 1.15, 6), kit.red, arm, 0, 0.04, 0.42);
   lead.rotation.x = Math.PI / 2;
-  const tip = add(rod(0.055, 0.18, 6, 0.012), new THREE.MeshStandardMaterial({ color: '#e8c592' }), arm);
+  const tip = add(
+    rod(0.055, 0.18, 6, 0.012),
+    new THREE.MeshStandardMaterial({ color: '#e8c592' }),
+    arm,
+  );
   tip.rotation.x = Math.PI / 2;
   tip.position.set(0, 0.04, 1.08);
   const swing = new Spring(-1, 120, 8);
@@ -135,7 +150,7 @@ export function createName(bench: Bench): Machine {
     shell.rotation.set(0, 0, Math.PI / 2);
     shell.position.set(0.6, 0, 0);
     dead.rotation.y = -0.5;
-    pencil(dead, 'Azure\nuntil Nov 2026', 0.27, { colour: '#6c6c73', tilt: 0.02 }).position.set(
+    pencil(dead, 'Azure\nuntil Nov 2026', 0.21, { colour: '#6c6c73', tilt: 0.02 }).position.set(
       -0.5,
       0.05,
       0.56,
@@ -186,9 +201,9 @@ export function createName(bench: Bench): Machine {
     g,
     new THREE.Vector3(narrow ? 0 : 0.7, 0.2, zone.position.z - 0.66),
     new THREE.Vector3(narrow ? 0.9 : 1.2, 0.1, front[front.length - 1] - deep),
-    narrow ? 2.7 : 4.2,
+    narrow ? 3.3 : 5,
     r * 0.8,
-    new THREE.Vector3(0.3, 0, 0),
+    new THREE.Vector3(narrow ? 0.5 : 0.9, 0, 0),
     kit.black,
   );
 
@@ -226,7 +241,7 @@ export function createName(bench: Bench): Machine {
   scissors.rotation.set(-Math.PI / 2, 0, Math.PI / 2 + 0.32);
 
   // The tape
-  const roll = group(g, narrow ? 2.55 : 2.35, 0.13, zone.position.z + (narrow ? 1.55 : 2.0));
+  const roll = group(g, narrow ? 2.55 : -0.1, 0.13, zone.position.z + (narrow ? 1.55 : 1.75));
   tapeRoll(kit, roll, narrow ? 0.34 : 0.42);
   const rollUp = new Spring(0, 200, 11);
 
@@ -264,7 +279,6 @@ export function createName(bench: Bench): Machine {
     live = want;
     if (was && cut) drop();
     if (!want) {
-      if (first) letters.forEach((l) => (l.held = false));
       document.title = 'Down. Oakar Oo';
       return;
     }
@@ -338,7 +352,11 @@ export function createName(bench: Bench): Machine {
   swing.set(live === 'spare' ? 1 : -1);
   if (live === 'spare') place.set(...seat('spare'));
   if (!live) {
-    letters.forEach((l) => (l.angle = Math.PI / 2));
+    letters.forEach((l) => {
+      l.held = false;
+      l.angle = Math.PI / 2;
+    });
+    document.title = 'Down. Oakar Oo';
     say('Still down. You left it like this.');
   } else if (!damage.main) say('Still running on the spare. You cut the other one last time.');
   else if (damage.cuts) say('You again. I’d just taped that.');
@@ -366,7 +384,8 @@ export function createName(bench: Bench): Machine {
     },
     {
       mesh: hitBox(span + 0.3, 0.7, 1.5, g, [(outer + inner) / 2, 0.3, z + 0.5]),
-      name: () => (damage.main ? 'The spare. Cut the other one first' : damage.spare ? 'Cut it' : 'Tape it up'),
+      name: () =>
+        damage.main ? 'The spare. Cut the other one first' : damage.spare ? 'Cut it' : 'Tape it up',
       press: () => {
         if (damage.main) nudge.speed = 2;
         else if (damage.spare) snip();

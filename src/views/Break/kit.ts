@@ -162,7 +162,7 @@ export function createKit(): Kit {
     metal: std({ color: '#c9cbce', roughness: 0.28, metalness: 0.9 }),
     copper: std({ color: '#e39a5c', roughness: 0.35, metalness: 0.85 }),
     tape: std({ color: '#3a3a3d', roughness: 0.48 }),
-    coin: std({ color: '#e0b04a', roughness: 0.32, metalness: 0.75 }),
+    coin: std({ color: '#f0bf4c', roughness: 0.36, metalness: 0.35 }),
     red: std({ color: '#c4151c', roughness: 0.4 }),
   };
 }
@@ -520,7 +520,9 @@ export class Cable {
       }
       for (let i = 1; i < POINTS - 1; i++) {
         if (i !== c && i !== c + 1) {
-          t1.addVectors(p[i - 1], p[i + 1]).multiplyScalar(0.5).sub(p[i]);
+          t1.addVectors(p[i - 1], p[i + 1])
+            .multiplyScalar(0.5)
+            .sub(p[i]);
           p[i].addScaledVector(t1, c < 0 ? 0.25 : 0.1);
         }
         if (p[i].y < r) p[i].y = r;
@@ -547,7 +549,10 @@ export class Cable {
       for (let i = 1; i < POINTS - 1; i++) {
         t2.copy(q[i]);
         if (i !== c && i !== c + 1)
-          q[i].multiplyScalar(0.5).addScaledVector(t1, 0.25).addScaledVector(q[i + 1], 0.25);
+          q[i]
+            .multiplyScalar(0.5)
+            .addScaledVector(t1, 0.25)
+            .addScaledVector(q[i + 1], 0.25);
         t1.copy(t2);
       }
     }

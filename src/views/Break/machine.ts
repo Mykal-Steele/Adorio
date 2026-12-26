@@ -41,4 +41,8 @@ export interface Bench {
   saved(): void;
   wait(run: () => void, ms: number): void;
   shake(power: number): void;
+  // The bulb over the table at night
+  lamp: { on: boolean };
+  // Tapes the name back up
+  mend(): void;
 }

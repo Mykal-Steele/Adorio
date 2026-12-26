@@ -1,22 +1,38 @@
 import * as THREE from 'three';
+import { bitMakers } from './bits';
+import { createBot } from './bot';
+import { createCheckin } from './checkin';
+import { createDrawers } from './drawers';
+import { createEnd } from './end';
 import { createKit, Spring } from './kit';
 import type { Bench, Hit, Machine } from './machine';
 import { createName } from './name';
 import type { Damage } from './rules';
 import type { Sound } from './sound';
+import { createRace } from './race';
+import { createSleeper } from './runner';
 import { createTable } from './table';
+import { createWallet } from './wallet';
 
 // The page and the table are one surface. Each machine stands where its empty space is in
 // the page, so words and machines always move together and never cross.
 
 const PX = 100;
 const TILT = THREE.MathUtils.degToRad(47);
-const FOV = 13;
+const FOV = 9;
 const COS = Math.cos(TILT);
 const SIN = Math.sin(TILT);
 
 const makers: Record<string, (bench: Bench) => Machine> = {
   name: createName,
+  checkin: createCheckin,
+  wallet: createWallet,
+  runner: createSleeper,
+  bot: createBot,
+  race: createRace,
+  ...bitMakers,
+  drawers: createDrawers,
+  end: createEnd,
 };
 
 export interface Hooks {
@@ -41,8 +57,15 @@ export function startTable(
   hooks: Hooks,
   { calm, sound, damage, day }: { calm: boolean; sound: Sound; damage: Damage; day?: number },
 ): RunningTable {
-  const phone = innerWidth < 760;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
+  // The same line the styles use
+  const phone = matchMedia(
+    '(max-width: 759px), (max-width: 1023px) and (orientation: portrait)',
+  ).matches;
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: 'low-power',
+  });
   let ratio = Math.min(devicePixelRatio, 2);
   renderer.setPixelRatio(ratio);
   renderer.shadowMap.enabled = true;
@@ -72,6 +95,8 @@ export function startTable(
   const eye = new THREE.Vector3();
   const at = new THREE.Vector3();
   const lamp = new THREE.Vector3();
+  const bulb = { on: true };
+  const glow = new Spring(1, 300, 22);
   const depthOf = (y: number) => y / (PX * COS);
 
   function measure() {
@@ -114,7 +139,7 @@ export function startTable(
     const end = placed.find((p) => p.id === 'end');
     if (end) lamp.copy(end.machine.group.position);
     else lamp.set(0, 0, depthOf(long + high * 0.5));
-    table.light(day ?? Math.min(1, Math.max(0, scroll / long)), at, reach, lamp);
+    table.light(day ?? Math.min(1, Math.max(0, scroll / long)), at, reach, lamp, glow.value);
   }
 
   const build = (id: string) => {
@@ -130,7 +155,6 @@ export function startTable(
       offer: (...names) => hooks.onOffer(id, names),
       saved: hooks.onSaved,
       wait(run, ms) {
-        if (calm) return run();
         const timer = setTimeout(() => {
           timers.delete(timer);
           run();
@@ -141,6 +165,8 @@ export function startTable(
         if (!calm) shaking.speed += power * 6;
         table.blow(power * 0.4);
       },
+      lamp: bulb,
+      mend: () => placed.find((p) => p.id === 'name')?.machine.act('Tape it up'),
     });
     scene.add(machine.group);
     placed.push({ id, spot, machine, shown: true });
@@ -240,6 +266,8 @@ export function startTable(
     time += dt;
     if (canvas.clientWidth !== wide || canvas.clientHeight !== high) measure();
     shaking.step(dt);
+    glow.to = bulb.on ? 1 : 0;
+    glow.step(dt);
     look();
     for (const p of placed) if (p.shown) p.machine.step(dt, time);
     table.step(dt, time);

@@ -43,12 +43,14 @@ export function createReader(cards: string[]) {
 }
 
 const IDLE_MINUTES = 30;
-const DOLLARS_AN_HOUR = 0.22;
+// The first machine was always on, for a flat $60 a month. The second only costs while it's up.
+const ALWAYS_ON = 60 / (30 * 24 * 60);
+const WHILE_UP = 0.22 / 60;
 
 export function createRunner() {
   let left = 0;
   let held = false;
-  let minutes = 0;
+  let cost = 0;
   return {
     run() {
       left = IDLE_MINUTES;
@@ -58,12 +60,12 @@ export function createRunner() {
       left = IDLE_MINUTES;
     },
     pass(time: number) {
-      minutes += held ? time : Math.min(left, time);
+      cost += held ? time * ALWAYS_ON : Math.min(left, time) * WHILE_UP;
       if (!held) left = Math.max(0, left - time);
     },
     awake: () => held || left > 0,
     left: () => left,
-    cost: () => (minutes / 60) * DOLLARS_AN_HOUR,
+    cost: () => cost,
   };
 }
 
@@ -110,9 +112,11 @@ export function readDamage(saved: string | null): Damage {
 
 export function farewell(d: Damage): string {
   if (d.down > 0) return 'You took my whole site down. We should talk.';
-  if (d.fake > 0) return `You made ฿${d.fake} out of nothing. The bank would like a word, and so would I.`;
+  if (d.fake > 0)
+    return `You made ${d.fake} baht out of nothing. The bank would like a word, and so would I.`;
   if (d.cuts > 0) return 'You cut my cable, and you’re still reading. That’s the whole job.';
-  if (d.awake >= 1) return `You ran up a $${Math.round(d.awake)} bill on a machine nobody was using. I know the feeling.`;
+  if (d.awake >= 1)
+    return `You ran up a $${Math.round(d.awake)} bill on a machine nobody was using. I know the feeling.`;
   if (d.lol > 0) return 'You got “lol” banned. It took me a whole release to undo that.';
   if (d.fair > 0) return 'You gave both engines the same clock. So did I, in the end.';
   if (d.taps > 1) return `You tapped in ${d.taps} times. Still one of you.`;

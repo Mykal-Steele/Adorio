@@ -34,7 +34,7 @@ export const home: Stop = {
   title: 'I build backends, and the setup that keeps them running.',
   lead: 'Everything on this table is something I made. Go on, try to break it.',
   first: 'This page reaches you through the orange cable.',
-  more: 'The time it really broke',
+  more: 'It did break once. Read that first',
   story: [
     {
       text: 'In November 2026 my Azure access ended, and Azure was where this site lived. I’d set up a free spare somewhere else, just in case. The spare ran the whole site. It ended up mattering more than I planned.',
@@ -199,7 +199,7 @@ export const stops: Stop[] = [
     id: 'cognimax',
     name: 'CogniMax',
     title: 'My engine wins. Look at the clocks.',
-    lead: 'CogniMax is my chess engine. It guesses what you’ll do next and plays what works on you. It wins in about 22 moves, and Stockfish takes 27.',
+    lead: 'CogniMax is my chess engine. It guesses what you’ll do next and plays what works on you. On paper it beat Stockfish, 22 moves to 27. The paper left something out.',
     first: 'CogniMax gets 4.4 seconds a move. Stockfish gets 0.03.',
     more: 'So was it a waste?',
     story: [

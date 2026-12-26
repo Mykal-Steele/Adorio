@@ -55,7 +55,7 @@ function Story({
                   alt={part.picture.alt}
                   width={part.picture.w}
                   height={part.picture.h}
-                  sizes="(max-width: 759px) 92vw, 480px"
+                  sizes="(max-width: 759px) 92vw, (max-width: 1023px) and (orientation: portrait) 92vw, 480px"
                 />
               )}
             </div>
@@ -108,7 +108,6 @@ export default function Break() {
   const [say, setSay] = useState<Say>({});
   const [offer, setOffer] = useState<Offer>({});
   const [open, setOpen] = useState<string[]>([]);
-  const [skill, setSkill] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [drawn, setDrawn] = useState(false);
   const [flat, setFlat] = useState(false);
@@ -215,16 +214,21 @@ export default function Break() {
   const story = (stop: Stop) => (
     <Story
       stop={stop}
-      open={open.includes(stop.id)}
+      open={flat || open.includes(stop.id)}
       toggle={() => toggle(stop.id)}
       read={(part) => table.current?.tell(stop.spot, part)}
     />
   );
 
-  const told = drawers.flatMap((d) => d.skills).find((x) => x.id === skill);
+  const told = drawers.flatMap((d) => d.skills).find((x) => x.name === say.drawers);
 
   return (
-    <div ref={page} className={s.page} data-flat={flat ? '' : undefined}>
+    <div
+      ref={page}
+      className={s.page}
+      data-flat={flat ? '' : undefined}
+      data-drawn={drawn && !flat ? '' : undefined}
+    >
       <canvas
         key={life}
         ref={canvas}
@@ -267,6 +271,9 @@ export default function Break() {
             <div>
               <h2>{home.title}</h2>
               <p>{home.lead}</p>
+              <p className={s.free}>
+                Free for an internship from June 2027: backend, infra or DevOps.
+              </p>
             </div>
             <div>
               <Doing
@@ -304,14 +311,10 @@ export default function Break() {
 
         <section id="more" className={s.bits}>
           <h2>The small stuff</h2>
-          <div className={s.spot} data-spot="bits" />
           <ul>
             {bits.map((bit) => (
-              <li
-                key={bit.id}
-                id={bit.id}
-                onPointerEnter={() => table.current?.act('bits', bit.id)}
-              >
+              <li key={bit.id} id={bit.id}>
+                <div className={s.spot} data-spot={bit.id} />
                 <a href={bit.href}>{bit.name}</a>
                 <p>{bit.text}</p>
               </li>
@@ -333,9 +336,9 @@ export default function Break() {
                     <button
                       key={id}
                       type="button"
-                      aria-pressed={id === skill}
+                      aria-pressed={name === say.drawers}
                       onClick={() => {
-                        setSkill(id);
+                        setSay((all) => ({ ...all, drawers: name }));
                         act('drawers', name);
                       }}
                     >
@@ -346,7 +349,11 @@ export default function Break() {
               </div>
             ))}
             <p className={s.told} aria-live="polite">
-              {told ? told.story : 'Pull one open. There’s a story in each.'}
+              {told
+                ? told.story
+                : say.drawers
+                  ? 'That one’s empty. I haven’t learned it yet.'
+                  : 'Pull one open. There’s a story in each.'}
             </p>
           </div>
         </section>
@@ -366,11 +373,7 @@ export default function Break() {
               <a href="https://linkedin.com/in/oakaroo">LinkedIn</a>
               <a href="/resume">Resume</a>
             </p>
-            <Doing
-              names={offer.end ?? []}
-              text={say.end ?? ''}
-              act={(name) => act('end', name)}
-            />
+            <Doing names={offer.end ?? []} text={say.end ?? ''} act={(name) => act('end', name)} />
           </div>
         </section>
       </main>

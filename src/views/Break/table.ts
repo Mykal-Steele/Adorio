@@ -89,21 +89,28 @@ function wood() {
 }
 
 function yard() {
-  // Bright paving and grass, far out of focus
-  const { map } = paint(256, 128, (g, w, h) => {
-    g.fillStyle = '#d9d3c4';
+  // Paving stones with grass between them, and bushes, all out of focus
+  const { map } = paint(1024, 400, (g, w, h) => {
+    g.fillStyle = '#5d7a3c';
     g.fillRect(0, 0, w, h);
-    const blot = (x: number, y: number, r: number, colour: string) => {
-      const c = g.createRadialGradient(x, y, 0, x, y, r);
-      c.addColorStop(0, colour);
-      c.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = c;
-      g.fillRect(x - r, y - r, r * 2, r * 2);
-    };
-    for (let i = 0; i < 12; i++) blot(rnd(0, w), rnd(0, h * 0.5), rnd(20, 60), 'rgba(92,140,62,.8)');
-    for (let i = 0; i < 7; i++) blot(rnd(0, w), rnd(0, h * 0.4), rnd(8, 22), 'rgba(36,74,30,.9)');
-    for (let i = 0; i < 6; i++) blot(rnd(0, w), rnd(h * 0.4, h), rnd(20, 50), 'rgba(255,250,236,.8)');
-    for (let i = 0; i < 4; i++) blot(rnd(0, w), rnd(h * 0.2, h * 0.6), rnd(8, 16), 'rgba(196,104,66,.8)');
+    g.filter = 'blur(7px)';
+    for (let row = 0; row < 5; row++)
+      for (let i = -1; i < 9; i++) {
+        g.fillStyle = ['#cfc6b2', '#c2b8a3', '#d9d1bf', '#b9ae98'][Math.floor(rnd(0, 4))];
+        g.fillRect(i * 128 + (row % 2) * 60 + rnd(-4, 4), row * 82 + rnd(-3, 3), 112, 68);
+      }
+    g.filter = 'blur(12px)';
+    for (let i = 0; i < 90; i++) {
+      const near = rnd();
+      g.fillStyle = ['#2f5a26', '#47752f', '#234a22', '#6d9440'][Math.floor(rnd(0, 4))];
+      g.globalAlpha = 0.85;
+      g.beginPath();
+      const x = near < 0.5 ? rnd(-20, w * 0.3) : rnd(w * 0.72, w + 20);
+      g.ellipse(x, rnd(0, h), rnd(12, 42), rnd(10, 26), rnd(0, 3), 0, 7);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+    g.filter = 'none';
   });
   return map;
 }
@@ -136,7 +143,7 @@ export function createTable(scene: THREE.Scene, phone: boolean, calm: boolean) {
   scene.add(top);
 
   const beyond = new THREE.Mesh(
-    new THREE.PlaneGeometry(90, 26),
+    new THREE.PlaneGeometry(1, 1),
     new THREE.MeshBasicMaterial({ map: yard(), toneMapped: false }),
   );
   beyond.rotation.x = -Math.PI / 2;
@@ -169,7 +176,11 @@ export function createTable(scene: THREE.Scene, phone: boolean, calm: boolean) {
       const at = new THREE.Object3D();
       for (let i = 0; i < count; i++) {
         const along = i / count;
-        at.position.set(-side * along * 4.6, rnd(-0.6, 0.6), Math.sin(along * 5) * 0.8 + rnd(-0.7, 0.7));
+        at.position.set(
+          -side * along * 4.6,
+          rnd(-0.6, 0.6),
+          Math.sin(along * 5) * 0.8 + rnd(-0.7, 0.7),
+        );
         at.rotation.set(-Math.PI / 2 + rnd(-0.5, 0.5), 0, rnd(-1.4, 1.4) + (side * Math.PI) / 2);
         at.scale.setScalar(rnd(0.7, 1.35));
         at.updateMatrix();
@@ -191,7 +202,7 @@ export function createTable(scene: THREE.Scene, phone: boolean, calm: boolean) {
   scene.add(sun, sun.target);
   const sky = new THREE.HemisphereLight('#d7e8ff', '#a35a3a', 1.2);
   scene.add(sky);
-  const bulb = new THREE.SpotLight('#ffc98a', 0, 30, 0.62, 0.75, 1.1);
+  const bulb = new THREE.SpotLight('#ffdcae', 0, 30, 0.6, 0.85, 1.1);
   bulb.castShadow = true;
   bulb.shadow.mapSize.setScalar(1024);
   bulb.shadow.bias = -0.0006;
@@ -215,14 +226,16 @@ export function createTable(scene: THREE.Scene, phone: boolean, calm: boolean) {
       top.position.set(0, 0, (from + to) / 2);
       map.repeat.set(wide / (PLANK * 3), long / TILE);
       map.offset.set(0.5 - wide / (PLANK * 3) / 2, 0);
-      beyond.position.set(0, -3, from - 9);
+      const across = Math.max(wide * 1.15, 20);
+      beyond.scale.set(across, across * 0.45, 1);
+      beyond.position.set(0, -2, from - across * 0.225 + 2.2);
       lip.scale.x = wide;
       lip.position.set(0, -0.25, from + 0.02);
       grow(from + 1, to + 6, wide);
     },
     // `day` goes from 0 in the morning to 1 at night
-    light(day: number, at: THREE.Vector3, reach: number, lampAt: THREE.Vector3) {
-      const night = smooth(0.8, 0.96, day);
+    light(day: number, at: THREE.Vector3, reach: number, lampAt: THREE.Vector3, lit = 1) {
+      const night = smooth(0.87, 0.985, day);
       const low = smooth(0.55, 0.86, day);
       const early = 1 - smooth(0, 0.3, day);
       const around = THREE.MathUtils.lerp(-0.85, 0.95, Math.min(1, day / 0.88));
@@ -234,7 +247,7 @@ export function createTable(scene: THREE.Scene, phone: boolean, calm: boolean) {
       sun.intensity = 3.5 * (1 - night) * (1 - low * 0.12);
       sun.color.set('#fff8ee');
       mix(sun.color, '#ffe9cc', early * 0.7);
-      mix(sun.color, '#ff9a52', low);
+      mix(sun.color, '#ffb37c', low);
       const cam = sun.shadow.camera;
       if (cam.right !== reach) {
         cam.left = -reach;
@@ -246,12 +259,12 @@ export function createTable(scene: THREE.Scene, phone: boolean, calm: boolean) {
         cam.updateProjectionMatrix();
       }
       sky.color.set('#d9e9ff');
-      mix(sky.color, '#ffc9a0', low * 0.5);
+      mix(sky.color, '#ffdcc0', low * 0.5);
       mix(sky.color, '#4a5f92', night);
       sky.groundColor.set('#a35a3a');
       mix(sky.groundColor, '#1a0d12', night);
-      sky.intensity = 1.6 - low * 0.35 - night * 0.55;
-      bulb.intensity = night * 260;
+      sky.intensity = 1.6 - low * 0.1 - night * (0.75 + 0.4 * (1 - lit));
+      bulb.intensity = night * 74 * Math.max(0, lit);
       bulb.shadow.autoUpdate = night > 0.01;
       bulb.position.copy(lampAt).add(tmpv.set(0.6, 9.5, 1.5));
       bulb.target.position.copy(lampAt);

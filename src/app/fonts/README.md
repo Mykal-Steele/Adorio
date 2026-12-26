@@ -9,6 +9,9 @@ All four are under the SIL Open Font License 1.1, see `OFL.txt`.
 | `karla.woff2` | Karla (variable weight) | body and UI text |
 | `courier-prime-400.woff2`, `courier-prime-700.woff2` | Courier Prime | main buttons, terminal |
 | `patrick-hand.woff2` | Patrick Hand | the theme tip |
+| `onest.woff2` | Onest (variable weight) | all text on the home page |
+| `londrina-solid.woff2` | Londrina Solid | headings on the home page |
+| `pencil-nanum-pen.woff2` | Nanum Pen Script | pencil on the machines |
 
 To update one, fetch `https://fonts.googleapis.com/css2?family=<Family>` with a current
 browser user agent and take the file under the `/* latin */` block.
