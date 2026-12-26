@@ -1,14 +1,16 @@
 .page {
   --board: #2f7a55;
-  --other: #2b7250;
+  --other: #286c4b;
   --deep: #1d5a3d;
   --ink: #101713;
   --edge: clamp(20px, 4.4vw, 72px);
-  --square: clamp(90px, 9.6vw, 168px);
-  --word: clamp(46px, min(5.4vw, 9.7vh), 108px);
+  /* The first screen is eight ranks high, like the board it stands on */
+  --square: clamp(72px, min(12.5svh, 7.7vw), 150px);
+  --word: calc(var(--square) * 0.72);
+  --left: max(var(--edge), calc((100vw - 1880px) / 2 + var(--edge)));
   position: relative;
   min-height: 100svh;
-  background: repeating-conic-gradient(var(--board) 0 25%, var(--other) 0 50%) 0 0 /
+  background: repeating-conic-gradient(var(--other) 0 25%, var(--board) 0 50%) var(--left) 0 /
     calc(var(--square) * 2) calc(var(--square) * 2);
   color: #fff;
   font-family: var(--font-text), system-ui, sans-serif;
@@ -76,7 +78,8 @@
 /* ---------------------------------------------------------------- the words */
 
 .intro {
-  padding: clamp(28px, 5.2vh, 56px) 0 0;
+  height: calc(var(--square) * 2);
+  padding-top: clamp(16px, 4vh, 44px);
 }
 .page h1 {
   font-size: clamp(24px, 2.1vw, 36px);
@@ -88,39 +91,40 @@
   margin-top: 8px;
   max-width: 52ch;
 }
-.page .tap {
+.page :is(.tap, .quick) {
   display: none;
 }
-.words {
-  padding-top: clamp(20px, 5.4vh, 60px) !important;
-}
 .words li {
+  font-size: var(--word);
+  height: var(--square);
+}
+.words a,
+.smalls a {
   display: flex;
   align-items: flex-end;
+  width: max-content;
+}
+/* Every word has a rank of its own and starts on a light square */
+.words a {
   gap: 0.24em;
-  font-size: var(--word);
-  height: 1.42em;
+  height: 100%;
 }
-.words li p {
-  font-size: clamp(14px, 1.06vw, 19px);
+.words li:nth-child(even) {
+  margin-left: var(--square);
+}
+.caption {
+  font-family: var(--font-text), system-ui, sans-serif;
+  font-weight: 450;
+  letter-spacing: 0;
   line-height: 1.35;
-  width: 13.6em;
-  flex: none;
-  padding-bottom: 0.15em;
+  white-space: normal;
   text-wrap: balance;
+  flex: none;
 }
-/* Not a list but words that were put down on a board */
-.words li:nth-child(2) {
-  margin-left: 0.9em;
-}
-.words li:nth-child(3) {
-  margin-left: 0.28em;
-}
-.words li:nth-child(4) {
-  margin-left: 1.55em;
-}
-.words li:nth-child(6) {
-  margin-left: 1.15em;
+.words .caption {
+  font-size: clamp(14px, 1.06vw, 19px);
+  width: 13.6em;
+  padding-bottom: 0.25em;
 }
 .words a,
 .smalls a,
@@ -148,11 +152,13 @@
 }
 
 .smalls,
+.jobs,
 .skills,
 .hi {
   padding-top: clamp(110px, 20vh, 200px);
 }
 .smalls h2,
+.jobs h2,
 .skills h2 {
   font-size: clamp(22px, 1.9vw, 32px);
   font-weight: 700;
@@ -162,25 +168,45 @@
   margin-top: 24px;
 }
 .smalls li {
-  display: flex;
-  align-items: flex-end;
-  gap: 20px;
-  height: clamp(78px, 6.2vw, 104px);
+  height: var(--square);
 }
 .smalls a {
+  gap: 20px;
+  height: 100%;
   font-size: clamp(34px, 3.5vw, 62px);
 }
-.smalls p {
+.smalls .caption {
   width: 15.5em;
-  flex: none;
-  line-height: 1.35;
-  text-wrap: balance;
+  font-size: 17px;
 }
 .smalls li:nth-child(even) {
-  margin-left: 5vw;
+  margin-left: calc(var(--square) / 2);
 }
-.smalls li:nth-child(3n) {
-  margin-left: 2.2vw;
+
+.jobs ul {
+  margin-top: 26px;
+  display: grid;
+  gap: 30px;
+  max-width: 41em;
+}
+.jobs li {
+  display: grid;
+  grid-template-columns: 12.5em 1fr;
+  gap: 2px 20px;
+}
+.jobs h3 {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.3;
+  grid-column: 2;
+}
+.jobs span {
+  grid-row: span 2;
+  line-height: 1.6;
+}
+.jobs p {
+  grid-column: 2;
+  text-wrap: pretty;
 }
 
 .skills > div {
@@ -193,7 +219,7 @@
 .skills ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 26px;
+  gap: 2px 30px;
 }
 .skills button {
   font-weight: 700;
@@ -248,7 +274,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 40px;
+  gap: 74px;
 }
 .board {
   position: relative;
@@ -261,6 +287,19 @@
   display: block;
   width: 100%;
   height: 100%;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.page .hint {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 32px);
+  font-weight: 650;
+  font-size: 18px;
+  transition: opacity 0.15s;
+}
+.hint[data-on='no'] {
+  opacity: 0;
 }
 .files,
 .ranks {
@@ -309,13 +348,12 @@
 }
 .under {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 24px;
+  gap: 12px 24px;
 }
 .under p {
-  white-space: nowrap;
-  font-weight: 650;
   font-size: 18px;
 }
 .under small {
@@ -325,7 +363,7 @@
 }
 .under nav {
   display: flex;
-  gap: 22px;
+  gap: 30px;
 }
 .under nav a {
   font-weight: 650;
@@ -354,7 +392,7 @@
   width: max-content;
 }
 .part {
-  min-height: 62vh;
+  min-height: 46vh;
   display: flex;
   align-items: center;
   max-width: 27em;
@@ -366,7 +404,7 @@
 }
 .story h2 + .part {
   min-height: 0;
-  padding: 36px 0 14vh;
+  padding: 34px 0 9vh;
 }
 .links {
   display: flex;
@@ -383,7 +421,7 @@
   text-underline-offset: 5px;
 }
 .then {
-  margin-top: 13vh !important;
+  margin-top: 11vh !important;
   font-size: 19px;
 }
 .next {
@@ -481,14 +519,31 @@
 
 @media (max-width: 1279px) {
   .page {
-    --word: clamp(38px, min(4.5vw, 9.7vh), 80px);
+    --square: clamp(60px, min(12.5svh, 6.5vw), 100px);
   }
   .smalls a {
     font-size: 3.3vw;
   }
-  .smalls p {
-    width: 11.5em;
+  .smalls .caption {
+    width: 13em;
     font-size: 15px;
+  }
+  .jobs li {
+    grid-template-columns: 1fr;
+  }
+  .jobs :is(h3, p, span) {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 1023px) {
+  .page {
+    --square: clamp(50px, min(12.5svh, 6vw), 62px);
+  }
+  .words .caption {
+    width: 11em;
+    font-size: 13px;
   }
 }
 
@@ -498,6 +553,7 @@
   .page {
     --word: clamp(42px, 13.4vw, 76px);
     --square: 25vw;
+    --left: 0px;
     font-size: 16px;
   }
   .main {
@@ -514,11 +570,15 @@
     position: sticky;
     top: 0;
     z-index: 3;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: auto;
     width: 100%;
     outline-width: 0;
     border-bottom: 3px solid #fff;
     box-sizing: content-box;
+  }
+  .board canvas {
+    height: auto;
+    aspect-ratio: 4 / 3;
   }
   .files,
   .ranks {
@@ -531,14 +591,36 @@
     display: none;
   }
   .intro {
+    height: auto;
     padding-top: 20px;
   }
   .page .tap {
     display: block;
     font-weight: 650;
   }
+  .page .quick {
+    display: flex;
+    gap: 34px;
+  }
+  .quick a {
+    padding: 8px 0;
+    font-size: 18px;
+    font-weight: 650;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+  .page .hint {
+    position: static;
+    height: 34px;
+    line-height: 34px;
+    padding: 0 var(--edge);
+    background: var(--ink);
+    font-size: 15px;
+    opacity: 1;
+  }
   .words {
-    padding-top: 40px !important;
+    padding-top: 56px !important;
   }
   .words li,
   .smalls li {
@@ -547,7 +629,13 @@
     margin-left: 0 !important;
     padding-bottom: 58px;
   }
-  .words li p {
+  .words a,
+  .smalls a {
+    display: block;
+    height: auto;
+  }
+  .page .caption {
+    display: block;
     font-size: 16px;
     width: auto;
     max-width: 20em;
@@ -555,10 +643,6 @@
   }
   .smalls a {
     font-size: 38px;
-  }
-  .smalls p {
-    width: auto;
-    padding-top: 4px;
   }
   .smalls ul {
     margin-top: 60px;
@@ -573,10 +657,10 @@
     line-height: 1.36;
   }
   .skills ul {
-    gap: 0 24px;
+    gap: 0 30px;
   }
   .part {
-    min-height: 46vh;
+    min-height: 40vh;
     font-size: 21px;
   }
   .story {

@@ -18,7 +18,15 @@ export class Knight {
   mode: 'sits' | 'jumps' | 'held' | 'flies' | 'away' = 'away';
   // The hit when he comes down, for the letters under him
   landed = 0;
+  // How big he is, 1 on the large words
+  size = 1;
+  wants = 1;
+  // He lies down for good, the way you tip over a king
+  resigned = false;
 
+  private fallen = 0;
+  // He was in the air when it happened
+  private late = false;
   private vx = 0;
   private vy = 0;
   private spring = 0;
@@ -37,12 +45,21 @@ export class Knight {
       this.spring = 0.012;
     } else this.vy *= 0.6;
     this.left = time;
+    this.fallen = 0;
+    this.late = false;
     this.mode = 'jumps';
     this.tilt = Math.atan2(Math.sin(this.tilt), Math.cos(this.tilt));
     if (Math.abs(to.x - this.x) > 6) this.face = to.x > this.x ? 1 : -1;
   }
 
+  // Down on his side, and up again a moment later
+  trip() {
+    if (this.mode === 'sits') this.fallen = 760;
+    else this.late = this.mode === 'jumps';
+  }
+
   put(at: Place) {
+    this.fallen = 0;
     this.x = at.x;
     this.y = at.y;
     this.vx = this.vy = 0;
@@ -82,6 +99,7 @@ export class Knight {
   }
 
   private part(dt: number, to: Place, walls: Parameters<Knight['step']>[2]) {
+    this.size += (this.wants - this.size) * Math.min(1, dt / 55);
     // His body is a spring that wants to be its own height
     this.spring += ((1 - this.tall) * 0.0011 - this.spring * 0.017) * dt;
     this.tall = Math.max(0.55, Math.min(1.3, this.tall + this.spring * dt));
@@ -89,13 +107,18 @@ export class Knight {
     if (this.mode === 'sits') {
       this.x = to.x;
       this.y = to.y;
-      this.tilt *= Math.exp(-dt / 60);
+      const down = this.resigned || this.fallen > 0;
+      this.fallen -= dt;
+      const lies = down ? 1.48 * this.face : 0;
+      this.tilt += (lies - this.tilt) * (1 - Math.exp(-dt / (down ? 75 : 60)));
     } else if (this.mode === 'jumps') {
       if (this.left <= dt) {
         this.landed = Math.min(1.6, 0.5 + Math.abs(this.vy));
         this.x = to.x;
         this.y = to.y;
         this.mode = 'sits';
+        if (this.late) this.trip();
+        this.late = false;
         this.spring = -0.0055 * this.landed;
         this.vx = this.vy = 0;
         return;

@@ -192,3 +192,35 @@ describe('keeping score', () => {
     expect(mind.early).toBe(340);
   });
 });
+
+describe('on the way to the board', () => {
+  const board = { id: 'board', x: 900, y: 100, w: 500, h: 500, shy: true };
+  const from = { x: 200, y: 720 };
+  it('knows the hand is going there before it arrives', () => {
+    const mind = new Mind();
+    mind.look([...words, board]);
+    reach(mind, from, middle(board), 700, 0.6);
+    expect(mind.bound('board')).toBe(true);
+  });
+  it('does not think so when the hand goes to a word', () => {
+    for (const to of words.slice(0, 5)) {
+      const mind = new Mind();
+      mind.look([...words, board]);
+      reach(mind, from, middle(to), 500, 0.6);
+      expect(mind.bound('board')).toBe(false);
+    }
+  });
+});
+
+describe('telling a hand that crosses from one that stays', () => {
+  it('is moving in the middle of a reach and not after it', () => {
+    const mind = new Mind();
+    mind.look(words);
+    const began = clock;
+    reach(mind, { x: 300, y: 720 }, { x: 300, y: 240 }, 500, 0.5);
+    expect(mind.moving(began + 250)).toBe(true);
+    expect(mind.moving(began + 400)).toBe(false);
+    reach(mind, { x: 300, y: 720 }, { x: 300, y: 240 }, 500);
+    expect(mind.moving(clock - 900)).toBe(false);
+  });
+});

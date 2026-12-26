@@ -112,6 +112,27 @@ export class Mind {
     );
   }
 
+  // Whether the hand is still on its way somewhere
+  moving(t: number, faster = 0.3) {
+    const last = this.trail.at(-1);
+    if (!last || this.trail.length < 2 || t - last.t > 60) return false;
+    const from = this.trail[0];
+    return Math.hypot(last.x - from.x, last.y - from.y) / Math.max(1, last.t - from.t) > faster;
+  }
+
+  // Whether the hand is on its way to this one, and will come down inside it
+  bound(id: string) {
+    const target = this.targets.find((one) => one.id === id);
+    const { aim } = this;
+    if (!target || !aim || aim.sure < 0.3) return false;
+    return (
+      aim.x > target.x &&
+      aim.x < target.x + target.w &&
+      aim.y > target.y &&
+      aim.y < target.y + target.h
+    );
+  }
+
   // From 0 to 1 for every word, all together 1
   chances(): Map<string, number> {
     const raw = this.targets.map((target) => {

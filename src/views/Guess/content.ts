@@ -5,6 +5,8 @@ export interface Photo {
   src: string;
   alt: string;
   at?: [x: number, y: number];
+  // Only this part of it, from the left, from the top, and how wide, all in parts of its width
+  cut?: [x: number, y: number, side: number];
 }
 
 export interface Part {
@@ -40,7 +42,7 @@ export const photos: Record<string, Photo> = {
   'wallet-photo': {
     src: '/projects/smartcity-financial/top-up.webp',
     alt: 'The top-up page of the smart city wallet, with a balance, three places to send it and an amount',
-    at: [0.5, 0.35],
+    cut: [0.13, 0.225, 0.74],
   },
 };
 
@@ -122,7 +124,7 @@ export const works: Work[] = [
     board: 'bot',
     story: [
       {
-        text: 'ChronoChunk answers questions about our classes. I built it on about 183 hours of lectures, and every answer says which minute or page it came from, so you can check it.',
+        text: 'ChronoChunk answered questions about our classes. I built it on about 183 hours of lectures, and every answer said which minute or page it came from, so you could check it.',
         board: 'bot-source',
       },
       {
@@ -130,7 +132,7 @@ export const works: Work[] = [
         board: 'bot',
       },
       {
-        text: 'Now a rule needs a real message from a real person. And if I built it again, I’d design the data handling first. At first I just kept patching.',
+        text: 'So I made it need a real message from a real person before it writes a rule. If I built it again, I’d design the data handling first. At first I just kept patching.',
         board: 'bot-rule',
       },
     ],
@@ -152,13 +154,10 @@ export const works: Work[] = [
       },
       {
         text: 'I built it as a research intern at the IC2 Lab at KMUTT. What I took from it: write down the question and the goal before you run anything, and make sure someone else can run it again.',
-        board: 'chess',
+        board: 'chess-notes',
       },
     ],
-    links: [
-      { label: 'Read the report', href: '/cogni-report.html' },
-      { label: 'See the code', href: `${github}Mykal-Steele/CogniMax` },
-    ],
+    links: [{ label: 'See the code', href: `${github}Mykal-Steele/CogniMax` }],
   },
   {
     id: 'this-site',
@@ -171,7 +170,7 @@ export const works: Work[] = [
         board: 'site-spare',
       },
       {
-        text: 'A small program at Cloudflare checks every server each 5 minutes. Miss two checks and you’re out, pass two and you’re back. Then it emails me.',
+        text: 'A small program at Cloudflare checks every server every 5 minutes. Miss two checks and you’re out, pass two and you’re back. Then it emails me.',
         board: 'site-checks',
       },
       {
@@ -206,7 +205,7 @@ export const smalls: Small[] = [
   {
     id: 'social',
     word: 'Social',
-    caption: 'A feed for my class. New photos used to push the old ones around.',
+    caption: 'A feed for my class. A new photo doesn’t push the others around.',
     href: '/social',
   },
   {
@@ -218,7 +217,7 @@ export const smalls: Small[] = [
   {
     id: 'rhythm-dots',
     word: 'Rhythm Dots',
-    caption: 'One miss and it’s over.',
+    caption: 'A rhythm game. Miss once and it’s over. Try it on the board.',
     href: '/rygame',
   },
   {
@@ -241,6 +240,24 @@ export const smalls: Small[] = [
   },
 ];
 
+// The first thing worth knowing. The rest of the story is on the skills page.
+function start(story: string) {
+  // A sentence ends where a space follows, so the dot in Next.js isn't an end
+  const [first, ...rest] = story.split('\n\n')[0].split(/(?<=[.!?])\s+/);
+  let text = first;
+  for (const line of rest) {
+    if (text.length + line.length > 210) break;
+    text += ` ${line}`;
+  }
+  return text;
+}
+
+// The projects go by shorter names here than on the other pages
+const here = (story: string) =>
+  story
+    .replace('Smart City, NFC Attendance, and', 'City wallet, the check-in box and')
+    .replace('KMUTT started', 'my uni started');
+
 const groups: [group: string, title: string][] = [
   ['Languages', 'Languages'],
   ['Web & Backend', 'Web and backend'],
@@ -252,8 +269,31 @@ export const skills = groups.map(([group, title]) => ({
   title,
   list: portfolioData.skills
     .filter((skill) => skill.group === group)
-    .map(({ id, name, story }) => ({ id: `skill-${id}`, name, story: story.split('\n\n')[0] })),
+    .map(({ id, name, story }) => ({ id: `skill-${id}`, name, story: here(start(story)) })),
 }));
+
+export const jobs = [
+  {
+    when: 'Since December 2026',
+    what: 'Software engineer intern, Issa Compass',
+    did: 'A visa services platform. I ship features and fixes, build backend APIs and fix concurrency bugs in production.',
+  },
+  {
+    when: 'August to December 2026',
+    what: 'Java mentor, KMUTT',
+    did: '18 first-years. The ones who were stuck at the start wrote their own classes and objects by the end.',
+  },
+  {
+    when: 'June and July 2026',
+    what: 'Research intern, IC2 Lab',
+    did: 'I ran CogniMax, the chess engine, mostly on my own.',
+  },
+  {
+    when: 'Until 2028',
+    what: 'Computer Science, KMUTT',
+    did: 'I’m in my third year, in Bangkok. I also study business online.',
+  },
+];
 
 export const profiles = [
   { id: 'github', label: 'GitHub', href: `${github}Mykal-Steele` },

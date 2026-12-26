@@ -1,5 +1,8 @@
 import { photos } from './content';
-import { colour, scenes } from './scenes';
+import { acts, type Hand } from './hands';
+import { colour } from './pen';
+import { LANES } from './toys';
+import { scenes } from './scenes';
 
 // The board next to the words. It's cut into squares, and to show something else each square turns
 // over, starting from the one closest to where the knight came from.
@@ -23,6 +26,8 @@ export class Board {
   private origin = [0, 0];
   private sheets = new Map<string, { canvas: HTMLCanvasElement; since: number; drawn: number }>();
   private pictures = new Map<string, HTMLImageElement>();
+  private hand: (Hand & { since: number; seen: number; drawn: number }) | null = null;
+  private on = false;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -57,7 +62,60 @@ export class Board {
     this.want = name;
     this.wantedAt = t;
     this.origin = origin;
+    this.hand = null;
     this.picture(name);
+  }
+
+  // Where the hand is, in the 800 by 800 the scenes are drawn in
+  private at(x: number, y: number) {
+    const box = this.canvas.getBoundingClientRect();
+    const scale = SIZE / box.width;
+    return {
+      x: (x - box.left) * scale,
+      y: (y - box.top) * scale + (SIZE - box.height * scale) / 2,
+    };
+  }
+
+  get hint() {
+    return acts[this.want]?.hint ?? '';
+  }
+
+  private take(t: number, at: { x: number; y: number }) {
+    this.hand ??= { ...at, taps: [], memo: {}, since: t, seen: t, drawn: t };
+    Object.assign(this.hand, at, { seen: t });
+    return this.hand;
+  }
+
+  move(x: number, y: number, t: number) {
+    this.on = true;
+    if (this.hand || acts[this.want]?.follows) this.take(t, this.at(x, y));
+  }
+
+  press(x: number, y: number, t: number) {
+    const act = acts[this.want];
+    if (photos[this.want]) return;
+    if (!act?.draw) {
+      // It plays once more from the start
+      const sheet = this.sheets.get(this.want);
+      if (sheet) sheet.since = t;
+      return;
+    }
+    const at = this.at(x, y);
+    const hand = this.take(t, at);
+    hand.taps.push({ ...at, t: (t - hand.since) / 1000 });
+  }
+
+  // The eight keys of the rhythm game. True when the board took it.
+  key(letter: string, t: number) {
+    const lane = 'qweruiop'.indexOf(letter);
+    if (this.want !== 'rhythm-dots' || lane < 0 || !this.hand) return false;
+    this.hand.taps.push({ x: LANES[lane], y: 600, t: (t - this.hand.since) / 1000 });
+    this.hand.seen = t;
+    return true;
+  }
+
+  leave() {
+    this.on = false;
   }
 
   private picture(name: string) {
@@ -88,21 +146,29 @@ export class Board {
       this.sheets.set(name, sheet);
     }
     const photo = photos[name];
-    if (sheet.drawn >= 0 && (photo || this.still || t - sheet.drawn < 30)) return sheet.canvas;
+    const hand = name === this.want ? this.hand : null;
+    if (hand && sheet.drawn === t) return sheet.canvas;
+    if (!hand && sheet.drawn >= 0 && (photo || this.still || t - sheet.drawn < 30))
+      return sheet.canvas;
     const pen = sheet.canvas.getContext('2d') as CanvasRenderingContext2D;
     pen.setTransform(sheet.canvas.width / SIZE, 0, 0, sheet.canvas.width / SIZE, 0, 0);
     const img = this.picture(name);
     if (photo && img) {
-      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      const { naturalWidth: wide, naturalHeight: high } = img;
+      const side = photo.cut ? photo.cut[2] * wide : Math.min(wide, high);
       const [x, y] = photo.at ?? [0.5, 0.5];
-      const left = (img.naturalWidth - side) * x;
-      const top = (img.naturalHeight - side) * y;
+      const left = photo.cut ? photo.cut[0] * wide : (wide - side) * x;
+      const top = photo.cut ? photo.cut[1] * wide : (high - side) * y;
       pen.imageSmoothingQuality = 'high';
       pen.drawImage(img, left, top, side, side, 0, 0, SIZE, SIZE);
     } else {
       pen.save();
       // Somebody who doesn't want movement gets the moment that says the most
-      (scenes[name] ?? scenes.blank)(pen, this.still ? 3 : (t - sheet.since) / 1000);
+      const draw = hand && acts[name]?.draw;
+      if (draw) {
+        draw(pen, (t - hand.since) / 1000, hand, t - hand.drawn);
+        hand.drawn = t;
+      } else (scenes[name] ?? scenes.blank)(pen, this.still ? 3 : (t - sheet.since) / 1000);
       pen.restore();
     }
     sheet.drawn = t;
@@ -116,6 +182,12 @@ export class Board {
     pen.setTransform(1, 0, 0, 1, 0, 0);
     pen.fillStyle = colour.dark;
     pen.fillRect(0, 0, canvas.width, canvas.height);
+    // A while after the hand has gone the scene goes back to playing by itself
+    if (this.hand && t - this.hand.seen > (this.on ? 20000 : 4500)) {
+      this.hand = null;
+      const sheet = this.sheets.get(this.want);
+      if (sheet) sheet.since = t;
+    }
     const used = new Set<string>([this.want]);
     const can = this.ready(this.want);
     this.squares.forEach((square, i) => {

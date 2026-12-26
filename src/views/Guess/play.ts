@@ -27,9 +27,12 @@ interface Springy {
 }
 
 const WIDTH = 34;
+// On something small he's small too, and stands beside it
+const BESIDE = 0.46;
 
 export class Play {
   onScore: (his: number, all: number) => void = () => {};
+  onHint: (hint: string) => void = () => {};
 
   private mind = new Mind();
   private knight = new Knight();
@@ -48,6 +51,11 @@ export class Play {
   private frame = 0;
   private time = 0;
   private card = '';
+  private hint = '';
+  // The scene you stayed with, and the one that's up now
+  private shown = { name: '', kept: '', since: 0 };
+  private mouse = false;
+  private again = 0;
   private blink = 2500;
   private cross = 0;
   private still: boolean;
@@ -79,6 +87,32 @@ export class Play {
     parts.root.addEventListener('focusin', (e) => this.focused(e), quiet);
     parts.root.addEventListener('click', (e) => this.clicked(e), { signal, capture: true });
     parts.knight.addEventListener('pointerdown', (e) => this.grabbed(e), { signal });
+    const { canvas } = parts;
+    canvas.addEventListener(
+      'pointermove',
+      (e) => this.board.move(e.clientX, e.clientY, this.time),
+      quiet,
+    );
+    canvas.addEventListener('pointerleave', () => this.board.leave(), quiet);
+    // A finger may also be on its way down the page, so it counts when it's lifted
+    canvas.addEventListener(
+      'pointerdown',
+      (e) => e.pointerType !== 'touch' && this.pressed(e),
+      quiet,
+    );
+    canvas.addEventListener(
+      'click',
+      (e) => (e as PointerEvent).pointerType === 'touch' && this.pressed(e),
+      quiet,
+    );
+    addEventListener(
+      'keydown',
+      (e) => {
+        if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey)
+          this.board.key(e.key.toLowerCase(), this.time);
+      },
+      quiet,
+    );
   }
 
   start() {
@@ -97,7 +131,11 @@ export class Play {
     this.stop.abort();
   }
 
-  // The page shows something else now
+  private pressed(e: MouseEvent) {
+    this.board.press(e.clientX, e.clientY, this.time);
+  }
+
+  // The page shows something else now, and the mouse may already lie on something
   changed() {
     this.touching = false;
     this.dirty = true;
@@ -105,6 +143,17 @@ export class Play {
     this.seat = null;
     this.over = null;
     this.mind.noHand();
+    this.again = performance.now() + 420;
+    this.lies();
+  }
+
+  // What the mouse has come to lie on without moving. That isn't a move, so it doesn't count.
+  private lies() {
+    if (!this.mouse || !this.pointer) return;
+    this.dirty = true;
+    this.collect();
+    this.arrived(this.under(this.pointer.x, this.pointer.y), performance.now());
+    if (this.over) this.over.counted = true;
   }
 
   load(names: string[]) {
@@ -116,7 +165,10 @@ export class Play {
   private under(x: number, y: number): string | null {
     for (const el of document.elementsFromPoint(x, y)) {
       if (this.parts.knight.contains(el)) continue;
-      return el.closest<HTMLElement>('[data-guess]')?.dataset.guess ?? null;
+      const on = el.closest<HTMLElement>('[data-guess]');
+      // The room around a word isn't the word
+      if (on === el && on.querySelector('[data-letters]')) return null;
+      return on?.dataset.guess ?? null;
     }
     return null;
   }
@@ -124,6 +176,8 @@ export class Play {
   private moved(e: PointerEvent) {
     const t = performance.now();
     this.pointer = { x: e.clientX, y: e.clientY };
+    this.mouse = e.pointerType !== 'touch';
+    this.again = 0;
     if (this.press) {
       const { x, y } = this.press;
       if (this.knight.mode !== 'held' && Math.hypot(e.clientX - x, e.clientY - y) > 6) {
@@ -138,12 +192,19 @@ export class Play {
     this.touching = this.parts.knight.contains(e.target as Node);
     if (this.touching) return;
     this.mind.hand(e.clientX, e.clientY, t);
+    // Words on the way to the board are only crossed, unless the hand stops there after all
+    if (this.mind.bound('board')) {
+      this.over = null;
+      this.again = t + 130;
+      return;
+    }
     this.arrived(this.under(e.clientX, e.clientY), t);
   }
 
   private touched(e: PointerEvent) {
     if (e.pointerType !== 'touch' || this.press) return;
     this.mind.noHand();
+    this.mouse = false;
     this.pointer = { x: e.clientX, y: e.clientY };
   }
 
@@ -175,7 +236,11 @@ export class Play {
     over.counted = true;
     this.last = over.id;
     const right = this.mind.took(over.id);
-    if (!right) this.cross = performance.now() + 1100;
+    if (!right) {
+      // Caught out: he goes over, and gets up with a cross face
+      this.cross = performance.now() + 1700;
+      if (!this.still) this.knight.trip();
+    }
     const { his, yours } = this.mind.score;
     this.onScore(his, his + yours);
   }
@@ -213,7 +278,12 @@ export class Play {
     this.press = null;
     delete this.parts.knight.dataset.held;
     if (this.knight.mode === 'held') {
-      if (!this.knight.release()) this.send();
+      // Put down on something, he stays there
+      const id = this.under(e.clientX, e.clientY) ?? this.under(e.clientX, e.clientY + 40);
+      if (!this.knight.release()) {
+        if (id && this.targets.has(id)) this.goal = id;
+        this.send();
+      }
       return;
     }
     // He's never in the way: a press on him counts for what's behind him
@@ -221,7 +291,10 @@ export class Play {
     const id = this.under(e.clientX, e.clientY);
     const el = id && this.targets.get(id);
     if (el) el.click();
-    else if (this.seat) this.knight.jump(this.place(this.seat), true);
+    else {
+      this.cross = performance.now() + 1100;
+      this.knight.trip();
+    }
   }
 
   // ------------------------------------------------------------------ places
@@ -237,7 +310,7 @@ export class Play {
     this.targets.clear();
     const list: Target[] = [];
     // What's behind the board on a phone can't be pressed
-    const board = this.parts.canvas.getBoundingClientRect();
+    const board = (this.parts.canvas.parentElement ?? this.parts.canvas).getBoundingClientRect();
     const roof = board.width > innerWidth * 0.7 ? board.bottom : 0;
     for (const el of this.parts.root.querySelectorAll<HTMLElement>('[data-guess]')) {
       const r = el.getBoundingClientRect();
@@ -254,6 +327,18 @@ export class Play {
         likely: 'likely' in el.dataset,
       });
     }
+    // On the way to the board he comes along, and it keeps showing what it shows
+    if (!roof) {
+      this.targets.set('board', this.parts.canvas);
+      list.push({
+        id: 'board',
+        x: board.left,
+        y: board.top,
+        w: board.width,
+        h: board.height,
+        shy: true,
+      });
+    }
     this.mind.look(list);
     if (this.over && !this.targets.has(this.over.id)) this.over = null;
   }
@@ -263,15 +348,16 @@ export class Play {
     const letters = [...el.querySelectorAll<HTMLElement>('[data-letter]')];
     const hand = this.pointer ? this.pointer.x + scrollX : null;
     if (!letters.length) {
-      // On something flat, away from the hand
-      const near = Math.max(box.left + 14, Math.min(box.left + box.width - 14, this.knight.x));
-      const inTheWay = hand !== null && Math.abs(near - hand) < 40;
-      const left = hand !== null && hand > box.left + box.width / 2;
-      const x = !inTheWay ? near : left ? box.left + 12 : box.left + box.width - 12;
-      return { el, dx: x - box.left, dy: Number(el.dataset.top ?? 0) * box.height, on: [] };
+      this.knight.wants = BESIDE;
+      // On the line the words stand on, right behind them
+      const text = parseFloat(getComputedStyle(el).fontSize);
+      const fits = box.left + box.width + 30 < scrollX + document.documentElement.clientWidth;
+      return { el, dx: fits ? box.width + 14 : -14, dy: box.height / 2 + text * 0.34, on: [] };
     }
     const style = getComputedStyle(letters[0]);
     const size = parseFloat(style.fontSize);
+    const big = Math.min(1, 0.38 + size / 120);
+    this.knight.wants = big;
     const word: Letter[] = letters.map((letter) => {
       const r = letter.getBoundingClientRect();
       return {
@@ -281,8 +367,8 @@ export class Play {
       };
     });
     const line = this.rect(el.querySelector('[data-line]') ?? el);
-    const x = seat(word, this.knight.x, hand, 64);
-    const { top, on } = ground(word, x, WIDTH * 0.8);
+    const x = seat(word, this.knight.x, hand, 64 * big);
+    const { top, on } = ground(word, x, WIDTH * 0.8 * big);
     return {
       el,
       dx: x - box.left,
@@ -300,10 +386,10 @@ export class Play {
 
   private send() {
     const el = (this.goal && this.targets.get(this.goal)) || this.parts.canvas;
+    if (el === this.parts.canvas) this.knight.wants = 1;
+    // On the board he stands on its top edge
     this.seat =
-      el === this.parts.canvas
-        ? { el, dx: el.clientWidth * 0.92, dy: el.clientHeight, on: [] }
-        : this.choose(el);
+      el === this.parts.canvas ? { el, dx: el.clientWidth * 0.9, dy: -3, on: [] } : this.choose(el);
     if (this.still) this.knight.put(this.place(this.seat));
     else this.knight.jump(this.place(this.seat));
     this.jumped = this.time;
@@ -314,11 +400,19 @@ export class Play {
   private tick(t: number) {
     const passed = Math.min(400, t - this.time);
     this.time = t;
+    if (this.again && t > this.again) {
+      this.again = 0;
+      this.lies();
+    }
     this.collect();
     const { knight, over } = this;
-    if (over && !over.counted && t - over.t > 170) this.count();
+    const { his, yours } = this.mind.score;
+    knight.resigned = this.goal === 'mail' && his + yours > 3 && his < yours;
+    const stays = over && (t - over.t > 600 || (t - over.t > 170 && !this.mind.moving(t, 0.1)));
+    if (stays && !over.counted) this.count();
 
-    let goal = over?.id ?? this.mind.guess(t);
+    // Crossing a word on the way somewhere else isn't going there
+    let goal = over && !this.mind.moving(t) ? over.id : this.mind.guess(t);
     // Small links next to the board only when the hand really goes there
     if (goal && !over && this.mind.shy(goal)) goal = null;
     const free = knight.mode === 'sits' || knight.mode === 'jumps' || knight.mode === 'away';
@@ -381,13 +475,16 @@ export class Play {
     const wide = 1 / Math.sqrt(knight.tall);
     parts.knight.style.transform = `translate(${knight.x.toFixed(1)}px, ${knight.y.toFixed(1)}px)`;
     parts.body.style.transform =
+      `translateY(${(-26 * knight.size * Math.abs(Math.sin(knight.tilt))).toFixed(1)}px) ` +
       `rotate(${knight.tilt.toFixed(3)}rad) ` +
-      `scale(${(knight.face * wide).toFixed(3)}, ${knight.tall.toFixed(3)})`;
-    if (knight.mode === 'sits' && this.pointer && t - this.jumped > 700)
+      `scale(${(knight.face * wide * knight.size).toFixed(3)}, ${(knight.tall * knight.size).toFixed(3)})`;
+    const upright = Math.abs(knight.tilt) < 0.2;
+    if (knight.mode === 'sits' && upright && this.pointer && t - this.jumped > 700)
       knight.face = this.pointer.x + scrollX >= knight.x ? 1 : -1;
     if (t > this.blink + 130) this.blink = t + 1800 + Math.random() * 3600;
     parts.knight.dataset.front = this.seat?.el === parts.canvas ? 'yes' : 'no';
-    parts.knight.dataset.eye = t > this.blink ? 'shut' : t < this.cross ? 'cross' : 'open';
+    parts.knight.dataset.eye =
+      t > this.blink || knight.resigned ? 'shut' : t < this.cross ? 'cross' : 'open';
     const look = this.pointer
       ? Math.atan2(
           this.pointer.y + scrollY - knight.y + 44,
@@ -399,7 +496,7 @@ export class Play {
 
   // The part whose words are closest to where people read
   private reading(parts: HTMLElement[]) {
-    const board = this.parts.canvas.getBoundingClientRect();
+    const board = (this.parts.canvas.parentElement ?? this.parts.canvas).getBoundingClientRect();
     const roof = board.width > innerWidth * 0.7 ? board.bottom : 0;
     const eyes = roof + (innerHeight - roof) * 0.42;
     const far = (part: HTMLElement) => {
@@ -418,6 +515,14 @@ export class Play {
     if (reading.length && !(name && this.over)) {
       name = this.reading(reading).dataset.part;
     }
+    // It changed on the way here, so it goes back to what the hand set out from
+    const { shown } = this;
+    const there = this.mouse && this.pointer && this.parts.canvas.matches(':hover');
+    if ((there || this.goal === 'board') && !this.over && !reading.length)
+      name = shown.kept || name;
+    if (name && name !== shown.name) Object.assign(shown, { name, since: t });
+    if ((this.over?.counted && this.over.id === this.goal) || t - shown.since > 900)
+      shown.kept = shown.name;
     const canvas = this.rect(this.parts.canvas);
     if (name) {
       this.board.show(name, t, [
@@ -434,6 +539,7 @@ export class Play {
         }
       }
     }
+    if (this.board.hint !== this.hint) this.onHint((this.hint = this.board.hint));
     this.board.draw(t);
   }
 }

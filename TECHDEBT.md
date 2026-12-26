@@ -2,6 +2,15 @@
 
 Newest first. Entries marked **before launch** have to be done before this goes live.
 
+## The scenes on the board can't be played with the keyboard
+
+- Added: 2026-12-27
+- Where: `src/views/Guess/hands.ts`, `Board` in `src/views/Guess/board.ts`
+- What was skipped: a way to press the board without a mouse or a finger (only the rhythm game takes keys, after a first press)
+- Why: every scene also plays by itself, and the story beside it says the same thing in words
+- Risk: someone with a keyboard only misses the extra play, no facts
+- Fix: make the board focusable, let Enter press the spot that matters most in each scene, and say the result in a live region
+
 ## The other public pages still have the old look (before launch)
 
 - Added: 2026-12-27

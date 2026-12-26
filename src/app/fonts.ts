@@ -11,12 +11,15 @@ export const playfair = localFont({
     { path: './fonts/playfair-display-italic.woff2', weight: '500 700', style: 'italic' },
   ],
   variable: '--font-playfair',
+  // The front page has its own fonts, so these load only where they're used
+  preload: false,
   adjustFontFallback: 'Times New Roman',
   fallback: ['serif'],
 });
 
 export const karla = localFont({
   src: './fonts/karla.woff2',
+  preload: false,
   weight: '400 700',
   variable: '--font-karla',
   fallback: ['sans-serif'],
