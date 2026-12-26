@@ -95,7 +95,7 @@ export function createWallet(bench: Bench): Machine {
   const notes = [0, 1].map((i) => {
     const at = group(g);
     const home: [number, number, number] = narrow
-      ? [(i ? 1 : -1) * 1.17, 0.05, 0.25]
+      ? [(i ? 1 : -1) * 1.17, 0.12, -0.33]
       : [(i ? 1 : -1) * 0.92, 0.05, 0.62];
     let words = '';
     const { map, redraw } = paint(512, 190, (c, w, h) => {

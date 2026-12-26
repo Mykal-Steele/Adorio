@@ -63,11 +63,16 @@ export function createDrawers(bench: Bench): Machine {
       add(box(0.03, h - 0.16, 1.1), kit.plain, hold, s * (w / 2 - 0.08), h / 2 - 0.02, -0.58);
     const tab = add(box(0.24, 0.07, 0.13), kit.orange, hold, 0, h * 0.26, 0.09);
     if (name) {
-      const words = pencil(hold, name, name.length > 13 ? 0.165 : name.length > 9 ? 0.2 : 0.24, {
-        align: 'center',
-        colour: inks[groups[i]] ?? inks[3],
-        tilt: 0,
-      });
+      const words = pencil(
+        hold,
+        name,
+        name.length > 15 ? 0.135 : name.length > 13 ? 0.165 : name.length > 9 ? 0.2 : 0.24,
+        {
+          align: 'center',
+          colour: inks[groups[i]] ?? inks[3],
+          tilt: 0,
+        },
+      );
       words.position.set(0, h * 0.62, THICK / 2 + 0.006);
     }
     // What's in it: his note, standing up when the drawer's open

@@ -208,6 +208,8 @@ export function createTable(scene: THREE.Scene, phone: boolean, calm: boolean) {
   bulb.shadow.bias = -0.0006;
   bulb.shadow.normalBias = 0.03;
   bulb.shadow.autoUpdate = false;
+  // The lamp hangs under the leaves, so they don't cast in its light
+  bulb.shadow.camera.near = 4.5;
   scene.add(bulb, bulb.target);
 
   const dir = new THREE.Vector3();

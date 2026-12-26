@@ -40,7 +40,7 @@ export function createSleeper(bench: Bench): Machine {
   const W = 2.7;
   const H = 1.75;
   const D = 1.6;
-  const at = group(g, narrow ? -0.75 : -1.1, 0, narrow ? -1.1 : -0.95);
+  const at = group(g, narrow ? -0.95 : -1.1, 0, narrow ? -1.1 : -0.95);
   crate(kit, at, W, H, D);
   pencil(at, 'runs code', 0.22).position.set(-W / 2 + 0.15, 0.15, D / 2 + 0.01);
 
@@ -115,10 +115,10 @@ export function createSleeper(bench: Bench): Machine {
   const pull = new Spring(-0.25, 190, 15);
 
   // The day and the bill
-  const sign = group(g, narrow ? 1.6 : 2.6, 0, narrow ? -0.9 : -0.75);
+  const sign = group(g, narrow ? 1.7 : 2.6, 0, narrow ? -0.9 : -0.75);
   const board = group(sign);
   board.rotation.x = -0.36;
-  const bw = narrow ? 1.5 : 1.9;
+  const bw = narrow ? 1.35 : 1.9;
   panel(kit, board, rect(bw, 1.5, 0, 0.75));
   const foot = panel(kit, sign, rect(bw * 0.6, 1.15, 0, 0.57));
   foot.position.z = -0.78;

@@ -466,8 +466,8 @@
   .name {
     top: 82px;
     text-align: left;
-    left: 14px;
-    font-size: 37.5vw;
+    left: 28px;
+    font-size: 35.5vw;
     line-height: 0.75;
   }
   .hero h2 {
@@ -512,6 +512,9 @@
   }
   .stop .words {
     min-height: 0;
+  }
+  .links {
+    column-gap: 17px;
   }
   .bits ul {
     grid-template-columns: 1fr;
