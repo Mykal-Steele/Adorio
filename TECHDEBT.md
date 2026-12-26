@@ -38,15 +38,6 @@ Newest first. Entries marked **before launch** have to be done before this goes 
 - Risk: too loud or too harsh, and it's on from the first press
 - Fix: buy a packet, open it and stroke the cat with headphones and with laptop speakers, then set `out.gain`
 
-## Without 3D, the drawn cards aren't shown
-
-- Added: 2026-12-27
-- Where: `src/views/Vending/Vending.tsx`, `flatCard`
-- What was skipped: the chess game, terminal, hosts, link and chat cards on a computer with no WebGL
-- Why: photos and all the words are there, and few visitors have no WebGL
-- Risk: five cards show only their text
-- Fix: put `drawnCard[card.drawn]().canvas` on the page where the photo goes
-
 ## The still pictures are made by hand
 
 - Added: 2026-12-27

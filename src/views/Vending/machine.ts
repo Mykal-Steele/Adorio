@@ -11,6 +11,7 @@ import {
   text,
   LABEL,
   STICKER,
+  prizeSticker,
 } from './labels';
 import { type as faces } from './fonts';
 import { sealedBag, type BagSize } from './packet';
@@ -170,6 +171,20 @@ export class Machine {
     this.group.add(this.sticker);
     this.tray();
     this.glass();
+    this.prize();
+  }
+
+  // Stuck on by hand, the way these things are
+  private prize() {
+    const sticker = new THREE.Mesh(
+      new THREE.CircleGeometry(0.235, 40),
+      standard('#ffffff', { map: texture(prizeSticker()), roughness: 0.55 }),
+    );
+    sticker.position.set(-1.57, 0.6, FRONT_Z + 0.004);
+    sticker.rotation.z = 0.14;
+    sticker.userData = { prize: true };
+    this.group.add(sticker);
+    this.hits.push(sticker);
   }
 
   private shell() {
@@ -277,16 +292,16 @@ export class Machine {
         'Oakar Oo',
         54,
         134,
-        phone ? 1040 : 850,
-        phone ? 200 : 158,
+        phone ? 1040 : 690,
+        phone ? 200 : 140,
         (s) => `400 ${s}px ${faces.dela}`,
         'left',
       );
       if (phone) return;
       g.textAlign = 'right';
-      g.font = text(52);
-      g.fillText('Backend developer', 1502, 100);
-      g.fillText('Bangkok', 1502, 164);
+      g.font = text(50);
+      g.fillText('Backend developer, Bangkok', 1502, 100);
+      g.fillText('Internship from June 2027', 1502, 168);
     });
     box(this.group, [3.8, 0.68, 0.12], standard('#15181b', { roughness: 0.5 }), [0, 4.68, FRONT_Z]);
     const face = new THREE.Mesh(
@@ -300,19 +315,20 @@ export class Machine {
   skin(item: Item): Skins {
     const known = this.skins.get(item);
     if (known) return known;
-    const foil = { roughness: 0.34, metalness: 0.25, envMap: this.env, envMapIntensity: 0.55 };
+    // Behind the glass the names have to stay readable, so the shine waits for your hand
+    const foil = { roughness: 0.55, metalness: 0.1, envMap: this.env, envMapIntensity: 0.25 };
     const paper = { roughness: 0.5, metalness: 0, envMap: this.env, envMapIntensity: 0.4 };
     const matt = item === 'sticker' || item.kind === 'box';
     const folds =
       item !== 'sticker' && (item.kind === 'bag' || item.kind === 'small')
-        ? { bumpMap: this.crumple, bumpScale: 5 }
+        ? { bumpMap: this.crumple, bumpScale: 2.5 }
         : {};
-    const scale = this.phone ? 0.36 : 0.42;
+    const scale = this.phone ? 0.4 : 0.55;
     const canvas =
       item === 'sticker'
         ? stickerFront(0.8)
         : item.kind === 'can'
-          ? canWrap(item, 0.42)
+          ? canWrap(item, 0.5)
           : front(item, scale);
     const map = texture(canvas);
     const color = item === 'sticker' ? STICKER.bg : item.bg;
@@ -344,6 +360,12 @@ export class Machine {
     const map = texture(item.kind === 'can' ? canWrap(item, 1) : front(item, 1));
     skins.front.map?.dispose();
     skins.front.map = skins.front.emissiveMap = map;
+    if (item.kind !== 'box') {
+      skins.front.roughness = 0.34;
+      skins.front.metalness = 0.25;
+      skins.front.envMapIntensity = 0.55;
+      skins.front.bumpScale = 5;
+    }
     return skins;
   }
 

@@ -29,6 +29,8 @@ export interface Hooks {
   onHold: (id: string | null) => void;
   onOpen: (open: boolean) => void;
   onCard: (index: number) => void;
+  // How far along a card you can work is
+  onStep: (step: number) => void;
   onSkill: (index: number) => void;
   onPlace: (place: Place) => void;
   onZoom: (zoomed: boolean) => void;
@@ -114,6 +116,8 @@ const TAU = Math.PI * 2;
 const GRAVITY = 25;
 const TRAY_FLOOR = 0.32;
 const LIP = 0.3;
+// How much of a packet is torn before you've touched it
+const LOOSE = 0.24;
 
 // Where things go when you put them down: against the machine first, then on the ground
 const SPOTS: [number, number, boolean][] = [
@@ -247,6 +251,7 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
   let tagged: { name: string; at: () => THREE.Vector3 } | null = null;
   let place: Place = 'street';
   let drops = 0;
+  let tornBefore = false;
   let paused = false;
   let gone = false;
   const ground: (THREE.Group | null)[] = [];
@@ -279,9 +284,12 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
   const look = V(0, 2.3, 0);
 
   const idle = () => {
-    if (job?.phase === 'stuck') return 'Stuck.\nShove it';
+    if (job?.phase === 'stuck') return 'Stuck. Hit\nthe glass';
     if (typed) return `${typed}_`;
-    return Math.floor(time / 6) % 3 === 2 ? `${clock}\nin Bangkok` : 'Pick\nsomething';
+    if (drops) return Math.floor(time / 6) % 3 === 2 ? `${clock}\nin Bangkok` : 'Pick\nsomething';
+    return ['Pick\nsomething', 'Not sure?\nTry A1', `${clock}\nin Bangkok`][
+      Math.floor(time / 5) % 3
+    ];
   };
   const flash = (line: string, ms = 1800) => {
     machine.say(line);
@@ -295,6 +303,8 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
     if (!slot) return;
     if (place === 'stool') stand();
     if (job?.phase === 'stuck') return shove();
+    // The one that got stuck is on its way now, and that's all you asked for
+    if (job?.freed) return void (job.phase === 'tray' && take());
     if (job?.phase === 'tray') take();
     if (job) {
       queued = code;
@@ -602,9 +612,11 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
       if (calm) scene.remove(strip);
       else {
         scene.add(strip);
-        scraps.push({ mesh: strip, v: V(0.9, 1.1, 0.4), spin: V(3, 2, -5), t: 0 });
+        // Down on the left, clear of the words
+        scraps.push({ mesh: strip, v: V(-1.3, 0.7, 0.4), spin: V(3, 2, 5), t: 0 });
       }
     } else h.opener?.dropStrip();
+    tornBefore = true;
     if (h.prints.length) sound.slide();
     hooks.onOpen(true);
     hooks.onCard(0);
@@ -615,6 +627,7 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
     if (!h?.open || h.prints.length < 2) return;
     const count = h.prints.length;
     const leaving = h.prints[h.index];
+    leaving.live?.reset?.();
     leaving.flick = step > 0 ? -1 : 1;
     leaving.flickT = 0;
     h.index = (h.index + step + count) % count;
@@ -622,6 +635,13 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
     if (h.zoom) zoom(false);
     sound.slide();
     hooks.onCard(h.index);
+  }
+
+  function work() {
+    const live = held?.open ? held.prints[held.index]?.live : null;
+    if (!live?.press) return;
+    sound.click();
+    hooks.onStep(live.press());
   }
 
   function zoom(on: boolean) {
@@ -662,7 +682,7 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
   stoolHit.position.set(SEAT.x, 0.6, SEAT.z);
   stoolHit.userData = { stool: true };
   scene.add(stoolHit);
-  machine.hits.push(stoolHit, street.cat.hit);
+  machine.hits.push(stoolHit, street.cat.hit, ...street.hits);
   (machine.sticker.userData.shell as THREE.Object3D).userData.isSticker = true;
   machine.hits.push(machine.sticker.userData.shell as THREE.Object3D);
 
@@ -715,9 +735,11 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
           ? 'Say hi'
           : data.cat
             ? 'Cat'
-            : data.product
-              ? (itemOf(data.product) as Good).name
-              : null;
+            : data.prize
+              ? 'What did it win?'
+              : data.product
+                ? (itemOf(data.product) as Good).name
+                : null;
     tagged = name
       ? {
           name,
@@ -754,6 +776,16 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
       sound.purr();
       return;
     }
+    if (data?.plant) {
+      street.brush();
+      sound.crinkle();
+      return;
+    }
+    if (data?.meter) {
+      street.surge();
+      sound.click();
+      return;
+    }
     if (place === 'stool') {
       if (!data || data.body || data.stool) return stand();
     }
@@ -768,6 +800,7 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
     } else if (data.display) hooks.onDisplay();
     else if (data.stool) sitDown();
     else if (data.isSticker) hold(machine.sticker, V(0, 0, 3));
+    else if (data.prize) order('A3');
     else if (data.product) hold(data.product as THREE.Group, V(0, 1, 2));
     else if (data.flap) {
       flap.v -= 5;
@@ -823,7 +856,7 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
         const torn = tearTo(held.torn, Math.abs(e.clientX - down.x) / wide);
         if (torn > held.torn) {
           readyToTear(held);
-          if (held.torn === 0) sound.tear(0.3);
+          if (held.torn <= LOOSE) sound.tear(0.3);
           held.torn = torn;
           held.opener?.tear(torn);
           if (torn >= 1) finishOpening();
@@ -1166,7 +1199,7 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
     if (h.open) h.openT += dt;
 
     const D = phone
-      ? Math.max(height / (0.55 * tall), width / (0.86 * tall * camera.aspect))
+      ? Math.max(height / (0.47 * tall), width / (0.86 * tall * camera.aspect))
       : height / (0.8 * tall);
     const span = D * tall;
     const empty = h.open && !h.prints.length;
@@ -1176,7 +1209,7 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
       const wide = far * tall * camera.aspect;
       const high = far * tall;
       target.set(phone ? -0.26 * wide : -0.355 * wide, (phone ? 0.31 : 0.02) * high, -far);
-    } else target.set(phone ? 0 : -0.1 * span * camera.aspect, phone ? 0.19 * span : 0, -D);
+    } else target.set(phone ? 0 : -0.1 * span * camera.aspect, phone ? 0.176 * span : 0, -D);
     target.applyMatrix4(camera.matrixWorld);
 
     const firstLook = can ? 0.8 : 1.15;
@@ -1184,6 +1217,13 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
       h.hinted = true;
       if (can) skill(0);
       else if (!calm) h.yawV = -4.2;
+    }
+    // Until you've opened one, the corner comes loose by itself to show that it can
+    if (!tornBefore && !calm && h.t > 2 && h.torn < LOOSE && item !== 'sticker' && !can) {
+      if (!h.opener) sound.crinkle();
+      readyToTear(h);
+      h.torn = Math.min(LOOSE, h.torn + dt * 0.4);
+      h.opener?.tear(h.torn);
     }
     if (h.dragging !== 'turn') {
       h.yawV += ((h.yawTo - h.yaw) * 70 - h.yawV * 11.5) * dt;
@@ -1235,7 +1275,7 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
       let scale: number;
       if (rising) {
         // Straight up out of the packet first
-        target.set(0, heightOf(h.item) * 0.62, 0);
+        target.set(0, heightOf(h.item) * 0.62, -0.012 * order);
         h.group.localToWorld(target);
         scale = (packetWide * 0.78) / own.w;
         facing.copy(h.group.quaternion);
@@ -1548,6 +1588,7 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
     turn,
     open,
     card,
+    work,
     skill,
     zoom,
     shove,
@@ -1557,6 +1598,9 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
       if (held || !machine.keys[letter]) return false;
       press(letter);
       return true;
+    },
+    get jammed() {
+      return job?.phase === 'stuck';
     },
     // Moves things on: hurries a drop, picks it up, or frees it
     nudge() {

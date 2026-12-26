@@ -1,11 +1,15 @@
 import { boardAfter, game } from './chess';
 import type { Drawn } from './goods';
 import { fit, marshmallows, round, text, type G } from './labels';
+import { feedCard, honestCard, joinCard, linkCard, paymentsCard, problemCard } from './playCards';
 
 export interface LiveCard {
   canvas: HTMLCanvasElement;
   // Draws the card as it is after this many seconds. False when nothing changed.
   at: (seconds: number) => boolean;
+  // For a card you can work: goes on to the next step and says which one that is
+  press?: () => number;
+  reset?: () => void;
 }
 
 // ---------- chess, played with biscuits
@@ -147,7 +151,7 @@ function chessCard(): LiveCard {
       const total = game.moves.length;
       // A pause at the start, a longer one on the mate, then again from the beginning
       const loop = (total + 6) * PLY;
-      const now = Math.max(0, (seconds % loop) - 1);
+      const now = seconds > 1e5 ? loop : Math.max(0, (seconds % loop) - 1);
       const done = Math.min(total, Math.floor(now / PLY));
       const slide = done < total ? Math.min(1, ((now / PLY) % 1) / 0.42) : 0;
       const key = `${done}:${slide.toFixed(2)}`;
@@ -221,7 +225,7 @@ function terminalCard(): LiveCard {
   return {
     canvas,
     at(seconds) {
-      const now = seconds % 11;
+      const now = seconds > 1e5 ? 10 : seconds % 11;
       const typed = Math.max(0, Math.min(COMMAND.length, Math.floor((now - 0.9) * 13)));
       const files = Math.max(0, Math.min(FILES.length, Math.floor((now - 3.5) * 5)));
       const key = `${typed}:${files}`;
@@ -309,49 +313,6 @@ const homesCard = () =>
     });
   });
 
-const linkCard = () =>
-  still(1280, 800, (g) => {
-    g.fillStyle = '#b9d3c4';
-    g.fillRect(0, 0, 1280, 800);
-    g.fillStyle = '#5b150c';
-    round(g, 520, 90, 240, 300, 26);
-    g.fill();
-    g.fillStyle = '#b9d3c4';
-    g.beginPath();
-    g.moveTo(680, 88);
-    g.lineTo(762, 88);
-    g.lineTo(762, 170);
-    g.fill();
-    g.fillStyle = '#e59a83';
-    g.beginPath();
-    g.moveTo(680, 92);
-    g.lineTo(680, 170);
-    g.lineTo(758, 170);
-    g.fill();
-    g.fillStyle = '#c8462c';
-    for (const [y, w] of [
-      [220, 150],
-      [262, 170],
-      [304, 110],
-    ]) {
-      round(g, 555, y, w, 18, 9);
-      g.fill();
-    }
-    g.strokeStyle = '#5b150c';
-    g.lineWidth = 18;
-    g.lineCap = g.lineJoin = 'round';
-    g.beginPath();
-    g.moveTo(640, 430);
-    g.lineTo(640, 520);
-    g.moveTo(604, 486);
-    g.lineTo(640, 522);
-    g.lineTo(676, 486);
-    g.stroke();
-    g.fillStyle = '#5b150c';
-    g.textBaseline = 'middle';
-    fit(g, 'oakar.dev/h/your-file', 640, 640, 1100, 110, (s) => text(s, 800));
-  });
-
 const chatCard = () =>
   still(1250, 1000, (g) => {
     g.fillStyle = '#7a4b2b';
@@ -383,4 +344,9 @@ export const drawnCard: Record<Drawn, () => LiveCard> = {
   homes: homesCard,
   link: linkCard,
   chat: chatCard,
+  feed: feedCard,
+  payments: paymentsCard,
+  problem: problemCard,
+  honest: honestCard,
+  join: joinCard,
 };

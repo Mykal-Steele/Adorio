@@ -306,7 +306,7 @@ const art: Record<string, (g: G, d: Good) => void> = {
       dot(g, x, y, r, '#1e6b4a');
     g.fillStyle = d.ink;
     fit(g, 'CogniMax', W / 2, 260, 700, 190, shrikhand);
-    net(g, d, 1045);
+    net(g, d, 1036);
   },
 
   // Chocolate coins, stacked as a skyline
@@ -334,7 +334,7 @@ const art: Record<string, (g: G, d: Good) => void> = {
     g.fillStyle = d.ink;
     fit(g, 'Smart City', W / 2, 235, 690, 170, lilita);
     fit(g, 'wallet', 80, 350, 400, 120, lilita, 'left');
-    net(g, d, 1050);
+    net(g, d, 1036);
   },
 
   // Sixteen sweets for sixteen problems
@@ -365,7 +365,7 @@ const art: Record<string, (g: G, d: Good) => void> = {
       }
       g.stroke();
     }
-    net(g, d, 1040, 52);
+    net(g, d, 1030, 52);
   },
 
   // Instant noodles
@@ -410,7 +410,7 @@ const art: Record<string, (g: G, d: Good) => void> = {
     g.stroke();
     g.fillStyle = '#fff3e2';
     fit(g, 'Just add one command', W / 2, 900, 460, 48, plain);
-    net(g, d, 1070);
+    net(g, d, 1040);
   },
 
   // Liquorice laces, woven
@@ -440,7 +440,7 @@ const art: Record<string, (g: G, d: Good) => void> = {
       }
     g.fillStyle = d.ink;
     fit(g, 'Uniloom', W / 2, 270, 690, 210, bagel);
-    net(g, d, 1070);
+    net(g, d, 1040);
   },
 
   // Two gummy speech bubbles
@@ -470,7 +470,7 @@ const art: Record<string, (g: G, d: Good) => void> = {
     gummy(535, 790, 180, '#ffcf3d', '#c98a00', 1);
     g.fillStyle = d.ink;
     fit(g, 'Social', W / 2, 290, 680, 230, chango);
-    net(g, d, 1070);
+    net(g, d, 1040);
   },
 
   // A string of sausage links
@@ -506,7 +506,7 @@ const art: Record<string, (g: G, d: Good) => void> = {
     }
     g.fillStyle = d.ink;
     fit(g, 'Hosting', W / 2, 300, 690, 220, shrikhand);
-    net(g, d, 1070, 48);
+    net(g, d, 1040, 48);
   },
 
   // A mug, two marshmallows talking
@@ -519,7 +519,7 @@ const art: Record<string, (g: G, d: Good) => void> = {
     g.fill();
     g.fillStyle = d.ink;
     fit(g, 'CozyTalk', W / 2, 270, 690, 200, bagel);
-    net(g, d, 1070);
+    net(g, d, 1040);
   },
 
   // The print ran out half way
@@ -764,11 +764,13 @@ export const canWrap = (can: Can, scale: number) =>
     g.fillRect(0, 0, WRAP.w, WRAP.h);
     const middle = WRAP.w * 0.25;
     g.save();
-    g.translate(middle, 520);
+    g.translate(middle, 560);
     pictures[can.id](g, can.ink);
     g.restore();
     g.fillStyle = can.ink;
-    fit(g, can.name, middle, 210, WRAP.w * 0.26, 140, lilita);
+    const [first, second] = can.name.split(/(?<=&) /);
+    fit(g, first, middle, second ? 150 : 220, WRAP.w * 0.28, 150, lilita);
+    if (second) fit(g, second, middle, 280, WRAP.w * 0.28, 150, lilita);
     const each = (WRAP.w * (1 - FRONT)) / can.skills.length;
     const size = Math.min(150, each * 0.8);
     can.skills.forEach((skill, i) => {
@@ -807,6 +809,18 @@ export const stickerFront = (scale: number) =>
     );
     g.fillStyle = STICKER.ink;
     fit(g, 'me@oakar.dev', W / 2, 1040, 660, 90, strong);
+  });
+
+// From the hackathon the check-in box was built at
+export const prizeSticker = () =>
+  paint(400, 400, 1, (g) => {
+    dot(g, 200, 200, 200, '#fbfaf5');
+    dot(g, 200, 200, 184, '#0a7cff');
+    g.fillStyle = '#fff';
+    fit(g, '2nd', 200, 178, 300, 150, dela);
+    fit(g, 'place', 200, 238, 300, 64, dela);
+    fit(g, 'KMUTT IoT', 200, 292, 270, 44, plain);
+    fit(g, 'Hackathon', 200, 336, 230, 44, plain);
   });
 
 export const stickerBack = (scale: number) =>

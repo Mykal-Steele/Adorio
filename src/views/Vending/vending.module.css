@@ -166,6 +166,23 @@
   display: none;
 }
 
+.smaller {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  padding: 12px 20px !important;
+  border-radius: 8px;
+  background: #2a2f34 !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+}
+
+.smaller:hover {
+  background: #3a4147 !important;
+}
+
 .tag {
   position: absolute;
   z-index: 2;
@@ -236,6 +253,19 @@
   font-size: 1.12em;
   line-height: 1.45;
   color: #f6f5f0;
+}
+
+/* Every text takes the same room, so the buttons stay where your pointer is */
+.stack {
+  display: grid;
+}
+
+.stack > p {
+  grid-area: 1 / 1;
+}
+
+.stack > [data-off] {
+  visibility: hidden;
 }
 
 .act {
@@ -467,6 +497,13 @@
   max-height: 76dvh;
   border: 8px solid var(--paper);
   border-radius: 14px;
+  overflow: hidden;
+}
+
+.flatPicture canvas {
+  display: block;
+  max-width: 54vw;
+  max-height: calc(76dvh - 16px);
 }
 
 @media (max-width: 1100px) {
@@ -533,10 +570,40 @@
     top: auto;
     bottom: 0;
     width: auto;
-    max-height: 41dvh;
-    padding: 4px 20px 26px;
-    mask-image: linear-gradient(#000 calc(100% - 30px), transparent);
+    height: 43dvh;
+    max-height: none;
+    overflow: hidden;
+    padding: 0 20px 14px;
     transform: translateY(24px);
+  }
+
+  /* The words scroll, the buttons stay put under your thumb */
+  .hand section:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .words {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 18px;
+    mask-image: linear-gradient(#000 calc(100% - 22px), transparent);
+  }
+
+  .stack {
+    display: block;
+  }
+
+  .stack > [data-off] {
+    display: none;
+  }
+
+  .hand section > .links {
+    order: 1;
+    margin: 0;
   }
 
   .hand[data-on] {
@@ -545,6 +612,11 @@
 
   .page::after {
     background: linear-gradient(to top, rgb(5 6 7 / 0.96) 40%, transparent 56%);
+  }
+
+  .page[data-held]:not([data-zoom])::after {
+    opacity: 1;
+    background: linear-gradient(to top, rgb(5 6 7 / 0.92) 36%, transparent 45%);
   }
 
   .hand h2 {
@@ -556,12 +628,14 @@
   }
 
   .act {
-    margin: 0.8em 0;
+    order: 2;
+    margin: 0.3em 0 0;
     gap: 8px;
   }
 
   .act button {
-    padding: 12px 13px;
+    padding: 13px 11px;
+    font-size: 16px;
   }
 
   .listInside {
@@ -582,6 +656,17 @@
     top: 30%;
     max-width: 90vw;
     max-height: 44dvh;
+  }
+
+  .flatPicture canvas {
+    max-width: calc(90vw - 16px);
+    max-height: calc(44dvh - 16px);
+  }
+}
+
+@media (max-width: 379px) {
+  .act button {
+    padding: 13px 8px;
   }
 }
 

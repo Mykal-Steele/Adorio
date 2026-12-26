@@ -5,6 +5,15 @@ import { goods, cans, goodByCode, small } from '../../src/views/Vending/goods';
 import { boardAfter, game } from '../../src/views/Vending/chess';
 import { bangkokClock, skyAt } from '../../src/views/Vending/hour';
 import { jagged, liftAt, tearTo } from '../../src/views/Vending/tear';
+import {
+  checks,
+  moved,
+  oddNumbers,
+  onePlace,
+  payTogether,
+  rebalanced,
+  winRates,
+} from '../../src/views/Vending/demos';
 
 describe('what the machine sells', () => {
   it('should have every project from the portfolio on a shelf', () => {
@@ -55,6 +64,61 @@ describe('what the machine sells', () => {
   });
 });
 
+describe('what the buttons and links are called', () => {
+  it('should never call a link the same thing as tearing a packet open', () => {
+    for (const link of goods.flatMap((g) => g.links)) expect(link.label).not.toMatch(/^Open/);
+  });
+
+  it('should say in the first words that the check-in box came second', () => {
+    expect(goodByCode('A3').what).toMatch(/2nd|second/);
+  });
+
+  it('should tell the story of the spare in the first words about Adorio', () => {
+    expect(goodByCode('A1').what).toMatch(/spare/);
+  });
+});
+
+describe('the feed that kept shuffling', () => {
+  it('should fill the first column before the second, the way the browser balanced it', () => {
+    expect([0, 1, 2, 3].map((i) => rebalanced(i, 4).column)).toEqual([0, 0, 1, 1]);
+  });
+
+  it('should move posts you can already see when a page is added', () => {
+    expect(moved(rebalanced, 4, 8)).toBeGreaterThan(0);
+    expect(moved(rebalanced, 8, 12)).toBeGreaterThan(0);
+  });
+
+  it('should leave every post where it is once each one has its own place', () => {
+    expect(moved(onePlace, 4, 8)).toBe(0);
+    expect(moved(onePlace, 8, 12)).toBe(0);
+  });
+});
+
+describe('two payments at once', () => {
+  it('should lose the first one when the code reads, adds and writes back', () => {
+    expect(payTogether(100, 50, 30, 'code').at(-1).balance).toBe(130);
+  });
+
+  it('should keep both when the database does the adding', () => {
+    expect(payTogether(100, 50, 30, 'database').at(-1).balance).toBe(180);
+  });
+});
+
+describe('the small problem you can run', () => {
+  it('should fail only the test that ends on an odd number until line 3 is fixed', () => {
+    expect(checks(oddNumbers(false)).map((c) => c.passed)).toEqual([true, false, true]);
+    expect(checks(oddNumbers(true)).map((c) => c.passed)).toEqual([true, true, true]);
+  });
+});
+
+describe('the honest chart', () => {
+  it('should show what the report shows, both engines near 100% at eight ratings', () => {
+    expect(winRates.map((r) => r.rating)).toEqual([600, 800, 1000, 1200, 1400, 1600, 1800, 2000]);
+    expect(winRates.map((r) => r.stockfish)).toEqual([99, 97, 100, 100, 97, 100, 98, 95]);
+    expect(winRates.map((r) => r.cognimax)).toEqual([100, 100, 99, 100, 99, 100, 100, 100]);
+  });
+});
+
 describe('the chess game in the packet', () => {
   it('should start from the normal opening position', () => {
     const start = boardAfter(0);
@@ -99,6 +163,13 @@ describe('the sky over the machine', () => {
     expect(skyAt(0).day).toBe(0);
     expect(skyAt(12).day).toBe(1);
     expect(skyAt(0).lamp).toBeGreaterThan(skyAt(12).lamp);
+  });
+
+  it('should look cool in the morning and warm in the evening', () => {
+    const morning = skyAt(7);
+    const evening = skyAt(18);
+    expect(morning.air[2]).toBeGreaterThan(morning.air[0]);
+    expect(evening.air[0]).toBeGreaterThan(evening.air[2]);
   });
 
   it('should have no jump at midnight or anywhere else', () => {

@@ -5,10 +5,10 @@ import s from './vending.module.css';
 
 // One line each, for reading down the list
 const short: Record<string, string> = {
-  adorio: 'My own platform, where all my small apps live',
+  adorio: 'Start here. My own platform, and the spare that ran it all',
   chronochunk: 'A Discord bot that answers from our lectures',
   'nfc-attendance': 'Tap a card to check in, 2nd place at a hackathon',
-  cognimax: 'A chess engine that plays the person',
+  cognimax: 'A chess engine that guesses what you will play next',
   'smartcity-financial': 'Wallets and real PromptPay for a class of 50',
   'coding-challenges': 'Practice problems that check your code',
   'create-adorex': 'One command, one backend',

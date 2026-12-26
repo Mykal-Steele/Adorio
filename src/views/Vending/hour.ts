@@ -23,28 +23,28 @@ const night: Sky = {
   air: [0.027, 0.031, 0.039],
 };
 const dawn: Sky = {
-  day: 0.4,
-  lamp: 0.75,
-  above: [0.42, 0.56, 0.68],
-  below: [0.32, 0.24, 0.19],
-  strength: 0.85,
-  air: [0.2, 0.27, 0.33],
+  day: 0.45,
+  lamp: 0.35,
+  above: [0.5, 0.68, 0.82],
+  below: [0.24, 0.26, 0.28],
+  strength: 1.1,
+  air: [0.24, 0.35, 0.43],
 };
 const noon: Sky = {
   day: 1,
   lamp: 0,
-  above: [0.78, 0.86, 0.89],
-  below: [0.3, 0.31, 0.3],
-  strength: 1.9,
-  air: [0.56, 0.63, 0.65],
+  above: [0.92, 0.97, 1],
+  below: [0.46, 0.45, 0.42],
+  strength: 2.7,
+  air: [0.72, 0.79, 0.82],
 };
 const dusk: Sky = {
   day: 0.4,
   lamp: 0.85,
-  above: [0.36, 0.47, 0.62],
-  below: [0.42, 0.25, 0.14],
-  strength: 0.8,
-  air: [0.17, 0.21, 0.28],
+  above: [0.72, 0.42, 0.4],
+  below: [0.4, 0.22, 0.16],
+  strength: 0.95,
+  air: [0.42, 0.24, 0.22],
 };
 
 const stages: [number, Sky][] = [

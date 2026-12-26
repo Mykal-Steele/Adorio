@@ -3,7 +3,17 @@ import { portfolioData } from '@/views/Portfolio/data/portfolio';
 export type Kind = 'bag' | 'small' | 'box' | 'can';
 
 // Cards that are drawn or move, for things no photo exists of
-export type Drawn = 'game' | 'terminal' | 'homes' | 'link' | 'chat';
+export type Drawn =
+  | 'game'
+  | 'terminal'
+  | 'homes'
+  | 'link'
+  | 'chat'
+  | 'feed'
+  | 'payments'
+  | 'problem'
+  | 'honest'
+  | 'join';
 
 export interface Card {
   src?: string;
@@ -12,6 +22,10 @@ export interface Card {
   ratio: number;
   alt: string;
   text: string;
+  // What the button says at each step, for a card you can work yourself
+  steps?: string[];
+  // And what the words say after each press
+  told?: string[];
 }
 
 export interface Good {
@@ -62,7 +76,7 @@ export const goods: Good[] = [
     bg: '#f2b500',
     ink: '#1b1405',
     net: 'It sounds round',
-    what: 'The place all my small apps live, this machine too. I build it, host it and deploy it.',
+    what: 'The place all my small apps live, this machine too. I kept a free spare copy of it, just in case. Then my host ended, and the spare ran the whole site.',
     stack: stackOf('adorio'),
     facts: [
       ['Running since', 'Feb 2025'],
@@ -78,7 +92,7 @@ export const goods: Good[] = [
         drawn: 'homes',
         ratio: 1.25,
         alt: 'Five hosts in order: Render in February 2025, DigitalOcean in May 2026, Azure in August 2026, Northflank in November 2026 and Google Cloud in December 2026',
-        text: 'It has moved four times. The best part is Northflank. That was my free spare copy, just in case. Then my Azure access ended and the spare ran the whole site. It ended up mattering more than I planned.',
+        text: 'It has moved four times. The best part is Northflank, that was the spare. In November 2026 my Azure access ended and it ran the whole site. It ended up mattering more than I planned.',
       },
       photo(
         'adorio/cover',
@@ -138,7 +152,7 @@ export const goods: Good[] = [
     bg: '#f4f3ee',
     ink: '#14161a',
     net: '2nd place, KMUTT SIT IoT Hackathon',
-    what: "Tap your student card, hear two happy beeps, you're checked in. No more scanning a QR code with a full room behind you.",
+    what: "Tap your student card, hear two happy beeps, you're checked in. We built it at a hackathon in January 2026 and it came 2nd.",
     stack: stackOf('nfc-attendance'),
     facts: [
       ['Tap to checked in', 'under a second'],
@@ -166,7 +180,7 @@ export const goods: Good[] = [
         'nfc-attendance/runner-up',
         1080 / 720,
         'Four people on stage holding the first runner-up board',
-        "January 2026, 2nd place. If your card is new to it, the box doesn't send you away. It shows a QR code and you sign up at the door.",
+        "That's us with the 2nd place board. If your card is new to it, the box doesn't send you away. It shows a QR code and you sign up at the door.",
       ),
     ],
     links: [
@@ -182,7 +196,7 @@ export const goods: Good[] = [
     bg: '#1e6b4a',
     ink: '#f7f1dc',
     net: 'Chess biscuits',
-    what: 'A chess engine that plays the person, not the board. It guesses what someone at your rating will do next and picks the move that works on them.',
+    what: 'A chess engine that guesses what someone at your rating will do next, then picks the move that works on them.',
     stack: stackOf('cognimax'),
     facts: [
       ['Games played', '4,120'],
@@ -200,12 +214,12 @@ export const goods: Good[] = [
         alt: 'A chess board replaying one of its real games, which ends in checkmate on move 11',
         text: "One of its real games, against a program that plays like a 1200. On move 3 it took a pawn and wrote down '89% chance you take back with the queen'. The queen took back. Mate on move 11.",
       },
-      photo(
-        'cognimax/win-rate',
-        1600 / 876,
-        'Bar chart of win rate by rating, where both engines win nearly every game',
-        'Now the honest part. Stockfish wins nearly every game too. Mine took about 4.4 seconds a move and Stockfish took 30 ms. Give them the same time and Stockfish wins at least as fast.',
-      ),
+      {
+        drawn: 'honest',
+        ratio: 1.25,
+        alt: 'Bars of games won at eight ratings, 95% or more for both engines, and under them the time for one move: 4.4 seconds for CogniMax, 0.03 for Stockfish',
+        text: 'Now the honest part. Stockfish, the dark bars, wins nearly every game too. Mine took about 4.4 seconds a move and Stockfish took 30 ms. Give them the same time and Stockfish wins at least as fast.',
+      },
     ],
     links: [{ label: 'Code and report', href: `${github}Mykal-Steele/CogniMax` }],
   },
@@ -235,12 +249,12 @@ export const goods: Good[] = [
         'The top-up screen, with a choice of amounts',
         'You could scan a real QR code from the bank, top up, and pay for the metro with it. I wrote most of the wallet and the bank code.',
       ),
-      photo(
-        'smartcity-financial/dashboard',
-        1600 / 874,
-        'The wallet page with a balance and past payments',
-        "If two payments land at the same moment, one of them can get lost. So the database does the adding and subtracting itself. The class site is offline now, so there's no demo.",
-      ),
+      {
+        drawn: 'payments',
+        ratio: 1.25,
+        alt: 'Two top-ups of 50 and 30 land on a balance of 100 at the same moment. Added up in code it ends at 130 and the 50 is lost. Added up by the database it ends at 180',
+        text: 'If two top-ups land at the same moment, one can get lost. My first version did that, so I let the database do the adding and subtracting. The class site is offline now, but the code is up.',
+      },
     ],
     links: [{ label: 'See the code', href: `${github}CSC290-2025/backend` }],
   },
@@ -264,6 +278,17 @@ export const goods: Good[] = [
       text: 'Goes to sleep after 30 minutes without a run.',
     },
     inside: [
+      {
+        drawn: 'problem',
+        ratio: 1.25,
+        alt: 'Six lines of JavaScript that should list the odd numbers up to n, with three tests under them',
+        text: 'This one should list every odd number up to n. It looks right. Run it.',
+        steps: ['Run it', 'Fix line 3', 'Break it again'],
+        told: [
+          'With n = 5 it forgets the 5. Line 3 stops one step too early.',
+          'There you go. All 16 on the site check you like this, the moment you press run.',
+        ],
+      },
       photo(
         'coding-challenges/cover',
         1440 / 900,
@@ -280,7 +305,7 @@ export const goods: Good[] = [
     kind: 'bag',
     bg: '#ffd9c7',
     ink: '#a3140f',
-    net: 'Instant backend',
+    net: 'Makes 1 backend',
     what: 'Type one line and your backend project exists. About 30 to 40 students started their class projects with it.',
     stack: stackOf('create-adorex'),
     facts: [
@@ -328,15 +353,15 @@ export const goods: Good[] = [
       text: 'It moves fast. Managing it is really hard, and new developers suffer the most.',
     },
     inside: [
-      photo(
-        'uniloom/cover',
-        1440 / 900,
-        "Uniloom's home page",
-        'UniCorp is a group my friends made to try out what working at a company is like, with a proper PM and tickets. I built the invite links, and the setup that gets a new person running with two commands on any computer.',
-      ),
+      {
+        drawn: 'join',
+        ratio: 1.25,
+        alt: 'Four steps for someone new: open the invite link, ask to join and get a yes, run bun run setup, then bun run dev:local',
+        text: 'My part is how you get in: the invite links, and a setup of two commands on any computer. UniCorp is a group my friends made to try out what working at a company is like, with a proper PM and tickets.',
+      },
     ],
     links: [
-      { label: 'Open it', href: 'https://loom.psstee.me/' },
+      { label: 'Visit Uniloom', href: 'https://loom.psstee.me/' },
       { label: 'See the code', href: `${github}unishare-oss/uniloom` },
     ],
   },
@@ -355,14 +380,14 @@ export const goods: Good[] = [
       ['Posts on first load', '12'],
     ],
     inside: [
-      photo(
-        'social/cover',
-        1440 / 900,
-        'The social feed, with posts pinned to a wall like taped cards',
-        'Endless scrolling was a pain. Posts showed up twice, and every new page shuffled the photos into other columns. Now each post gets a column and stays there.',
-      ),
+      {
+        drawn: 'feed',
+        ratio: 1.25,
+        alt: 'The feed loading three pages. Before, posts jump to the other column with every page. Now they stay where they are',
+        text: 'Endless scrolling was a pain. Every new page shuffled the posts into other columns, so the one you were reading jumped away. Now each post gets a column and stays there.',
+      },
     ],
-    links: [{ label: 'Open it', href: '/social' }],
+    links: [{ label: 'Visit Social', href: '/social' }],
   },
   {
     code: 'C2',
@@ -381,12 +406,12 @@ export const goods: Good[] = [
     inside: [
       {
         drawn: 'link',
-        ratio: 1.6,
-        alt: 'A file turning into the link oakar.dev/h/your-file',
+        ratio: 1.28,
+        alt: 'A file goes in, the link oakar.dev/h/my-page comes out, and a counter goes up as people look',
         text: 'Putting one page online usually means setting up a whole site for it. With this you drop the file in and send the link. I built the upload page, the list with the view counts, and the links.',
       },
     ],
-    links: [{ label: 'Open it', href: '/hosting' }],
+    links: [{ label: 'Visit Hosting', href: '/hosting' }],
   },
   {
     code: 'C3',
@@ -407,7 +432,7 @@ export const goods: Good[] = [
         drawn: 'chat',
         ratio: 1.25,
         alt: 'Two marshmallows talking in a mug',
-        text: 'Our first mobile app. It counted for the agile class and the mobile class at the same time, so we had to follow agile.',
+        text: 'One project for two classes, agile and mobile, so we had to do it the agile way. I made more commits than anyone on the team.',
       },
     ],
     links: [{ label: 'See the code', href: `${github}CozyTalk/CozyTalk` }],

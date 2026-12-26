@@ -119,6 +119,14 @@ export class Street {
   private nextPass = 9;
   private passT = -1;
   onPass: () => void = () => {};
+  readonly hits: THREE.Object3D[] = [];
+  private readonly leaves = new THREE.Group();
+  private dial!: THREE.Mesh;
+  private sway = { a: 0, v: 0 };
+  private dialV = 0;
+  private paint!: THREE.MeshStandardMaterial;
+  private flicker = 0;
+  private glowing = 1;
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -195,7 +203,7 @@ export class Street {
     });
     const wall = new THREE.Mesh(
       new THREE.PlaneGeometry(18, 9),
-      standard('#8d9195', { map, roughness: 0.8 }),
+      (this.paint = standard('#8d9195', { map, roughness: 0.8 })),
     );
     wall.position.set(0, 4.5, -1.05);
     this.scene.add(wall);
@@ -331,7 +339,12 @@ export class Street {
     );
     dial.rotation.x = Math.PI / 2;
     dial.position.set(2.85, 3.6, -0.78);
+    // The disc behind the glass that turns while power is being used
+    const mark = box(dial, [0.02, 0.004, 0.13], standard('#c22b1b'), [0, 0.062, 0.08]);
+    mark.castShadow = false;
+    this.dial = dial;
     this.scene.add(dial);
+    this.hits.push(this.touch([0.55, 0.75, 0.35], [2.85, 3.5, -0.85], { meter: true }));
     const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 3.2, 8), grey);
     pipe.position.set(2.85, 5.4, -0.94);
     this.scene.add(pipe);
@@ -353,11 +366,34 @@ export class Street {
     const green = standard('#2f6b3a', { roughness: 0.42, side: THREE.DoubleSide });
     for (let i = 0; i < 15; i++) {
       const blade = new THREE.Mesh(leaf, green);
-      blade.position.set(-2.75, 0.5, -0.45);
+      blade.position.set(0, 0, 0);
       blade.rotation.set(0.1 + ((i * 7) % 5) * 0.1, i * 2.4, 0, 'YXZ');
       blade.scale.setScalar(0.75 + ((i * 3) % 5) * 0.13);
-      this.scene.add(blade);
+      this.leaves.add(blade);
     }
+    this.leaves.position.set(-2.75, 0.5, -0.45);
+    this.scene.add(this.leaves);
+    this.hits.push(this.touch([1, 1.5, 0.9], [-2.75, 0.75, -0.45], { plant: true }));
+  }
+
+  // An invisible block that feels the pointer
+  private touch(size: [number, number, number], at: [number, number, number], data: object) {
+    const block = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial());
+    block.visible = false;
+    block.position.set(...at);
+    block.userData = data;
+    this.scene.add(block);
+    return block;
+  }
+
+  brush() {
+    this.sway.v += 3.2;
+  }
+
+  // The meter jumps and the street lamp feels it
+  surge() {
+    this.dialV = 26;
+    this.flicker = 1;
   }
 
   private ground(phone: boolean) {
@@ -422,9 +458,12 @@ export class Street {
     this.hemisphere.color.setRGB(...sky.above);
     this.hemisphere.groundColor.setRGB(...sky.below);
     this.hemisphere.intensity = sky.strength;
+    this.glowing = sky.lamp;
     this.lamp.intensity = 160 * sky.lamp;
     this.bulb.color.setRGB(0.25 + 1.5 * sky.lamp, 0.24 + 0.86 * sky.lamp, 0.22 + 0.33 * sky.lamp);
     this.halo.opacity = 1 - sky.day * 0.85;
+    // The old paint swallows light. In the day enough comes back for it to look like day.
+    this.paint.color.set('#8d9195').multiplyScalar(1 + sky.day * 2.6);
     this.rainDay.value = sky.day;
     (this.scene.background as THREE.Color).setRGB(...sky.air);
     const uniforms = (this.floor.material as THREE.ShaderMaterial).uniforms;
@@ -438,6 +477,16 @@ export class Street {
   tick(now: number, dt: number) {
     if (this.still) return;
     this.time.value = now;
+    this.sway.v += (-this.sway.a * 60 - this.sway.v * 3.4) * dt;
+    this.sway.a += this.sway.v * dt;
+    this.leaves.rotation.set(this.sway.a * 0.3, this.sway.a * 0.5, this.sway.a);
+    this.dialV += (0.5 - this.dialV) * (1 - Math.exp(-1.4 * dt));
+    this.dial.rotation.y += this.dialV * dt;
+    if (this.flicker > 0) {
+      // One soft dip, not a strobe
+      this.flicker = Math.max(0, this.flicker - dt / 0.9);
+      this.lamp.intensity = 160 * this.glowing * (1 - 0.75 * Math.sin(Math.PI * this.flicker));
+    }
     (this.floor.material as THREE.ShaderMaterial).uniforms.uT.value = now;
     if (this.passT < 0) {
       if (now < this.nextPass) return;

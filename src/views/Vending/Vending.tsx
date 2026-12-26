@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { goods, cans, stock, goodById, type Can, type Good } from './goods';
 import { fontsReady, poster } from './fonts';
+import { FlatCard } from './FlatCard';
 import { FullList } from './FullList';
 import { About, SayHi } from './Notes';
 import type { Place, RunningMachine } from './scene';
@@ -20,12 +21,14 @@ function Packet({
   good,
   open,
   index,
+  step,
   zoom,
   act,
 }: {
   good: Good;
   open: boolean;
   index: number;
+  step: number;
   zoom: boolean;
   act: {
     open: () => void;
@@ -33,35 +36,49 @@ function Packet({
     down: () => void;
     next: () => void;
     beep: () => void;
+    work: () => void;
   };
 }) {
   const count = good.inside.length;
+  const steps = open ? good.inside[index]?.steps : undefined;
+  const off = (is: boolean) => (is ? '' : undefined);
   return (
     <>
       <h2>{good.name}</h2>
-      <p className={s.what} hidden={open}>
-        {good.what}
-      </p>
-      {open && good.empty && <p className={s.what}>{good.empty}</p>}
-      {good.inside.map((card, i) => (
-        <p key={card.alt} className={s.what} hidden={!open || i !== index}>
-          {card.text}
+      <div className={`${s.words} ${s.stack}`}>
+        <p className={s.what} data-off={off(open)}>
+          {good.what}
         </p>
-      ))}
+        {good.empty && (
+          <p className={s.what} data-off={off(!open)}>
+            {good.empty}
+          </p>
+        )}
+        {good.inside.map((card, i) => (
+          <p key={card.alt} className={s.what} data-off={off(!open || i !== index)}>
+            {(i === index && card.told?.[step - 1]) || card.text}
+          </p>
+        ))}
+      </div>
       <div className={s.act}>
         {!open && (
           <>
             <button type="button" data-main onClick={act.open}>
-              Open it
+              Tear it open
             </button>
             <button type="button" onClick={act.turn}>
               Turn it over
             </button>
           </>
         )}
+        {steps && (
+          <button type="button" data-main onClick={act.work}>
+            {steps[step]}
+          </button>
+        )}
         {open && count > 1 && (
-          <button type="button" data-main onClick={act.next}>
-            Next <span aria-hidden="true">{`${index + 1} of ${count}`}</span>
+          <button type="button" data-main={steps ? undefined : ''} onClick={act.next}>
+            {index + 1 < count ? 'Next one' : 'Back to the first'}
           </button>
         )}
         {open && good.id === 'nfc-attendance' && (
@@ -110,37 +127,39 @@ function CanWords({
   return (
     <>
       <h2 className={s.canName}>{can.name}</h2>
-      <div className={s.skills}>
-        {can.skills.map((skill, i) => (
-          <button key={skill.id} type="button" aria-pressed={i === index} onClick={() => pick(i)}>
-            {skill.name}
-          </button>
-        ))}
-      </div>
-      {can.skills.map((skill, i) => {
-        const [start, ...rest] = skill.story.split('\n\n');
-        const here = i === index;
-        return (
-          <div key={skill.id} hidden={!here}>
-            <p className={s.what}>{start}</p>
-            <div hidden={!all}>
-              {rest.map((part) => (
-                <p key={part}>{part}</p>
-              ))}
-              {skill.usedIn.length > 0 && (
-                <p className={s.used}>
-                  It&apos;s in{' '}
-                  {skill.usedIn.map((good) => (
-                    <button key={good.id} type="button" onClick={() => show(good.id)}>
-                      {good.name}
-                    </button>
-                  ))}
-                </p>
-              )}
+      <div className={s.words}>
+        <div className={s.skills}>
+          {can.skills.map((skill, i) => (
+            <button key={skill.id} type="button" aria-pressed={i === index} onClick={() => pick(i)}>
+              {skill.name}
+            </button>
+          ))}
+        </div>
+        {can.skills.map((skill, i) => {
+          const [start, ...rest] = skill.story.split('\n\n');
+          const here = i === index;
+          return (
+            <div key={skill.id} hidden={!here}>
+              <p className={s.what}>{start}</p>
+              <div hidden={!all}>
+                {rest.map((part) => (
+                  <p key={part}>{part}</p>
+                ))}
+                {skill.usedIn.length > 0 && (
+                  <p className={s.used}>
+                    It&apos;s in{' '}
+                    {skill.usedIn.map((good) => (
+                      <button key={good.id} type="button" onClick={() => show(good.id)}>
+                        {good.name}
+                      </button>
+                    ))}
+                  </p>
+                )}
+              </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
       <div className={s.act}>
         {!all && (
           <button type="button" data-main onClick={() => setAll(true)}>
@@ -166,6 +185,7 @@ export default function Vending() {
   const [view, setView] = useState<View>({ held: null, list: false, place: 'street' });
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
+  const [step, setStep] = useState(0);
   const [skill, setSkill] = useState(0);
   const [zoom, setZoom] = useState(false);
   const [dropping, setDropping] = useState(false);
@@ -219,6 +239,7 @@ export default function Vending() {
     } else {
       setOpen(false);
       setIndex(0);
+      setStep(0);
       setView({ held: thing, list: false, place: 'street' });
     }
   }, []);
@@ -255,6 +276,7 @@ export default function Vending() {
                 setOpen(false);
                 setZoom(false);
                 setIndex(0);
+                setStep(0);
                 setSkill(0);
                 setView((v) => ({ ...v, held: id, list: id ? false : v.list }));
                 if (id) visit(id);
@@ -269,7 +291,11 @@ export default function Vending() {
                 const id = location.hash.slice(1);
                 setSeen((all) => (all.includes(id) ? all : [...all, id]));
               },
-              onCard: setIndex,
+              onCard: (i) => {
+                setIndex(i);
+                setStep(0);
+              },
+              onStep: setStep,
               onSkill: setSkill,
               onZoom: setZoom,
               onDrop: setDropping,
@@ -349,6 +375,7 @@ export default function Vending() {
       const m = machine.current;
       if (e.key === 'Escape') {
         if (zoom) m?.zoom(false);
+        else if (!held && m?.jammed) m.shove();
         else goTo(null);
         return;
       }
@@ -397,7 +424,15 @@ export default function Vending() {
     next: () => {
       const good = goods.find((g) => g.id === held);
       if (machine.current) machine.current.card(1);
-      else if (good) setIndex((i) => (i + 1) % good.inside.length);
+      else if (good) {
+        setIndex((i) => (i + 1) % good.inside.length);
+        setStep(0);
+      }
+    },
+    work: () => {
+      const steps = goods.find((g) => g.id === held)?.inside[index]?.steps;
+      if (machine.current) machine.current.work();
+      else if (steps) setStep((n) => (n + 1) % steps.length);
     },
     beep: () => {
       sound.current?.wake();
@@ -465,9 +500,13 @@ export default function Vending() {
       </nav>
 
       <div ref={tag} className={s.tag} aria-hidden="true" />
-      <p className={s.under}>Backend developer, Bangkok</p>
+      <p className={s.under}>
+        Backend developer, Bangkok
+        <br />
+        Internship from June 2027
+      </p>
 
-      {flatCard?.src && <img className={s.flatPicture} src={flatCard.src} alt={flatCard.alt} />}
+      {flatCard && <FlatCard key={flatCard.alt} card={flatCard} step={step} />}
 
       <main ref={hand} className={s.hand} data-on={held || place === 'stool' ? '' : undefined}>
         {goods.map((good) => (
@@ -476,6 +515,7 @@ export default function Vending() {
               good={good}
               open={open && held === good.id}
               index={index}
+              step={step}
               zoom={zoom}
               act={act}
             />
@@ -499,6 +539,12 @@ export default function Vending() {
           <About up={() => goTo(null)} />
         </section>
       </main>
+
+      {zoom && (
+        <button type="button" className={s.smaller} onClick={() => machine.current?.zoom(false)}>
+          Back to the words
+        </button>
+      )}
 
       <FullList shown={list} seen={seen} show={goTo} />
 
