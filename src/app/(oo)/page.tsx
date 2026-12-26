@@ -53,8 +53,13 @@ export default function LandingPage() {
       <JsonLd data={profilePageJsonLd()} />
       <noscript>
         <style>{`main[data-ready] section{height:auto!important;padding:28px 0;background:var(--ground)}
-main[data-ready] [data-words]{position:static!important;opacity:1!important}
-main[data-ready] [data-words] *{pointer-events:auto!important}`}</style>
+main[data-ready] section:first-of-type{padding-top:90px}
+main[data-ready] [data-words]{position:static!important;opacity:1!important;padding:12px var(--inner)!important}
+main[data-ready] [data-words] *{pointer-events:auto!important}
+main[data-ready] [data-words] [aria-disabled],main[data-ready] header button{display:none!important}
+main[data-ready] section>ul{position:static!important;opacity:1!important;display:flex;flex-wrap:wrap;margin:0 var(--inner)!important}
+main[data-ready] section>ul li{position:static;transform:none}
+main[data-ready] section>ul button{color:inherit!important;background:none!important}`}</style>
       </noscript>
       <Oo />
     </>

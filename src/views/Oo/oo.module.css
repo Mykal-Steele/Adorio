@@ -26,6 +26,9 @@
   color: inherit;
   text-underline-offset: 4px;
 }
+.page .links a {
+  text-decoration: underline;
+}
 .page button {
   font: inherit;
   color: inherit;
@@ -125,6 +128,27 @@
 .words[data-side='right'] {
   right: 58%;
   padding-right: 0;
+}
+
+.stop:first-of-type .words {
+  top: 84px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 34px;
+}
+.words > svg {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  font-family: var(--font-round);
+  font-weight: 700;
+}
+.page[data-ready='true'] .words > svg {
+  visibility: hidden;
+}
+.tall {
+  display: none;
 }
 
 .hello {
@@ -328,6 +352,17 @@
     inset: auto 0 0;
     display: block;
     padding: 0 var(--edge) 18px;
+  }
+  .stop:first-of-type .words {
+    top: 70px;
+    display: flex;
+    gap: 16px;
+  }
+  .wide {
+    display: none;
+  }
+  .tall {
+    display: block;
   }
   .hello {
     grid-template-columns: minmax(0, 1fr);

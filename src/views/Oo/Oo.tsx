@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { homes, jobs, mail, profiles, skills, small, stories, type Link } from './content';
 import { fontReady } from './fonts';
+import { layName, SIZE } from './name';
 import { along } from './rules';
 import { createSound, type Sound } from './sound';
 import { startStage, type Stage } from './stage';
@@ -16,6 +17,24 @@ const WHEELS = 6;
 const DIAL = 8;
 const ids = ['top', ...stories.map((t) => t.id), 'homes', 'skills', 'smaller', 'work', 'contact'];
 const words = [...skills.behind, ...skills.both, ...skills.front];
+
+// What the canvas draws first, there before the scripts are
+function Name({ stack }: { stack: boolean }) {
+  const { w, h, x, y, eyes } = layName(stack);
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} className={stack ? s.tall : s.wide} aria-hidden="true">
+      <text x={x} y={y} fontSize={SIZE} fill="#17140f">
+        Oakar
+      </text>
+      {eyes.map((e) => (
+        <g key={e.x}>
+          <circle cx={e.x} cy={e.y} r={e.r} fill="#f7f1e3" />
+          <circle cx={e.x} cy={e.y + e.r * 0.1} r={e.r * 0.46} fill="#17140f" />
+        </g>
+      ))}
+    </svg>
+  );
+}
 
 function Links({ list }: { list: Link[] }) {
   return (
@@ -87,7 +106,11 @@ export default function Oo() {
         () => along(scrollY, tops),
         {
           onFirstFrame: () => setReady(true),
-          heights: () => blocks.map((el) => el.offsetHeight),
+          heights: () =>
+            blocks.map((el, i) => {
+              const words = el.lastElementChild as HTMLElement;
+              return el.offsetHeight - (i ? 0 : words.offsetTop);
+            }),
           onPlace: () => {},
           onLook(shown, text) {
             shown.forEach((on, i) => {
@@ -229,6 +252,8 @@ export default function Oo() {
       </header>
 
       <Stop i={0}>
+        <Name stack={false} />
+        <Name stack />
         <div className={s.hello}>
           <h1>
             <span className={s.sr}>Oakar Oo. </span>
@@ -279,7 +304,12 @@ export default function Oo() {
             </p>
           </div>
           <div className={s.try}>
-            <button type="button" className={s.act} onClick={() => act(WHEELS)}>
+            <button
+              type="button"
+              className={s.act}
+              aria-disabled={busy[WHEELS]}
+              onClick={() => act(WHEELS)}
+            >
               {home === homes.length - 1 ? 'Back to the first' : 'Push it to the next'}
             </button>
             <p aria-live="polite">{homes[home].said}</p>

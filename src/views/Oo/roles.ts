@@ -1,4 +1,5 @@
 import { homes, small } from './content';
+import { layName, SIZE } from './name';
 import {
   clamp,
   CREAM,
@@ -108,48 +109,33 @@ function gazer(discs: () => [Disc, Disc], calm: boolean) {
 // 1. His name. The last two letters look at you.
 const hello: Make = ({ calm }) => {
   const discs: [Disc, Disc] = [disc(0, 0, 100), disc(0, 0, 70)];
-  let base = 0;
-  let size = 400;
-  let from = 0;
+  let name = layName(false);
   const eyes = gazer(() => discs, calm);
   let gaze = { x: 0, y: 0, open: 1 };
+  let time = 0;
+  let still = 0;
+  let old = { x: 0, y: 0 };
   return {
     discs,
     shape(stack) {
-      const g = document.createElement('canvas').getContext('2d')!;
-      write(g, '', 0, 0, 400, INK, 'left');
-      const cap = g.measureText('O').actualBoundingBoxAscent + 4;
-      const low = g.measureText('a').actualBoundingBoxAscent + 4;
-      const name = g.measureText('Oakar');
-      const long = name.actualBoundingBoxRight;
-      from = name.actualBoundingBoxLeft;
-      size = 400;
-      base = cap;
-      if (stack) {
-        // The two get a line of their own, as wide as the letters above
-        const gap = long * 0.05;
-        const big = (long - gap) / 2 / (1 + low / cap);
-        const lil = (big * low) / cap;
-        const floor = cap + long * 0.07 + big * 2;
-        Object.assign(discs[0], disc(big, floor - big, big));
-        Object.assign(discs[1], disc(big * 2 + gap + lil, floor - lil, lil));
-        return { w: long, h: floor + 4 };
-      }
-      const R = cap / 2;
-      const r = low / 2;
-      const start = long + size * 0.2;
-      Object.assign(discs[0], disc(start + R, cap - R, R));
-      Object.assign(discs[1], disc(start + R * 2 + size * 0.05 + r, cap - r, r));
-      return { w: discs[1].x + r, h: cap + 6 };
+      name = layName(stack);
+      discs.forEach((d, i) => Object.assign(d, name.eyes[i]));
+      return name;
     },
     under(g) {
-      write(g, 'Oakar', from, base, size, INK, 'left');
+      write(g, 'Oakar', name.x, name.y, SIZE, INK, 'left');
     },
     face(g, _, r, k) {
       eye(g, r, k, gaze, '#c93d24');
     },
     step(dt, hand) {
-      gaze = eyes.step(dt, hand);
+      time += dt;
+      still = hand.x === old.x && hand.y === old.y ? still + dt : 0;
+      old = { x: hand.x, y: hand.y };
+      // Nobody moves: they look at you, then down to where the rest is
+      const down = still > 2.5 && time % 5 > 3.4;
+      const middle = { x: (discs[0].x + discs[1].x) / 2, y: discs[0].y + 2000 };
+      gaze = eyes.step(dt, hand, down && !calm ? middle : null);
     },
     poke: () => eyes.blink(),
   };
@@ -512,12 +498,12 @@ const bot: Make = ({ calm, say, offer, beep, after }) => {
       const [a, b] = discs;
       const low = 650;
       g.beginPath();
-      g.moveTo(a.x - a.r, a.y);
+      g.moveTo(a.x - a.r + 4.5, a.y);
       g.lineTo(24, low - 24);
       g.quadraticCurveTo(24, low, 48, low);
       g.lineTo(1062, low);
       g.quadraticCurveTo(1086, low, 1086, low - 24);
-      g.lineTo(b.x + b.r, b.y);
+      g.lineTo(b.x + b.r - 4.5, b.y);
       g.lineWidth = 9;
       g.lineJoin = 'round';
       g.strokeStyle = INK;
