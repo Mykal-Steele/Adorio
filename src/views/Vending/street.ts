@@ -411,6 +411,13 @@ export class Street {
     this.scene.add(rain);
   }
 
+  // The picture in the wet floor is drawn with its own set of shaders. Runs draw as if for it.
+  asReflection(renderer: THREE.WebGLRenderer, draw: () => void) {
+    renderer.setRenderTarget(this.floor.getRenderTarget());
+    draw();
+    renderer.setRenderTarget(null);
+  }
+
   setSky(sky: Sky) {
     this.hemisphere.color.setRGB(...sky.above);
     this.hemisphere.groundColor.setRGB(...sky.below);

@@ -821,7 +821,7 @@ export const stickerBack = (scale: number) =>
   });
 
 // How foil looks once it's been handled: every fold is a line the sheet bends at
-export function creases(size = 256) {
+export function creases(size = 160) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const g = canvas.getContext('2d')!;

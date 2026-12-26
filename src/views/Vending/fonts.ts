@@ -27,6 +27,8 @@ export const type = {
   dela: dela.style.fontFamily,
 };
 
+export const poster = (phone: boolean) => `/vending/night${phone ? '-phone' : ''}.webp`;
+
 // A canvas doesn't wait for a font, it just draws with another one
 export const fontsReady = () =>
   Promise.all(Object.values(type).map((family) => document.fonts.load(`700 40px ${family}`)));

@@ -50,6 +50,8 @@ export const metadata: Metadata = {
 export default function LandingPage() {
   return (
     <>
+      <link rel="preload" as="image" href="/vending/night.webp" media="(min-width: 760px)" />
+      <link rel="preload" as="image" href="/vending/night-phone.webp" media="(max-width: 759px)" />
       <JsonLd data={profilePageJsonLd()} />
       <Vending />
     </>

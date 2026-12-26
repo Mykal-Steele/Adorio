@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { goods, cans, stock, goodById, type Can, type Good } from './goods';
-import { fontsReady } from './fonts';
+import { fontsReady, poster } from './fonts';
 import { FullList } from './FullList';
 import { About, SayHi } from './Notes';
 import type { Place, RunningMachine } from './scene';
@@ -234,10 +234,17 @@ export default function Vending() {
 
   useEffect(() => {
     let gone = false;
+    let again: ReturnType<typeof setTimeout> | undefined;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     sound.current ??= new Sound();
     const hour = new URLSearchParams(location.search).get('hour');
-    void Promise.all([import('./scene'), fontsReady().catch(() => {})]).then(
+    // Building the machine keeps the browser busy, so the still picture has to be up first
+    const picture = new Image();
+    picture.src = poster(innerWidth < 760);
+    const painted = Promise.race([picture.decode(), new Promise((r) => setTimeout(r, 2500))])
+      .catch(() => {})
+      .then(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30))));
+    void Promise.all([import('./scene'), fontsReady().catch(() => {}), painted]).then(
       ([{ startMachine }]) => {
         if (gone || !canvas.current || !sound.current) return;
         try {
@@ -296,8 +303,10 @@ export default function Vending() {
           if (process.env.NODE_ENV !== 'production')
             (window as unknown as { machine: RunningMachine }).machine = machine.current;
         } catch {
-          // No 3D here. The picture and the list still sell everything.
-          setFlat(true);
+          // The graphics card may only be restarting, so try once more. After that there's no
+          // 3D here, and the picture and the list still sell everything.
+          if (life === 0) again = setTimeout(() => setLife(1), 1500);
+          else setFlat(true);
         }
         follow();
       },
@@ -305,6 +314,7 @@ export default function Vending() {
     addEventListener('popstate', follow);
     return () => {
       gone = true;
+      clearTimeout(again);
       removeEventListener('popstate', follow);
       machine.current?.dispose();
       machine.current = null;

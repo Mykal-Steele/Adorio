@@ -1312,7 +1312,9 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
 
   function step(dt: number) {
     time += dt;
-    load = Math.min(1, load + dt / 1.1);
+    // The camera waits until the still picture has faded
+    const arrived = calm || time > 0.3;
+    if (arrived) load = Math.min(1, load + dt / 1.1);
     street.tick(time, dt);
     if (performance.now() > messageUntil) machine.say(idle());
 
@@ -1372,7 +1374,8 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
     if (drop) side += ((drop.slot.x < MIDDLE ? 1 : -1) - side) * ease(6, dt);
     if (drop || held) panTo = 0;
     panV = (panTo - pan) * 9;
-    pan = calm ? panTo : pan + (panTo - pan) * ease(time < 2 ? 2.6 : 9, dt);
+    if (calm) pan = panTo;
+    else if (arrived) pan += (panTo - pan) * ease(time < 2.4 ? 2.6 : 9, dt);
     lookTo.set(
       look.x +
         mx * 0.06 +
@@ -1482,7 +1485,43 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
       }
     }
   }
-  requestAnimationFrame(frame);
+
+  // Has the graphics card prepare everything while the still picture is showing, also what
+  // you'll only see once a packet is in your hand, so nothing stops halfway
+  async function warm() {
+    const spare = new THREE.Group();
+    const good = goodByCode('A2') as Good;
+    const { front: face, back: reverse, side: edge } = machine.skin(good);
+    const printed = reverse.clone();
+    printed.map = face.map;
+    spare.add(
+      new TornBag(bagSize(good), face, printed, silver),
+      new LiddedBox(bagSize(good), face, printed, edge, cardboard),
+      new THREE.Mesh(
+        new THREE.PlaneGeometry(),
+        new THREE.MeshBasicMaterial({ map: face.map, toneMapped: false }),
+      ),
+      new THREE.Mesh(
+        new THREE.PlaneGeometry(),
+        new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
+      ),
+      new THREE.Mesh(
+        new THREE.PlaneGeometry(),
+        new THREE.MeshBasicMaterial({ side: THREE.BackSide }),
+      ),
+    );
+    scene.add(spare);
+    veil.visible = true;
+    const ready = [renderer.compileAsync(scene, camera)];
+    street.asReflection(renderer, () => ready.push(renderer.compileAsync(scene, camera)));
+    veil.visible = !!held;
+    scene.remove(spare);
+    await Promise.race([Promise.all(ready), new Promise((r) => setTimeout(r, 6000))]);
+    if (gone) return;
+    last = performance.now();
+    requestAnimationFrame(frame);
+  }
+  void warm();
 
   // ---------- from outside
 
