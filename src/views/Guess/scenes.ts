@@ -1,0 +1,712 @@
+import { type } from './fonts';
+
+// The moving pictures on the board. Each one is drawn on 800 by 800 and says one thing. On a phone
+// the top and bottom 100 are cut off.
+
+export const colour = {
+  light: '#eef4e6',
+  dark: '#1d5a3d',
+  mid: '#2f7a55',
+  ink: '#101713',
+  red: '#e2321f',
+  white: '#ffffff',
+};
+
+type Pen = CanvasRenderingContext2D;
+type Scene = (pen: Pen, t: number) => void;
+
+const clamp = (v: number) => Math.min(1, Math.max(0, v));
+// 0 before a, 1 after b, and soft in between
+const step = (t: number, a: number, b: number) => {
+  const x = clamp((t - a) / (b - a));
+  return x * x * (3 - 2 * x);
+};
+// Runs past its goal a little and comes back
+const pop = (t: number, a: number, b: number) => {
+  const x = clamp((t - a) / (b - a));
+  return x === 0 ? 0 : 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2;
+};
+
+function fill(pen: Pen, background: string) {
+  pen.fillStyle = background;
+  pen.fillRect(0, 0, 800, 800);
+}
+
+function say(
+  pen: Pen,
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  ink: string,
+  { big = true, align = 'center' as CanvasTextAlign } = {},
+) {
+  pen.font = big ? `880 ${size}px ${type.big}` : `620 ${size}px ${type.text}`;
+  pen.textAlign = align;
+  pen.textBaseline = 'alphabetic';
+  pen.fillStyle = ink;
+  pen.fillText(text, x, y);
+}
+
+function box(pen: Pen, x: number, y: number, w: number, h: number, r: number, ink: string) {
+  pen.fillStyle = ink;
+  pen.beginPath();
+  pen.roundRect(x, y, w, h, r);
+  pen.fill();
+}
+
+function dot(pen: Pen, x: number, y: number, r: number, ink: string) {
+  pen.fillStyle = ink;
+  pen.beginPath();
+  pen.arc(x, y, Math.max(0, r), 0, 7);
+  pen.fill();
+}
+
+function line(pen: Pen, points: number[], width: number, ink: string) {
+  pen.strokeStyle = ink;
+  pen.lineWidth = width;
+  pen.lineCap = 'round';
+  pen.lineJoin = 'round';
+  pen.beginPath();
+  for (let i = 0; i < points.length; i += 2) pen.lineTo(points[i], points[i + 1]);
+  pen.stroke();
+}
+
+function scaled(pen: Pen, x: number, y: number, s: number, draw: () => void) {
+  if (s <= 0) return;
+  pen.save();
+  pen.translate(x, y);
+  pen.scale(s, s);
+  pen.translate(-x, -y);
+  draw();
+  pen.restore();
+}
+
+// ---------------------------------------------------------------- the box
+
+const boxTap: Scene = (pen, time) => {
+  const t = time % 4.6;
+  const done = t > 1.5 && t < 4.2;
+  fill(pen, done ? '#00ae31' : colour.light);
+  // The lid leans towards you
+  pen.fillStyle = done ? '#04651f' : '#a9bba6';
+  pen.beginPath();
+  pen.moveTo(120, 690);
+  pen.lineTo(165, 250);
+  pen.lineTo(635, 250);
+  pen.lineTo(680, 690);
+  pen.fill();
+  pen.fillStyle = colour.white;
+  pen.beginPath();
+  pen.moveTo(120, 640);
+  pen.lineTo(165, 210);
+  pen.lineTo(635, 210);
+  pen.lineTo(680, 640);
+  pen.fill();
+  box(pen, 230, 255, 340, 225, 16, colour.ink);
+  if (done) {
+    scaled(pen, 400, 368, pop(t, 1.5, 1.9), () =>
+      line(pen, [335, 372, 382, 418, 470, 318], 34, colour.white),
+    );
+    // Two happy beeps
+    for (const [i, x] of [250, 550].entries()) {
+      const up = clamp((t - 1.55 - i * 0.16) / 0.8);
+      if (up <= 0 || up >= 1) continue;
+      pen.globalAlpha = 1 - up;
+      const y = 235 - up * 130 - i * 30;
+      dot(pen, x, y, 22, colour.white);
+      line(pen, [x + 18, y, x + 18, y - 76, x + 46, y - 62], 9, colour.white);
+      pen.globalAlpha = 1;
+    }
+  } else say(pen, 'Tap your card', 400, 382, 40, colour.white, { big: false });
+  dot(pen, 400, 565, 30, '#cbd8c5');
+  const near = step(t, 0.6, 1.45) - step(t, 2.6, 3.4);
+  pen.save();
+  pen.translate(610 - near * 90, 900 - near * 330);
+  pen.rotate(0.22 - near * 0.3);
+  box(pen, -150, -95, 300, 190, 22, colour.ink);
+  box(pen, -126, -70, 74, 92, 8, colour.white);
+  dot(pen, -89, -38, 17, colour.mid);
+  box(pen, -116, -14, 54, 34, 14, colour.mid);
+  line(pen, [-26, -46, 116, -46], 13, colour.white);
+  line(pen, [-26, -10, 70, -10], 13, '#7f9688');
+  pen.restore();
+};
+
+const boxNew: Scene = (pen, time) => {
+  const t = time % 6;
+  const done = step(t, 3.2, 3.35);
+  fill(pen, colour.light);
+  box(pen, 60, 190, 420, 420, 34, colour.ink);
+  box(pen, 90, 220, 360, 360, 14, done ? '#00ae31' : colour.white);
+  if (done) {
+    scaled(pen, 270, 400, pop(t, 3.25, 3.7), () =>
+      line(pen, [185, 405, 245, 465, 360, 335], 40, colour.white),
+    );
+  } else {
+    // Not a real code, only the three corners and some squares
+    for (const [x, y] of [
+      [120, 250],
+      [350, 250],
+      [120, 480],
+    ]) {
+      box(pen, x, y, 70, 70, 6, colour.ink);
+      box(pen, x + 14, y + 14, 42, 42, 3, colour.white);
+      box(pen, x + 24, y + 24, 22, 22, 2, colour.ink);
+    }
+    pen.fillStyle = colour.ink;
+    for (let i = 0; i < 100; i++) {
+      const x = i % 10;
+      const y = Math.floor(i / 10);
+      const corner = (x < 3 && (y < 3 || y > 6)) || (x > 6 && y < 3);
+      if (!corner && (x * 7 + y * 13 + x * y * 5) % 3 === 0)
+        pen.fillRect(120 + x * 30, 250 + y * 30, 30, 30);
+    }
+  }
+  const phone = 540 + (1 - step(t, 0.3, 1)) * 320 + step(t, 5.2, 5.9) * 320;
+  box(pen, phone, 270, 200, 360, 30, colour.ink);
+  box(pen, phone + 14, 284, 172, 332, 18, colour.mid);
+  const typed = Math.floor(step(t, 1.3, 2.4) * 9);
+  box(pen, phone + 32, 360, 136, 40, 8, colour.white);
+  say(pen, 'your name'.slice(0, typed), phone + 42, 388, 22, colour.ink, {
+    big: false,
+    align: 'left',
+  });
+  const press = step(t, 2.6, 2.75) - step(t, 2.85, 3);
+  scaled(pen, phone + 100, 446, 1 - press * 0.12, () => {
+    box(pen, phone + 32, 422, 136, 48, 10, colour.ink);
+    say(pen, 'Register', phone + 100, 454, 24, colour.white, { big: false });
+  });
+};
+
+// ---------------------------------------------------------------- the wallet
+
+const wallet =
+  (lost: boolean): Scene =>
+  (pen, time) => {
+    const t = time % 5;
+    fill(pen, lost ? colour.dark : colour.light);
+    const ink = lost ? colour.white : colour.ink;
+    // Lost: both arrive together. Safe: the second one waits for the first.
+    const first = step(t, 0.7, 1.4);
+    const second = lost ? step(t, 0.7, 1.4) : step(t, 1.7, 2.4);
+    const after1 = t > 1.4;
+    const after2 = lost ? t > 1.4 : t > 2.4;
+    const balance = lost ? (after1 ? 90 : 100) : after2 ? 80 : after1 ? 90 : 100;
+    const hit = lost
+      ? pop(t, 1.35, 1.75)
+      : after2
+        ? pop(t, 2.35, 2.75)
+        : after1
+          ? pop(t, 1.35, 1.75)
+          : 1;
+    scaled(pen, 400, 480, 0.8 + 0.2 * hit, () => say(pen, `${balance}`, 400, 500, 260, ink));
+    const wait = lost ? 0 : step(t, 0.7, 1.2) * 0.25;
+    for (const [side, going] of [
+      [-1, first],
+      [1, Math.max(wait, second)],
+    ] as const) {
+      const far = 1 - going;
+      if (going >= 1) continue;
+      const x = 400 + side * (110 + far * 170);
+      const y = 400 - far * 190;
+      box(pen, x - 85, y - 55, 170, 100, 20, colour.red);
+      say(pen, '−10', x, y + 18, 64, colour.white);
+    }
+    const end = lost ? step(t, 2, 2.3) : step(t, 2.9, 3.2);
+    pen.globalAlpha = end;
+    say(pen, lost ? 'One payment is gone' : 'Both are in', 400, 620, 50, lost ? '#ffb4a8' : ink);
+    pen.globalAlpha = 1;
+  };
+
+// ---------------------------------------------------------------- the server
+
+const server =
+  (lazy: boolean): Scene =>
+  (pen, time) => {
+    const t = time % 7;
+    const awake = lazy ? step(t, 1.9, 2.1) - step(t, 5.1, 5.6) : 1;
+    fill(pen, lazy ? colour.dark : colour.light);
+    const breath = Math.sin(time * 1.6) * 6 * (1 - awake);
+    box(pen, 210, 270 - breath, 380, 290 + breath, 30, colour.ink);
+    for (const x of [325, 475]) {
+      if (awake > 0.05) {
+        pen.fillStyle = colour.white;
+        pen.beginPath();
+        pen.ellipse(x, 390, 38, 38 * awake, 0, 0, 7);
+        pen.fill();
+        const look = lazy ? -12 : Math.sin(time * 0.9) * 16;
+        dot(pen, x + look, 392, 15 * awake, colour.ink);
+      } else line(pen, [x - 32, 396 - breath, x, 408 - breath, x + 32, 396 - breath], 11, colour.white);
+    }
+    for (let i = 0; i < 4; i++)
+      line(pen, [270 + i * 76, 500, 300 + i * 76, 500], 12, i < awake * 4 ? '#5bd08a' : '#39453e');
+    if (lazy) {
+      // Somebody's code comes in, runs, and goes back with a tick
+      const come = step(t, 0.9, 1.8);
+      const go = step(t, 4, 4.8);
+      const x = -230 + come * 280 - go * 280;
+      box(pen, x, 300, 150, 190, 14, colour.white);
+      for (let i = 0; i < 4; i++)
+        line(pen, [x + 26, 338 + i * 30, x + [110, 80, 96, 60][i], 338 + i * 30], 9, colour.mid);
+      if (t > 3.6)
+        scaled(pen, x + 110, 455, pop(t, 3.6, 4), () => {
+          dot(pen, x + 110, 455, 34, '#00ae31');
+          line(pen, [x + 94, 456, x + 106, 468, x + 128, 442], 9, colour.white);
+        });
+      if (awake < 0.1)
+        for (let i = 0; i < 3; i++) {
+          const up = (time * 0.35 + i / 3) % 1;
+          pen.globalAlpha = Math.sin(up * Math.PI);
+          say(pen, 'z', 600 + up * 70, 270 - up * 120, 44 + up * 40, colour.white);
+        }
+      pen.globalAlpha = 1;
+    }
+    say(pen, lazy ? '$6 a month' : '$60 a month', 400, 668, 76, lazy ? colour.white : colour.red);
+  };
+
+const odd: Scene = (pen, time) => {
+  const t = time % 6;
+  fill(pen, colour.light);
+  say(pen, 'Odd numbers up to 10', 400, 200, 48, colour.ink);
+  let shown = 0;
+  for (let n = 1; n <= 10; n++) {
+    const x = 140 + ((n - 1) % 5) * 130;
+    const y = 330 + Math.floor((n - 1) / 5) * 140;
+    const at = 0.6 + n * 0.28;
+    const isOdd = n % 2 === 1;
+    if (isOdd && t > at) shown++;
+    const s = isOdd ? 0.75 + 0.25 * pop(t, at, at + 0.35) : 0.75;
+    scaled(pen, x, y, s, () => {
+      box(pen, x - 56, y - 56, 112, 112, 20, isOdd && t > at ? colour.mid : '#d3dfc8');
+      say(pen, `${n}`, x, y + 23, 62, isOdd && t > at ? colour.white : '#6f8274');
+    });
+  }
+  if (shown === 5)
+    scaled(pen, 400, 640, pop(t, 3.7, 4.1), () => say(pen, 'Passed', 400, 660, 64, '#0b7d2e'));
+};
+
+// ---------------------------------------------------------------- the bot
+
+const bot: Scene = (pen, time) => {
+  const t = time % 6;
+  fill(pen, colour.ink);
+  ['lol', 'bro', 'lmao'].forEach((word, i) => {
+    const y = 285 + i * 170;
+    const at = 0.7 + i * 0.6;
+    const banned = pop(t, at, at + 0.25);
+    const shake = t > at && t < at + 0.3 ? Math.sin(time * 90) * 7 : 0;
+    say(pen, word, 400 + shake, y, 170, banned > 0 ? '#6b776f' : colour.white);
+    const half = [160, 190, 260][i];
+    if (banned > 0)
+      line(pen, [400 - half * banned, y - 40, 400 + half * banned, y - 62], 26, colour.red);
+  });
+};
+
+// A real answer it gave, with the minute of the lecture it came from
+const botSource: Scene = (pen, time) => {
+  const t = time % 7;
+  fill(pen, colour.light);
+  const at = { big: false, align: 'left' as const };
+  scaled(pen, 700, 170, pop(t, 0.3, 0.6), () => {
+    box(pen, 250, 125, 480, 90, 30, colour.mid);
+    say(pen, 'How is a file stored?', 490, 184, 42, colour.white, { big: false });
+  });
+  scaled(pen, 80, 260, pop(t, 1.1, 1.5), () => {
+    box(pen, 70, 245, 500, 240, 30, colour.ink);
+    ['Block A: 1, 2, 3', 'Block B: 4, 5, 6', 'Block C: 7, 8, 9'].forEach((row, i) => {
+      if (t > 1.5 + i * 0.3) say(pen, row, 110, 315 + i * 62, 46, colour.white, at);
+    });
+  });
+  const goes = step(t, 2.8, 4.2);
+  const x = 80 + goes * 420;
+  for (let i = 0; i < 40; i++) {
+    const h = 14 + Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.6)) * 56;
+    const bar = 86 + i * 16;
+    line(pen, [bar, 592 - h / 2, bar, 592 + h / 2], 8, bar < x ? colour.mid : '#b9c9b4');
+  }
+  if (t > 2.5) {
+    line(pen, [x, 536, x, 648], 10, colour.red);
+    // Runs up to the minute it found
+    const all = Math.round(goes * 6040);
+    const two = (n: number) => `${n}`.padStart(2, '0');
+    const clock = `${Math.floor(all / 3600)}:${two(Math.floor(all / 60) % 60)}:${two(all % 60)}`;
+    say(pen, `Lecture, ${clock}`, 80, 535, 44, colour.ink, at);
+  }
+};
+
+const botRule: Scene = (pen, time) => {
+  const t = time % 6;
+  fill(pen, colour.dark);
+  const said = pop(t, 0.5, 0.9);
+  scaled(pen, 120, 300, said, () => {
+    box(pen, 90, 190, 480, 130, 34, colour.white);
+    say(pen, 'a real message', 330, 272, 52, colour.ink, { big: false });
+    pen.fillStyle = colour.white;
+    pen.beginPath();
+    pen.moveTo(130, 310);
+    pen.lineTo(110, 366);
+    pen.lineTo(190, 316);
+    pen.fill();
+  });
+  const rule = pop(t, 1.7, 2.1);
+  if (rule > 0) line(pen, [330, 350, 330 + 60 * rule, 350 + 80 * rule], 12, '#8fc7a5');
+  // Taken back later
+  scaled(pen, 480, 520, rule - step(t, 4.3, 4.6), () => {
+    box(pen, 250, 440, 460, 170, 24, colour.ink);
+    say(pen, 'a rule', 480, 548, 76, colour.white);
+  });
+};
+
+// ---------------------------------------------------------------- the chess engine
+
+// One lap of each hand is one move, in real time
+const chess: Scene = (pen, time) => {
+  fill(pen, colour.light);
+  const clock = (y: number, name: string, seconds: string, turn: number, ink: string) => {
+    dot(pen, 230, y, 118, colour.ink);
+    dot(pen, 230, y, 98, colour.white);
+    pen.fillStyle = ink;
+    pen.beginPath();
+    pen.moveTo(230, y);
+    pen.arc(230, y, 98, -Math.PI / 2, -Math.PI / 2 + turn * Math.PI * 2);
+    pen.fill();
+    const a = -Math.PI / 2 + turn * Math.PI * 2;
+    line(pen, [230, y, 230 + Math.cos(a) * 76, y + Math.sin(a) * 76], 12, colour.ink);
+    say(pen, seconds, 385, y + 14, 86, colour.ink, { align: 'left' });
+    say(pen, name, 388, y + 66, 38, '#3d5245', { big: false, align: 'left' });
+  };
+  clock(265, 'CogniMax, one move', '4.4 s', (time / 4.4) % 1, colour.red);
+  // Its lap is over in two frames, so all there is to see is that it's always done
+  clock(540, 'Stockfish, one move', '0.03 s', 0.999, '#b9d3b4');
+};
+
+// Your knight has a few places to go. Thicker means more likely.
+const chessGuess: Scene = (pen, time) => {
+  for (let i = 0; i < 16; i++) {
+    pen.fillStyle = (i + Math.floor(i / 4)) % 2 ? colour.mid : colour.light;
+    pen.fillRect((i % 4) * 200, Math.floor(i / 4) * 200, 200, 200);
+  }
+  const from = [300, 700];
+  const goals = [
+    [100, 300, 0.12],
+    [500, 300, 0.64],
+    [700, 500, 0.24],
+  ];
+  const t = time % 5;
+  goals.forEach(([x, y, p], i) => {
+    const grow = step(t, 0.4 + i * 0.25, 1.2 + i * 0.25);
+    const bend = [from[0] + (x - from[0]) * 0.1, from[1] + (y - from[1]) * 0.75];
+    pen.strokeStyle = colour.ink;
+    pen.globalAlpha = 0.35 + p;
+    pen.lineWidth = 8 + p * 62;
+    pen.lineCap = 'round';
+    pen.beginPath();
+    pen.moveTo(from[0], from[1]);
+    for (let k = 1; k <= 24; k++) {
+      const u = (k / 24) * grow;
+      pen.lineTo(
+        (1 - u) ** 2 * from[0] + 2 * u * (1 - u) * bend[0] + u * u * x,
+        (1 - u) ** 2 * from[1] + 2 * u * (1 - u) * bend[1] + u * u * y,
+      );
+    }
+    pen.stroke();
+    pen.globalAlpha = 1;
+    const there = pop(t, 1.3 + i * 0.25, 1.7 + i * 0.25);
+    scaled(pen, x, y, there, () => {
+      dot(pen, x, y, 62, i === 1 ? colour.red : colour.ink);
+      if (i === 1) say(pen, '?', x, y + 32, 90, colour.white);
+      else say(pen, '?', x, y + 24, 66, colour.white);
+    });
+  });
+  dot(pen, from[0], from[1], 66, colour.white);
+  say(pen, 'you', from[0], from[1] + 13, 42, colour.ink);
+};
+
+// ---------------------------------------------------------------- this site
+
+// Every move from one home to the next is a knight's move
+const homes = [
+  { name: ['Render'], x: 0, y: 3 },
+  { name: ['Digital-', 'Ocean'], x: 1, y: 1 },
+  { name: ['Azure'], x: 3, y: 2 },
+  { name: ['North-', 'flank'], x: 2, y: 0 },
+  { name: ['Google', 'Cloud'], x: 0, y: 1 },
+];
+
+const site: Scene = (pen, time) => {
+  const t = time % 8;
+  for (let i = 0; i < 16; i++) {
+    pen.fillStyle = (i + Math.floor(i / 4)) % 2 ? colour.mid : colour.light;
+    pen.fillRect((i % 4) * 200, Math.floor(i / 4) * 200, 200, 200);
+  }
+  const at = Math.min(4, Math.floor(t / 1.2));
+  const go = at < 4 ? step((t % 1.2) / 1.2, 0.55, 1) : 0;
+  homes.forEach(({ name: [name, rest], x, y }, i) => {
+    if (i > at + (go > 0.9 ? 1 : 0)) return;
+    const isLight = (x + y) % 2 === 0;
+    const ink = isLight ? colour.ink : colour.white;
+    const now = i === at;
+    pen.globalAlpha = now ? 1 : 0.72;
+    say(pen, name, x * 200 + 100, y * 200 + (rest ? 158 : 178), 36, ink, { big: false });
+    if (rest) say(pen, rest, x * 200 + 100, y * 200 + 190, 36, ink, { big: false });
+    pen.globalAlpha = 1;
+  });
+  const a = homes[at];
+  const b = homes[Math.min(4, at + 1)];
+  const x = (a.x + (b.x - a.x) * go) * 200 + 100;
+  const y = (a.y + (b.y - a.y) * go) * 200 + 74 - Math.sin(go * Math.PI) * 110;
+  box(pen, x - 52, y - 40, 104, 80, 14, colour.red);
+  box(pen, x - 40, y - 16, 80, 44, 5, colour.white);
+  for (let i = 0; i < 3; i++) dot(pen, x - 34 + i * 16, y - 28, 5, colour.white);
+};
+
+const siteSpare: Scene = (pen, time) => {
+  const t = time % 5;
+  const down = step(t, 1.2, 1.5);
+  const up = step(t, 1.9, 2.3);
+  fill(pen, colour.light);
+  const house = (x: number, name: string, on: number, sag: number) => {
+    pen.save();
+    pen.translate(x, 520);
+    pen.rotate(sag);
+    box(pen, -130, -230, 260, 230, 22, colour.ink);
+    for (let i = 0; i < 3; i++) {
+      line(pen, [-90, -180 + i * 62, 30, -180 + i * 62], 14, '#39453e');
+      dot(pen, 84, -180 + i * 62, 13, on > 0.5 ? '#5bd08a' : '#39453e');
+    }
+    pen.restore();
+    say(pen, name, x, 600, 44, colour.ink);
+  };
+  house(220, 'Azure', 1 - down, -0.09 * down);
+  house(580, 'The spare', up, 0);
+  const x = 220 + 360 * up;
+  const y = 240 - Math.sin(up * Math.PI) * 90;
+  box(pen, x - 74, y - 56, 148, 104, 16, colour.red);
+  box(pen, x - 58, y - 24, 116, 60, 6, colour.white);
+  for (let i = 0; i < 3; i++) dot(pen, x - 50 + i * 20, y - 40, 6, colour.white);
+};
+
+const siteChecks: Scene = (pen, time) => {
+  const t = time % 7;
+  fill(pen, colour.dark);
+  const results = [true, true, false, false, true, true];
+  results.forEach((ok, i) => {
+    const x = 125 + i * 110;
+    scaled(pen, x, 340, pop(t, 0.4 + i * 0.75, 0.75 + i * 0.75), () => {
+      dot(pen, x, 340, 46, ok ? '#00ae31' : colour.red);
+      if (ok) line(pen, [x - 20, 341, x - 5, 357, x + 22, 325], 11, colour.white);
+      else line(pen, [x - 16, 324, x + 16, 356], 11, colour.white);
+      if (!ok) line(pen, [x + 16, 324, x - 16, 356], 11, colour.white);
+    });
+  });
+  const state = t < 3.0 ? 'In' : t < 4.5 ? 'Out' : 'Back in';
+  say(pen, state, 400, 560, 130, state === 'Out' ? '#ffb4a8' : colour.white);
+};
+
+// ---------------------------------------------------------------- the smaller things
+
+const uniloom: Scene = (pen, time) => {
+  const t = time % 5;
+  fill(pen, colour.light);
+  const inside = step(t, 2.6, 3.2);
+  box(pen, 400, 200, 320, 400, 40, colour.mid);
+  for (const [x, y] of [
+    [500, 320],
+    [620, 320],
+    [500, 460],
+  ])
+    dot(pen, x, y, 44, colour.white);
+  const x = 60 + step(t, 0.2, 0.9) * 130 + inside * 430;
+  dot(pen, x, 460, 44, colour.ink);
+  scaled(pen, 190, 330, pop(t, 1, 1.35) - inside, () => {
+    box(pen, 80, 280, 260, 96, 26, colour.ink);
+    say(pen, 'Let me in?', 210, 342, 42, colour.white, { big: false });
+  });
+  scaled(pen, 560, 230, pop(t, 1.9, 2.2) * (1 - step(t, 4.4, 4.8)), () => {
+    box(pen, 480, 170, 160, 90, 26, colour.red);
+    say(pen, 'Yes', 560, 232, 48, colour.white);
+  });
+};
+
+const adorex: Scene = (pen, time) => {
+  const t = time % 6;
+  fill(pen, colour.ink);
+  const command = 'npm create adorex';
+  const typed = command.slice(0, Math.floor(step(t, 0.3, 1.8) * command.length));
+  const at = { big: false, align: 'left' as const };
+  say(pen, `$ ${typed}${time % 1 < 0.5 && t < 2.2 ? '_' : ''}`, 90, 260, 62, colour.white, at);
+  ['Express', 'TypeScript', 'Prisma', 'SQLite'].forEach((name, i) => {
+    if (t > 2.3 + i * 0.25) say(pen, `+ ${name}`, 90, 345 + i * 62, 46, '#5bd08a', at);
+  });
+  if (t > 3.6) say(pen, 'Good luck! XD', 90, 650, 72, colour.white, { align: 'left' });
+};
+
+const social: Scene = (pen, time) => {
+  const t = time % 5;
+  fill(pen, colour.dark);
+  const tall = [170, 230, 250, 150, 170, 220, 190, 230];
+  const y = [40, 40];
+  const slide = step(t, 1.6, 2.6) * 190;
+  tall.forEach((h, i) => {
+    const column = i % 2;
+    const late = i > 3 ? pop(t, 0.6 + i * 0.12, 1 + i * 0.12) : 1;
+    const x = 130 + column * 280;
+    scaled(pen, x + 130, y[column] + h / 2 - slide, late, () => {
+      box(pen, x, y[column] - slide, 260, h, 18, i > 3 ? colour.white : '#a9cdb2');
+      say(pen, `${i + 1}`, x + 130, y[column] + h / 2 + 26 - slide, 74, colour.dark);
+    });
+    y[column] += h + 20;
+  });
+};
+
+const hosting: Scene = (pen, time) => {
+  const t = time % 5;
+  fill(pen, colour.light);
+  const drop = step(t, 0.3, 1);
+  const page = 1 - step(t, 1, 1.25);
+  scaled(pen, 400, 480, page, () => {
+    const y = -140 + drop * 420;
+    box(pen, 310, y, 180, 230, 16, colour.white);
+    for (let i = 0; i < 4; i++) line(pen, [345, y + 60 + i * 36, 455, y + 60 + i * 36], 10, colour.mid);
+  });
+  scaled(pen, 400, 400, pop(t, 1.2, 1.6), () => {
+    box(pen, 90, 330, 620, 140, 70, colour.ink);
+    say(pen, 'oakar.dev/h/notes', 400, 418, 58, colour.white, { big: false });
+  });
+  const views = Math.floor(step(t, 2, 4.2) * 18);
+  if (t > 1.9) say(pen, `${views} views`, 400, 610, 66, colour.ink);
+};
+
+const rhythm: Scene = (pen, time) => {
+  fill(pen, colour.ink);
+  const beat = (time * 1.6) % 1;
+  'QWERUIOP'.split('').forEach((key, i) => {
+    const x = 106 + i * 84;
+    const lane = (time * 0.8 + ((i * 5) % 8) / 8) % 1;
+    const y = 90 + lane * 500;
+    const hit = lane > 0.9;
+    pen.globalAlpha = hit ? 1 - (lane - 0.9) * 10 : 1;
+    dot(pen, x, Math.min(y, 550), 27 + (hit ? (lane - 0.9) * 260 : 0), hit ? colour.white : '#5bd08a');
+    pen.globalAlpha = 1;
+    box(pen, x - 34, 600 + (hit ? 8 : 0), 68, 68, 14, hit ? colour.white : '#39453e');
+    say(pen, key, x, 648 + (hit ? 8 : 0), 40, hit ? colour.ink : colour.white, { big: false });
+  });
+  line(pen, [70, 550, 730, 550], 5 + (1 - beat) * 4, '#39453e');
+};
+
+const cozy: Scene = (pen, time) => {
+  const t = time % 6;
+  fill(pen, colour.mid);
+  const meet = step(t, 0.3, 1.3);
+  const bubble = (x: number, y: number, side: 1 | -1, ink: string, dots: string, on: number) => {
+    scaled(pen, x, y, on, () => {
+      box(pen, x - 150, y - 90, 300, 170, 60, ink);
+      pen.fillStyle = ink;
+      pen.beginPath();
+      pen.moveTo(x - side * 100, y + 50);
+      pen.lineTo(x - side * 150, y + 130);
+      pen.lineTo(x - side * 20, y + 70);
+      pen.fill();
+      for (let i = 0; i < 3; i++)
+        dot(pen, x - 56 + i * 56, y - 6 - Math.max(0, Math.sin(time * 6 - i)) * 14, 17, dots);
+    });
+  };
+  bubble(80 + meet * 200, 300, 1, colour.white, colour.ink, 1);
+  bubble(720 - meet * 200, 500, -1, colour.ink, colour.white, 1);
+};
+
+const vexta: Scene = (pen, time) => {
+  fill(pen, colour.light);
+  const x = Math.sin(time * 1.3);
+  const smile = (cx: number, cy: number, s: number) => {
+    dot(pen, cx, cy, 60 * s, colour.red);
+    dot(pen, cx - 20 * s, cy - 14 * s, 8 * s, colour.white);
+    dot(pen, cx + 20 * s, cy - 14 * s, 8 * s, colour.white);
+    pen.strokeStyle = colour.white;
+    pen.lineWidth = 8 * s;
+    pen.beginPath();
+    pen.arc(cx, cy + 6 * s, 26 * s, 0.3, Math.PI - 0.3);
+    pen.stroke();
+  };
+  box(pen, 80, 260, 170, 310, 28, colour.ink);
+  box(pen, 94, 276, 142, 278, 16, colour.white);
+  smile(165 + x * 28, 415, 0.65);
+  box(pen, 330, 240, 400, 270, 22, colour.ink);
+  box(pen, 348, 258, 364, 234, 10, colour.white);
+  box(pen, 480, 510, 100, 50, 0, colour.ink);
+  box(pen, 430, 552, 200, 22, 11, colour.ink);
+  const late = Math.sin((time - 0.12) * 1.3);
+  smile(530 + late * 72, 380, 1.35);
+};
+
+const mist: Scene = (pen, time) => {
+  fill(pen, colour.dark);
+  const t = (time * 0.32) % 1;
+  for (let i = 0; i < 5; i++) {
+    const x = (((i * 260 - time * 60) % 1300) + 1300) % 1300 - 250;
+    box(pen, x, 400 - (i % 2) * 90, 170, 400, 0, '#26704c');
+  }
+  box(pen, 0, 610, 800, 190, 0, colour.ink);
+  box(pen, 330 - ((time * 256) % 800) + 500, 540, 70, 70, 6, colour.red);
+  // Jumps each time the block comes by
+  const u = (t * 800 - 330) / 140;
+  const jump = u > 0 && u < 1 ? Math.sin(u * Math.PI) * 170 : 0;
+  const run = jump ? 0 : Math.sin(time * 16);
+  const y = 610 - jump;
+  box(pen, 270, y - 150, 80, 100, 16, colour.white);
+  dot(pen, 326, y - 116, 8, colour.ink);
+  line(pen, [292, y - 50, 292 + run * 22, y - 8], 18, colour.white);
+  line(pen, [328, y - 50, 328 - run * 22, y - 8], 18, colour.white);
+};
+
+const hi: Scene = (pen, time) => {
+  const t = time % 4;
+  fill(pen, colour.light);
+  const wave = t > 0.6 && t < 1.8 ? Math.sin(t * 16) * 0.07 : 0;
+  pen.save();
+  pen.translate(400, 430);
+  pen.rotate(wave);
+  pen.translate(-400, -430);
+  scaled(pen, 300, 560, pop(time, 0.1, 0.6), () => {
+    box(pen, 150, 220, 500, 320, 80, colour.ink);
+    pen.fillStyle = colour.ink;
+    pen.beginPath();
+    pen.moveTo(230, 520);
+    pen.lineTo(190, 640);
+    pen.lineTo(360, 530);
+    pen.fill();
+    say(pen, 'hi', 400, 460, 230, colour.white);
+  });
+  pen.restore();
+};
+
+const blank: Scene = (pen) => fill(pen, colour.dark);
+
+export const scenes: Record<string, Scene> = {
+  box: boxTap,
+  'box-new': boxNew,
+  wallet: wallet(false),
+  'wallet-lost': wallet(true),
+  server: server(true),
+  'server-idle': server(false),
+  'server-odd': odd,
+  bot,
+  'bot-rule': botRule,
+  'bot-source': botSource,
+  chess,
+  'chess-guess': chessGuess,
+  site,
+  'site-spare': siteSpare,
+  'site-checks': siteChecks,
+  uniloom,
+  'create-adorex': adorex,
+  social,
+  hosting,
+  'rhythm-dots': rhythm,
+  cozytalk: cozy,
+  vexta,
+  mistbound: mist,
+  hi,
+  blank,
+};
