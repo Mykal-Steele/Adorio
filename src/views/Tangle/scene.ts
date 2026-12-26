@@ -3,6 +3,7 @@ import { drawings, FIELD } from './drawings';
 import type { Stop } from './stops';
 import { strokesOf } from './stroke';
 import { shadowVertex, shadowFragment, wallVertex, wallFragment } from './shaders';
+import { STEP, Turn, Wheel } from './turn';
 
 // The trick: a point can sit anywhere on the line from the lamp to its place on the wall and
 // still cast the same shadow. So each wire keeps to those lines but wanders back and forth along
@@ -10,19 +11,17 @@ import { shadowVertex, shadowFragment, wallVertex, wallFragment } from './shader
 
 const POINTS = 96;
 const SIDES = 7;
-// How far you turn the tangle to get from one drawing to the next
-const STEP = 1.95;
-const UP = new THREE.Vector3(0, 1, 0);
+// As in the photo of the box: mostly red and black, the rest here and there
 const COLOURS = [
   '#e0242e',
-  '#f2f0ea',
-  '#2467ee',
-  '#f7b718',
-  '#1fa35c',
-  '#f07a1f',
   '#34373b',
-  '#8f4fc0',
-  '#96532f',
+  '#f2f0ea',
+  '#e0242e',
+  '#2467ee',
+  '#34373b',
+  '#1fa35c',
+  '#e0242e',
+  '#f7b718',
 ];
 const PIN: [number, number, number] = [0.72, 0.7, 0.66];
 
@@ -31,6 +30,8 @@ export interface SceneEvents {
   onTap: () => void;
   onStrand: (index: number | null, picked: boolean) => void;
   onPluck: (index: number, strength: number) => void;
+  // A drawing has just caught under the hand
+  onCatch: () => void;
   onLayout: () => void;
 }
 
@@ -89,10 +90,10 @@ export class TangleScene {
   private textures = new Map<string, THREE.Texture>();
   private wobble: [number, number, number][][];
 
-  private angle = 0;
-  private spin = 0;
-  private goal = 0;
+  private turn: Turn;
+  private wheel = new Wheel();
   private current = -1;
+  private flash = 0;
   private lift = 0;
   private liftGoal = 0;
   private lit = 0;
@@ -102,13 +103,10 @@ export class TangleScene {
   private slideOn = 0;
   private slideGoal = 0;
   private slideMove = 1;
-  private drag: { x: number; x0: number; t: number; moved: number; from: number } | null = null;
+  private drag: { x: number; t: number; moved: number } | null = null;
   private mouse = new THREE.Vector2(9, 9);
   private mousePx = { x: -1, y: -1 };
   private ray = new THREE.Raycaster();
-  private wheel = 0;
-  private wheelAt = 0;
-  private wheelLock = 0;
   private picked = -1;
   private hovered = -1;
   // On a phone a picked wire hangs alone, the others leave the light
@@ -132,6 +130,7 @@ export class TangleScene {
     private still: boolean,
   ) {
     this.wires = uses.length;
+    this.turn = new Turn(stops.length);
     this.maxUses = Math.max(1, ...uses);
     this.combIndex = stops.findIndex((s) => s.drawing === 'comb');
     const total = this.wires * POINTS;
@@ -221,15 +220,11 @@ export class TangleScene {
   // ------------------------------------------------------------------ outside
 
   go(index: number, jump = false) {
-    this.goal = clamp(index, 0, this.stops.length - 1);
-    if (jump || this.still) {
-      this.angle = this.goal * STEP;
-      this.spin = 0;
-    }
+    this.turn.go(index, jump || this.still);
   }
 
   get index() {
-    return this.goal;
+    return this.turn.index;
   }
 
   // Lifts the wires out of the light, so the wall is free for something else
@@ -369,12 +364,7 @@ export class TangleScene {
     const p = new THREE.Vector3();
     const base = (lamp.z - heart.z) / lamp.z;
     const put = (stop: number, wire: number, i: number, x: number, y: number, along: number) => {
-      p.set(x, y, 0)
-        .sub(lamp)
-        .multiplyScalar(along)
-        .add(lamp)
-        .sub(heart)
-        .applyAxisAngle(UP, -stop * STEP);
+      p.set(x, y, 0).sub(lamp).multiplyScalar(along).add(lamp).sub(heart);
       p.toArray(this.targets[stop], (wire * POINTS + i) * 3);
     };
 
@@ -405,7 +395,7 @@ export class TangleScene {
             const [x, y] = stroke.at((stroke.length * (part + t)) / stroke.wires);
             let wander = 0;
             this.wobble[wire].forEach(([a, b, f], o) => {
-              wander += Math.sin(t * (2.2 + o * 2.6) * f + a + k * b) / (1 + o * 0.8);
+              wander += Math.sin(t * (2.6 + o * 3.4) * f + a + k * b) / (1 + o * 0.55);
             });
             put(
               k,
@@ -413,7 +403,7 @@ export class TangleScene {
               i,
               spot.x + (x - FIELD.midX) * size,
               spot.y - (y - FIELD.midY) * size,
-              base + wander * (this.tall ? 0.042 : 0.06),
+              base + wander * (this.tall ? 0.036 : 0.038),
             );
           }
         }
@@ -446,10 +436,10 @@ export class TangleScene {
       this.camera.position.set(0, 0, 13);
       this.camera.fov = 34;
       this.layout = {
-        lamp: new THREE.Vector3(-8.6, 1.9, 9),
-        heart: new THREE.Vector3(-2.75 * wide, 0.85, 3.7),
-        spot: new THREE.Vector2(2.2 * wide, 0.05),
-        size: 0.0325 * wide,
+        lamp: new THREE.Vector3(-8.2, 1.9, 9),
+        heart: new THREE.Vector3(-2.7 * wide, 0.95, 4.4),
+        spot: new THREE.Vector2(2.6 * wide, 0.05),
+        size: 0.031 * wide,
         pool: new THREE.Vector2(5.6 * wide, 3.95),
         forMenu: [2.2 * wide, 0.05, 8.4 * wide, 6.4],
         forComb: [2.2 * wide, 0.05, 6.8 * wide, 5],
@@ -499,7 +489,7 @@ export class TangleScene {
     on(window, 'resize', this.resize);
     on(this.canvas, 'pointerdown', (e) => {
       this.canvas.setPointerCapture(e.pointerId);
-      this.drag = { x: e.clientX, x0: e.clientX, t: e.timeStamp, moved: 0, from: this.goal };
+      this.drag = { x: e.clientX, t: e.timeStamp, moved: 0 };
       this.move(e, e.pointerType === 'mouse');
     });
     on(this.canvas, 'pointermove', (e) => this.move(e, false));
@@ -523,10 +513,9 @@ export class TangleScene {
     d.x = e.clientX;
     d.t = e.timeStamp;
     d.moved += Math.abs(dx);
-    if (this.liftGoal > 0) return;
-    const perPixel = STEP / Math.min(420, innerWidth * 0.62);
-    this.angle -= dx * perPixel;
-    this.spin = this.spin * 0.5 - ((dx * perPixel) / dt) * 500;
+    if (this.liftGoal > 0 || d.moved < 7) return;
+    if (d.moved - Math.abs(dx) < 7) this.turn.grab();
+    this.turn.drag((-dx * STEP) / Math.min(420, innerWidth * 0.62), dt / 1000);
   }
 
   private release(e: PointerEvent) {
@@ -542,24 +531,16 @@ export class TangleScene {
       return;
     }
     if (this.liftGoal > 0) return;
-    const far = e.clientX - d.x0;
-    let to = clamp(Math.round((this.angle + this.spin * 0.22) / STEP), d.from - 1, d.from + 1);
-    if (to === d.from && Math.abs(far) > 60) to = d.from - Math.sign(far);
-    this.go(to);
+    // A hand that stopped before letting go isn't flicking
+    if (e.timeStamp - d.t > 80) this.turn.spin = 0;
+    this.turn.release();
+    if (this.still) this.go(this.turn.index);
   }
 
   // Called for wheel events that nothing on the page wanted to scroll with
   roll(delta: number) {
-    const now = performance.now();
-    if (now - this.wheelAt > 180) this.wheel = 0;
-    this.wheelAt = now;
-    this.wheel += delta;
-    if (Math.abs(this.wheel) < 60) return;
-    if (now > this.wheelLock) {
-      this.go(this.goal + Math.sign(this.wheel));
-      this.wheelLock = now + 520;
-    }
-    this.wheel = 0;
+    const way = this.wheel.roll(delta, performance.now());
+    if (way) this.go(this.turn.index + way);
   }
 
   private rowAt(y: number) {
@@ -623,7 +604,7 @@ export class TangleScene {
     this.lift = ease(this.lift, this.liftGoal, 8);
     this.lit = ease(this.lit, time > 0.1 ? 1 : 0, 3.2);
     this.dim = ease(this.dim, this.dimGoal, 6);
-    const alone = this.tall && this.picked >= 0 && this.goal === this.combIndex;
+    const alone = this.tall && this.picked >= 0 && this.turn.index === this.combIndex;
     if (alone) this.soloWire = this.picked;
     this.solo = ease(this.solo, alone ? 1 : 0, 6);
     // The slide waits until the wires are out of the way
@@ -633,33 +614,26 @@ export class TangleScene {
     // Springs blow up on long steps, so a slow frame is worked out in short ones
     const parts = Math.ceil(dt / 0.02);
     const part = dt / parts;
-    if (!this.drag || this.liftGoal > 0) {
-      for (let n = 0; n < parts; n++) {
-        const away = this.goal * STEP - this.angle;
-        this.spin += (away * 46 - this.spin * 9.4) * part;
-        this.spin = clamp(this.spin, -11, 11);
-        this.angle += this.spin * part;
-      }
-    }
+    for (let n = 0; n < parts; n++) this.turn.step(part);
     // One small turn by itself, so it's clear the thing turns
     if (!this.hint && time > 3.4 && !this.still) {
       this.hint = 1;
-      if (this.goal === 0 && !this.drag) this.spin += 2.6;
+      if (this.turn.index === 0 && !this.drag) this.turn.spin += 2.6;
     }
 
-    const last = this.stops.length - 1;
-    const place = clamp(this.angle / STEP, -0.35, last + 0.35);
-    const near = Math.round(clamp(place, 0, last));
-    if (near !== this.current) {
-      const passing = Math.abs(this.goal - near) > 0 && !this.drag;
-      if (!passing) {
-        this.current = near;
-        this.events.onStop(near);
+    const { near } = this.turn;
+    this.flash *= Math.exp(-dt * 5);
+    if (near !== this.current && (near === this.turn.index || this.drag)) {
+      if (this.drag) {
+        this.flash = 1;
+        this.events.onCatch();
       }
+      this.current = near;
+      this.events.onStop(near);
     }
-    for (let n = 0; n < parts; n++) this.moveWires(part, time, place);
+    for (let n = 0; n < parts; n++) this.moveWires(part, time);
     this.shapeWires();
-    this.light(place, near);
+    this.light(near);
 
     const r = this.renderer;
     r.setRenderTarget(this.shadowTarget);
@@ -682,15 +656,18 @@ export class TangleScene {
     }
   }
 
-  private moveWires(dt: number, time: number, place: number) {
-    const { pos, vel, stops } = this;
-    const from = clamp(Math.floor(place), 0, stops.length - 2);
-    const blend = THREE.MathUtils.smoothstep(place - from, 0.28, 0.72);
-    const a = this.targets[from];
-    const b = this.targets[from + 1];
-    const cos = Math.cos(this.angle);
-    const sin = Math.sin(this.angle);
-    const combed = 1 - clamp(Math.abs(place - this.combIndex) * 3, 0, 1);
+  private moveWires(dt: number, time: number) {
+    const { pos, vel, turn } = this;
+    const { along: gone, way } = turn;
+    const blend = THREE.MathUtils.smoothstep(gone, 0.28, 0.72);
+    const a = this.targets[turn.from];
+    const b = this.targets[turn.to];
+    // Each drawing is turned by how far it still is from the lamp's view, then the two are mixed
+    const ca = Math.cos(way * gone * STEP) * (1 - blend);
+    const sa = Math.sin(way * gone * STEP) * (1 - blend);
+    const cb = Math.cos(way * (gone - 1) * STEP) * blend;
+    const sb = Math.sin(way * (gone - 1) * STEP) * blend;
+    const combed = 1 - clamp(turn.away(this.combIndex) * 3, 0, 1);
     const stiff = this.still ? 400 : 62 + combed * 900;
     const damp = this.still ? 40 : 8.5 - combed * 4.3;
     const sway = this.still ? 0 : Math.sin(time * 0.7) * 0.006 * (1 - combed);
@@ -708,12 +685,12 @@ export class TangleScene {
       const chosen = Math.floor(i / 3 / POINTS) === this.soloWire;
       const own = chosen ? middle : this.solo * 7;
       const over = chosen ? across : 0;
-      const x = a[i] + (b[i] - a[i]) * blend;
+      const x = a[i] * ca + a[i + 2] * sa + b[i] * cb + b[i + 2] * sb;
       const y = a[i + 1] + (b[i + 1] - a[i + 1]) * blend;
-      const z = a[i + 2] + (b[i + 2] - a[i + 2]) * blend;
-      let fx = (x * cos + z * sin + sway * y + over - pos[i]) * stiff - vel[i] * damp;
+      const z = a[i + 2] * ca - a[i] * sa + b[i + 2] * cb - b[i] * sb;
+      let fx = (x + sway * y + over - pos[i]) * stiff - vel[i] * damp;
       let fy = (y + up + own - pos[i + 1]) * stiff - vel[i + 1] * damp;
-      let fz = (-x * sin + z * cos - pos[i + 2]) * stiff - vel[i + 2] * damp;
+      let fz = (z - pos[i + 2]) * stiff - vel[i + 2] * damp;
       if (touch) {
         const px = pos[i] + heart.x - o.x;
         const py = pos[i + 1] + heart.y - o.y;
@@ -779,9 +756,9 @@ export class TangleScene {
     this.geometry.attributes.normal.needsUpdate = true;
   }
 
-  private light(place: number, near: number) {
+  private light(near: number) {
     const { lamp, heart, spot } = this.layout;
-    const combed = clamp(1 - Math.abs(place - this.combIndex) * 1.6, 0, 1);
+    const combed = clamp(1 - this.turn.away(this.combIndex) * 1.6, 0, 1);
     // The lamp leans a little with the mouse, and the drawing leans with it like a real shadow
     const inside = Math.abs(this.mouse.x) <= 1 && !this.still && near !== this.combIndex;
     this.lampShift.x += ((inside ? this.mouse.x * 0.42 : 0) - this.lampShift.x) * 0.05;
@@ -794,7 +771,7 @@ export class TangleScene {
     this.bounce.position.set(spot.x, spot.y, 0.8);
     this.bounce.intensity = (14 + combed * 40) * this.lit * (1 - this.slideOn * 0.4);
     const u = this.wall.uniforms;
-    u.lit.value = this.lit;
+    u.lit.value = this.lit * (1 + this.flash * 0.16);
     u.dim.value = this.dim;
     const menu = this.dim * (1 - this.slideOn);
     const rows = combed * (1 - menu) * (1 - this.solo) * (1 - this.slideOn);
@@ -806,7 +783,7 @@ export class TangleScene {
     u.flood.value = Math.max(menu, rows);
     u.show.value = this.slideOn;
     u.move.value = this.slideMove;
-    u.sharp.value = Math.max(0, 1 - Math.abs(place - near) * 9);
+    u.sharp.value = Math.max(0, 1 - this.turn.away(near) * 9);
   }
 }
 

@@ -22,6 +22,8 @@ export interface Stop {
   // Says what the shadow is, for people who can't see it
   shadow: string;
   open?: string;
+  // The slide that's printed small next to the words
+  peek?: number;
   slides?: Slide[];
   story?: Part[];
   stack?: string[];
@@ -36,9 +38,10 @@ export const stops: Stop[] = [
     id: 'oakar',
     drawing: 'oakar',
     name: 'Oakar',
-    title: 'It looks like a mess of wires.',
+    title: "I'm Oakar\u00a0Oo. I\u00a0build\u00a0backends.",
     lines: [
-      "I'm Oakar Oo, a backend developer and CS student in Bangkok. Turn the wires, there's more in there.",
+      "Turn the wires. Everything else I've made is in there too.",
+      'Computer Science at KMUTT in Bangkok, third year. Free for an internship from June 2027: backend, infra or DevOps.',
     ],
     shadow: 'The shadow of the wires spells oakar.',
   },
@@ -52,6 +55,7 @@ export const stops: Stop[] = [
     ],
     shadow: 'The shadow of a box with a slanted lid, and a card about to touch it.',
     open: 'See the real one',
+    peek: 1,
     slides: [
       pic(
         'nfc-attendance/finished-box',
@@ -87,13 +91,13 @@ export const stops: Stop[] = [
   },
   {
     id: 'adorio',
-    drawing: 'house',
+    drawing: 'truck',
     name: 'Adorio',
     title: 'Adorio',
     lines: [
-      'The place all my small apps live, this page too. I build it, host it and deploy it. This is its fifth home.',
+      'The place all my small apps live, this page too. I build it, host it and move it. This is its fifth home in two years.',
     ],
-    shadow: 'The shadow of a small house with a smoking chimney.',
+    shadow: 'The shadow of a small house on the back of a truck, its chimney still smoking.',
     open: "See who's home",
     slides: [
       pic('social/cover', 'The social feed, with posts pinned to a wall like taped cards'),
@@ -130,27 +134,22 @@ export const stops: Stop[] = [
     name: 'CogniMax',
     title: 'CogniMax',
     lines: [
-      'A chess engine that plays the person, not the board. It guesses what someone at your rating will do next, then picks the move that works on them.',
+      'A chess engine that guesses what someone at your rating will do next, then plays the move that works on them. On paper it beat Stockfish. Look at the clocks too.',
     ],
     shadow: 'The shadow of a chess knight, with an arrow for its next move.',
     open: 'See how it did',
     slides: [
-      pic('cognimax/moves-to-win', 'Bar chart of the moves each engine needed to win, by rating'),
       pic('cognimax/win-rate', 'Bar chart of win rate, where both engines win nearly every game'),
-      pic('cognimax/all-11-bands', 'Bar chart of the difference at 11 ratings from 600 to 2600'),
+      pic('cognimax/moves-to-win', 'Bar chart of the moves each engine needed to win, by rating'),
     ],
     story: [
       {
         slide: 0,
-        text: "My summer research at the IC2 Lab at KMUTT. Engines like Stockfish assume you always find the best reply. Most people don't, so games drag on.",
+        text: "My summer research at the IC2 Lab at KMUTT. Engines like Stockfish assume you always find the best reply. Most people don't, so games drag on. Both engines beat them nearly every time. I wanted to know who gets it over with.",
       },
       {
         slide: 1,
-        text: 'Over 4,120 games against a human-like opponent, CogniMax won in a median of 22 moves. Stockfish, looking just as far ahead, needed 27.',
-      },
-      {
-        slide: 2,
-        text: "Here's the honest part. CogniMax took about 4.4 seconds a move and Stockfish took 30 ms. Give them the same time and Stockfish wins at least as fast.",
+        text: 'Over 4,120 games against a human-like opponent, CogniMax won in a median of 22 moves. Stockfish, looking just as far ahead, needed 27. But mine took about 4.4 seconds a move and Stockfish took 0.03. Give them the same time and Stockfish wins at least as fast.',
       },
       {
         text: 'What I learned is to write everything down so anyone can redo it, and to have a clear goal before running anything. I play at around 1100 myself.',
@@ -165,7 +164,7 @@ export const stops: Stop[] = [
     name: 'ChronoChunk',
     title: 'ChronoChunk',
     lines: [
-      'A Discord bot built on about 183 hours of our lectures. Ask it something and it answers with the slide, the page or the minute it came from.',
+      'A Discord bot that read about 183 hours of our lectures. It answered with the slide, the page or the minute it came from.',
     ],
     shadow: 'The shadow of a speech bubble with a clock inside.',
     open: 'See it answer',
@@ -188,7 +187,7 @@ export const stops: Stop[] = [
       },
       {
         slide: 2,
-        text: "The hard part was how much there is to read. At first I kept patching problems, like old topics coming back and the bot repeating itself. I should have designed the data handling first. One day it even decided 'lol' was banned and answered everyone like a formal letter.",
+        text: "The hard part was how much there is to read. At first I kept patching problems, like old topics coming back and the bot repeating itself. I should have designed the data handling first. One day it even decided 'lol' was banned and answered my friends like a formal letter.",
       },
     ],
     stack: stackOf('chronochunk'),
@@ -196,13 +195,13 @@ export const stops: Stop[] = [
   },
   {
     id: 'coding-challenges',
-    drawing: 'cup',
+    drawing: 'asleep',
     name: 'Coding Challenges',
     title: 'Coding Challenges',
     lines: [
-      'Practice problems I wrote for the first-year Java class I mentored. Press run and it checks your code right away.',
+      'Practice problems I wrote for the first-year Java class I mentored. On Azure the machine that ran their code slept until somebody opened a problem, because awake it cost me $60 a month.',
     ],
-    shadow: 'The shadow of a steaming cup of coffee.',
+    shadow: 'The shadow of a computer with its eyes closed, snoring.',
     open: 'See a problem',
     slides: [
       pic('coding-challenges/cover', 'A problem called Generate Odd Numbers, open in the editor'),
@@ -213,7 +212,7 @@ export const stops: Stop[] = [
         text: 'They liked that the problems matched what they had just learned and what was on their quizzes, instead of broad LeetCode questions.',
       },
       {
-        text: 'The machine that ran the Java and Python was asleep by default. It woke up when a student opened a problem, about 24 seconds, and went back to sleep after 30 minutes. That took the bill on Azure from about $60 a month to about $6.',
+        text: 'Waking up took about 24 seconds, and after 30 minutes it went back to sleep. That took the bill from about $60 a month to about $6.',
       },
     ],
     stack: stackOf('coding-challenges'),
@@ -251,13 +250,14 @@ export const stops: Stop[] = [
   },
   {
     id: 'create-adorex',
-    drawing: 'sprout',
+    drawing: 'parcel',
     name: 'create-adorex',
     title: 'create-adorex',
     lines: [
       'Type npm create adorex and your backend project exists. About 30 to 40 students started their class projects with it.',
     ],
-    shadow: 'The shadow of a seedling in a pot.',
+    shadow:
+      'The shadow of an open parcel with a command line on the front and a file sticking out.',
     open: 'See it on npm',
     slides: [pic('create-adorex/cover', 'The create-adorex page on npm')],
     story: [

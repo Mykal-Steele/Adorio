@@ -22,6 +22,14 @@ function Words({ text, from = 0 }: { text: string; from?: number }) {
   ));
 }
 
+// Whatever covers the wires gets its own step in the browser's history, so Back uncovers them
+type Cover = 'menu' | 'story' | 'strand';
+function cover(kind: Cover) {
+  const { state } = history;
+  if (state?.tangle) history.replaceState({ ...state, tangle: kind }, '');
+  else history.pushState({ ...state, tangle: kind }, '');
+}
+
 function Sketch({ stop }: { stop: Stop }) {
   if (stop.drawing === 'comb') {
     return (
@@ -62,8 +70,24 @@ export default function Tangle() {
     setOpen(false);
     setMenu(false);
     setStrand(null);
+    if (history.state?.tangle) history.replaceState({ ...history.state, tangle: undefined }, '');
     scene.current?.go(next);
     if (!scene.current) setIndex(next);
+  }, []);
+
+  const uncover = useCallback(() => {
+    if (history.state?.tangle) return history.back();
+    setOpen(false);
+    setMenu(false);
+    setStrand(null);
+  }, []);
+  const openStory = useCallback(() => {
+    cover('story');
+    setOpen(true);
+  }, []);
+  const openStrand = useCallback((i: number) => {
+    cover('strand');
+    setStrand(i);
   }, []);
 
   const goId = (id: string) => go(stops.findIndex((x) => x.id === id));
@@ -87,8 +111,12 @@ export default function Tangle() {
               const hash = i ? `#${stops[i].id}` : location.pathname;
               history.replaceState(history.state, '', hash);
             },
-            onTap: () => setOpen((o) => (stops[made.index].slides ? !o : o)),
-            onStrand: (i, picked) => (picked ? setStrand(i) : setTouched(i)),
+            onTap: () => {
+              if (history.state?.tangle) history.back();
+              else if (stops[made.index].slides) openStory();
+            },
+            onStrand: (i, picked) => (picked && i !== null ? openStrand(i) : setTouched(i)),
+            onCatch: () => sound.current?.catch(),
             onPluck: (i, strength) => sound.current?.pluck(i, strands.length, strength),
             onLayout: () =>
               queueMicrotask(() => scene.current && setRows(scene.current.combRows())),
@@ -104,27 +132,33 @@ export default function Tangle() {
         setFlat(true);
       }
     });
-    const onHash = () => {
-      const wanted = stops.findIndex((x) => `#${x.id}` === location.hash);
-      if (wanted >= 0) scene.current?.go(wanted);
+    const onBack = () => {
+      const covered = history.state?.tangle as Cover | undefined;
+      setMenu(covered === 'menu');
+      setOpen(covered === 'story');
+      setStrand(null);
+      const wanted = Math.max(
+        0,
+        stops.findIndex((x) => `#${x.id}` === location.hash),
+      );
+      if (scene.current) scene.current.go(wanted);
+      else setIndex(wanted);
     };
-    addEventListener('hashchange', onHash);
+    addEventListener('popstate', onBack);
     return () => {
       gone = true;
-      removeEventListener('hashchange', onHash);
+      removeEventListener('popstate', onBack);
       scene.current?.dispose();
       scene.current = null;
       sound.current?.dispose();
     };
-  }, []);
+  }, [openStory, openStrand]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'Escape') {
-        if (menu) setMenu(false);
-        else if (open) setOpen(false);
-        else setStrand(null);
+        uncover();
       }
       if (menu) return;
       const reading = open || strand !== null;
@@ -152,7 +186,7 @@ export default function Tangle() {
       removeEventListener('keydown', onKey);
       removeEventListener('wheel', onWheel);
     };
-  }, [go, index, menu, open, strand]);
+  }, [go, index, menu, open, strand, uncover]);
 
   useEffect(() => {
     scene.current?.raise(open || menu);
@@ -196,8 +230,9 @@ export default function Tangle() {
   };
 
   const openStop = (on: boolean) => {
-    setOpen(on);
-    if (on && index === BOX) sound.current?.checkedIn();
+    if (!on) return uncover();
+    openStory();
+    if (index === BOX) sound.current?.checkedIn();
   };
 
   const slides = stop.slides ?? [];
@@ -227,9 +262,11 @@ export default function Tangle() {
             type="button"
             aria-expanded={menu}
             onClick={() => {
+              if (menu) return uncover();
+              cover('menu');
               setOpen(false);
               setStrand(null);
-              setMenu((m) => !m);
+              setMenu(true);
             }}
           >
             {menu ? 'Close' : 'Everything'}
@@ -267,7 +304,7 @@ export default function Tangle() {
                 onMouseEnter={() => scene.current?.pluck(i, 0.6)}
                 onFocus={() => setTouched(i)}
                 onClick={() => {
-                  setStrand(i);
+                  openStrand(i);
                   scene.current?.pluck(i, 1);
                 }}
               >
@@ -348,7 +385,7 @@ export default function Tangle() {
                                 type="button"
                                 onClick={() => {
                                   go(COMB);
-                                  setTimeout(() => setStrand(at), 1100);
+                                  setTimeout(() => openStrand(at), 1100);
                                 }}
                               >
                                 {name}
@@ -378,7 +415,7 @@ export default function Tangle() {
                 </div>
               )}
               {i === COMB && here && chosen && (
-                <button type="button" className={s.act} onClick={() => setStrand(null)}>
+                <button type="button" className={s.act} onClick={uncover}>
                   Back to all of them
                 </button>
               )}
@@ -389,7 +426,10 @@ export default function Tangle() {
                   aria-expanded={reading}
                   onClick={() => openStop(!open)}
                 >
-                  {reading ? 'Back to the wires' : x.open}
+                  {!reading && x.slides && (
+                    <img src={x.slides[x.peek ?? 0].src} alt="" loading="lazy" />
+                  )}
+                  <span>{reading ? 'Back to the wires' : x.open}</span>
                 </button>
               )}
             </section>

@@ -49,6 +49,22 @@ export class Sound {
     source.start();
   }
 
+  // A drawing falls into place under the hand
+  catch() {
+    if (!this.on || !this.ctx || !this.out) return;
+    const at = this.ctx.currentTime;
+    const tick = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    tick.type = 'triangle';
+    tick.frequency.setValueAtTime(420, at);
+    tick.frequency.exponentialRampToValueAtTime(130, at + 0.05);
+    gain.gain.setValueAtTime(0.5, at);
+    gain.gain.exponentialRampToValueAtTime(0.001, at + 0.07);
+    tick.connect(gain).connect(this.out);
+    tick.start(at);
+    tick.stop(at + 0.08);
+  }
+
   // The two notes the box plays when a card is accepted
   checkedIn() {
     if (!this.on || !this.ctx || !this.out) return;
