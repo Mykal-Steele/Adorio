@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { CertificateDetail } from '@/views/Portfolio/pages/CertificateDetail';
+import { issuedLine } from '@/views/Portfolio/data/certificates';
 import { portfolioData } from '@/views/Portfolio/data/portfolio';
 
 interface Props {
@@ -11,7 +12,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const certificate = portfolioData.certificates.find((c) => c.id === id);
   const title = certificate ? `${certificate.name} | Oakar Oo` : 'Certificate | Oakar Oo';
   const description = certificate
-    ? `${certificate.name}, issued by ${certificate.issuer} in ${certificate.issued}.`
+    ? `${certificate.name}, issued by ${issuedLine(certificate, ' in ')}.`
     : 'Certificate details.';
   return {
     title: { absolute: title },

@@ -28,6 +28,7 @@ import {
 } from '../shared';
 
 const FEATURED_IDS = ['chronochunk', 'coding-challenges', 'create-adorex'];
+const FEATURED_CERTIFICATE_IDS = ['isc2-cc', 'google-it-support', 'msa'];
 const SKILL_GROUPS: SkillGroup[] = ['Languages', 'Web & Backend', 'Databases', 'Tools & Infra'];
 
 const links = [
@@ -708,6 +709,9 @@ export function About() {
   const featured = FEATURED_IDS.map((id) =>
     portfolioData.projects.find((project) => project.id === id),
   ).filter((project): project is Project => Boolean(project));
+  const featuredCertificates = portfolioData.certificates.filter((cert) =>
+    FEATURED_CERTIFICATE_IDS.includes(cert.id),
+  );
 
   return (
     <div>
@@ -760,7 +764,7 @@ export function About() {
           className="grid grid-cols-1 @[880px]:grid-cols-3"
           style={{ gap: 24, margin: 0, padding: 0, listStyle: 'none' }}
         >
-          {portfolioData.certificates.map((cert) => (
+          {featuredCertificates.map((cert) => (
             <li key={cert.id}>
               <CertificateCard certificate={cert} sizes="(min-width: 1200px) 320px, 100vw" />
             </li>

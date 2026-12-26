@@ -99,11 +99,22 @@ export interface Skill {
   setup?: SetupGroup[];
 }
 
+// The sections of /certificates, in the order they appear
+export const CERTIFICATE_CATEGORIES = [
+  'Security and IT',
+  'Programming',
+  'Community and language',
+] as const;
+
+export type CertificateCategory = (typeof CERTIFICATE_CATEGORIES)[number];
+
 export interface Certificate {
   id: string;
+  category: CertificateCategory;
   name: string;
   issuer: string;
-  issued: string;
+  // Left out when the certificate has no date on it
+  issued?: string;
   summary: string;
   // Shown as a list on the certificate page
   courses?: string[];
@@ -161,11 +172,13 @@ export const portfolioData = {
   certificates: [
     {
       id: 'isc2-cc',
+      category: 'Security and IT',
       name: 'ISC2 Certified in Cybersecurity (CC)',
       issuer: 'ISC2',
       issued: '2026',
       summary:
         'I passed the CC exam and agreed to the ISC2 Code of Ethics. The exam covers security principles, access control, network security, incident response, and security operations. ISC2 asks for renewal every three years.',
+      verifyUrl: 'https://www.credly.com/badges/289653b1-18a5-4608-ab45-f222b155e28c/public_url',
       image: {
         src: '/certificates/isc2-cc.webp',
         alt: 'ISC2 Certified in Cybersecurity certificate awarded to Oakar Oo',
@@ -175,6 +188,7 @@ export const portfolioData = {
     },
     {
       id: 'google-it-support',
+      category: 'Security and IT',
       name: 'Google IT Support Professional Certificate',
       issuer: 'Google, on Coursera',
       issued: 'Jul 2026',
@@ -197,17 +211,83 @@ export const portfolioData = {
       },
     },
     {
+      id: 'java-programming-i',
+      category: 'Programming',
+      name: 'Java Programming I',
+      issuer: 'University of Helsinki, on MOOC.fi',
+      summary:
+        "Part of the Java Programming MOOC from the University of Helsinki's computer science department. It counts as 5 ECTS for their own students.",
+      verifyUrl: 'https://certificates.mooc.fi/validate/28358jojf3b',
+      image: {
+        src: '/certificates/java-programming-i.webp',
+        alt: 'Java Programming I certificate from the University of Helsinki, awarded to Oakar Oo',
+        width: 1650,
+        height: 1166,
+      },
+    },
+    {
+      id: 'python-crash-course',
+      category: 'Programming',
+      name: 'Crash Course on Python',
+      issuer: 'Google, on Coursera',
+      issued: 'Feb 2024',
+      summary:
+        'A course of about 20 hours on Python basics: strings, lists, dictionaries, objects, and short scripts that automate tasks.',
+      verifyUrl: 'https://www.coursera.org/account/accomplishments/verify/F99R9Z9LJLCP',
+      image: {
+        src: '/certificates/python-crash-course.webp',
+        alt: 'Crash Course on Python certificate from Google on Coursera, completed by Oakar Oo',
+        width: 1201,
+        height: 928,
+      },
+    },
+    {
+      id: 'meta-coding-interview',
+      category: 'Programming',
+      name: 'Coding Interview Preparation',
+      issuer: 'Meta, on Coursera',
+      issued: 'Oct 2025',
+      summary:
+        'A course of about 11 hours on coding interviews: data structures, algorithms, pseudocode, and explaining a solution.',
+      verifyUrl: 'https://www.coursera.org/account/accomplishments/verify/EEME4VCGB81O',
+      image: {
+        src: '/certificates/meta-coding-interview.webp',
+        alt: 'Coding Interview Preparation certificate from Meta on Coursera, completed by Oakar Oo',
+        width: 1201,
+        height: 928,
+      },
+    },
+    {
       id: 'msa',
+      category: 'Community and language',
       name: 'Microsoft Student Ambassador',
       issuer: 'Microsoft',
       issued: '2026',
       summary:
         "Certificate for being part of the Microsoft Student Ambassadors community, signed by Pablo Veramendi, the program's global director. I joined in Apr 2026.",
+      verifyUrl:
+        'https://mvp.microsoft.com/studentambassadors/certificate/b999a4c9-6d8a-493b-a548-2cccf9b39e0a',
       image: {
         src: '/certificates/microsoft-student-ambassador.webp',
         alt: 'Microsoft Student Ambassadors 2026 certificate presented to Oakar Oo',
         width: 1462,
         height: 1130,
+      },
+    },
+    {
+      id: 'ef-set-english',
+      category: 'Community and language',
+      name: 'EF SET English Certificate',
+      issuer: 'EF SET',
+      issued: 'Jan 2022',
+      summary:
+        'I scored 88 out of 100, which is C2 Proficient on the CEFR scale. The test covers reading (92) and listening (83).',
+      verifyUrl: 'https://cert.efset.org/NUgffq',
+      image: {
+        src: '/certificates/ef-set-english.webp',
+        alt: 'EF SET English Certificate for Oakar Oo: 88 out of 100, C2 Proficient',
+        width: 1656,
+        height: 2342,
       },
     },
   ] as Certificate[],
@@ -812,7 +892,7 @@ export const portfolioData = {
         "Engines like Stockfish assume the opponent always finds the best reply. Against a real 1200-rated player that wastes chances, so games drag on. Training bots and game AI that play at a person's level need an engine that takes the opponent's likely mistakes into account. Put simply, the best move in general is not always the most effective one. When your opponent has a weak spot, going after it usually works better (like punching someone where they're already hurt, or a better example lol).",
       role: 'Research intern at the IC2 Lab, KMUTT, June to July 2026. I built the engine, designed and ran the experiments, and wrote the statistics and the scripts that recompute every number in the report from the raw games.',
       result:
-        'Across 4,120 games against a human-like opponent at 11 ratings from 600 to 2600, CogniMax won in a median of 22 moves, versus 27 for Stockfish searching to the same depth. It won faster at every rating (up to 31% fewer moves at 2400) and lost no games.',
+        "Across 4,120 games against a human-like opponent at 11 ratings from 600 to 2600, CogniMax won in a median of 22 moves, versus 27 for Stockfish searching to the same depth. It won faster at every rating (up to 31% fewer moves at 2400) and lost no games. CogniMax took about 4.4 seconds a move against Stockfish's 30 ms. Given the same time, Stockfish wins at least as fast.",
       stack: [
         'Python',
         'PyTorch',
@@ -847,7 +927,7 @@ export const portfolioData = {
         'About 30,500 lines of Python for the engine, experiments, analysis, and report.',
       ],
       limits:
-        "The gain is for engines limited to a shallow search. CogniMax thinks about 4.4 seconds a move against Stockfish's 30 ms, and a Stockfish given the same time wins at least as fast. A reply predictor built from Stockfish alone also did as well as maia3, which the report treats as its main finding.",
+        'The gain is for engines limited to a shallow search. A reply predictor built from Stockfish alone did as well as maia3, which the report treats as its main finding.',
       learned:
         'How important it is to document everything and make sure everything can be reproduced. And to write a clear hypothesis and main goal before running anything.',
       color: '#fe9d00',

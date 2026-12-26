@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import { portfolioData } from '../data/portfolio';
+import { issuedLine } from '../data/certificates';
 import { serif } from '../constants/fonts';
 import { body, eyebrow } from '../constants/type';
 import { CertificateImage, Lightbox, SectionLabel } from '../shared';
@@ -32,9 +33,7 @@ export function CertificateDetail({ id }: { id: string }) {
       style={{ maxWidth: 880, margin: '0 auto' }}
     >
       <header>
-        <p style={eyebrow}>
-          {certificate.issuer} · {certificate.issued}
-        </p>
+        <p style={eyebrow}>{issuedLine(certificate)}</p>
         <h1
           style={{
             fontFamily: serif,

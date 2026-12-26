@@ -1,4 +1,5 @@
 import { portfolioData, type Project } from '@/views/Portfolio/data/portfolio';
+import { certificatesByCategory, issuedLine } from '@/views/Portfolio/data/certificates';
 import {
   experienceForSkill,
   projectsForSkill,
@@ -137,7 +138,7 @@ function home() {
     ...section(
       'Certificates',
       d.certificates.map(
-        (c) => `- ${link(c.name, `/certificates/${c.id}`)}, ${c.issuer}, ${c.issued}`,
+        (c) => `- ${link(c.name, `/certificates/${c.id}`)}, ${issuedLine(c, ', ')}`,
       ),
     ),
     ...section(
@@ -238,13 +239,19 @@ function skillPage(id: string) {
 
 function certificatesIndex() {
   return page(`Certificates of ${portfolioData.name}`, '/certificates', [
-    ...portfolioData.certificates.flatMap((c) => [
-      `## ${link(c.name, `/certificates/${c.id}`)}`,
+    ...certificatesByCategory().flatMap(({ category, certificates }) => [
+      `## ${category}`,
       '',
-      `${c.issuer}, ${c.issued}.`,
-      '',
-      c.summary,
-      '',
+      ...certificates.flatMap((c) => [
+        `### ${link(c.name, `/certificates/${c.id}`)}`,
+        '',
+        `${issuedLine(c, ', ')}.`,
+        '',
+        c.summary,
+        '',
+        c.verifyUrl && link('Verify online', c.verifyUrl),
+        '',
+      ]),
     ]),
   ]);
 }
@@ -253,7 +260,7 @@ function certificatePage(id: string) {
   const c = portfolioData.certificates.find((x) => x.id === id);
   if (!c) return null;
   return page(c.name, `/certificates/${c.id}`, [
-    `Issued by ${c.issuer}, ${c.issued}.`,
+    `Issued by ${issuedLine(c, ', ')}.`,
     '',
     c.summary,
     ...section('Courses', list(c.courses ?? [])),
@@ -351,9 +358,7 @@ export function llmsTxt() {
     '',
     '## Certificates',
     '',
-    ...d.certificates.map((c) =>
-      entry(`/certificates/${c.id}`, c.name, `${c.issuer}, ${c.issued}`),
-    ),
+    ...d.certificates.map((c) => entry(`/certificates/${c.id}`, c.name, issuedLine(c, ', '))),
     '',
     '## Profiles',
     '',
