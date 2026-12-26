@@ -1,19 +1,18 @@
 import Link from 'next/link';
 import type { Certificate } from '../data/portfolio';
+import { issuedLine } from '../data/certificates';
 import { serif } from '../constants/fonts';
 import { eyebrow } from '../constants/type';
 import { CertificateImage } from './CertificateImage';
 
-// Every certificate image has the same proportions, and the title area grows to fill the
+// Every image is cropped to the same proportions, and the title area grows to fill the
 // card, so cards in a row are the same size and the issuer line sits at the bottom of each.
 export function CertificateCard({
   certificate,
   sizes,
-  priority = false,
 }: {
   certificate: Certificate;
   sizes: string;
-  priority?: boolean;
 }) {
   return (
     <Link
@@ -21,7 +20,7 @@ export function CertificateCard({
       className="pf-card flex h-full flex-col"
       style={{ padding: 8, background: 'var(--ide-bg-3)', borderRadius: 3 }}
     >
-      <CertificateImage certificate={certificate} sizes={sizes} priority={priority} />
+      <CertificateImage certificate={certificate} sizes={sizes} cropped />
       <span
         style={{
           flex: 1,
@@ -34,9 +33,7 @@ export function CertificateCard({
       >
         {certificate.name}
       </span>
-      <span style={{ ...eyebrow, padding: '0 6px 6px' }}>
-        {certificate.issuer} · {certificate.issued}
-      </span>
+      <span style={{ ...eyebrow, padding: '0 6px 6px' }}>{issuedLine(certificate)}</span>
     </Link>
   );
 }

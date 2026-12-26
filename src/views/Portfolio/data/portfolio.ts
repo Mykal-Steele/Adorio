@@ -99,11 +99,22 @@ export interface Skill {
   setup?: SetupGroup[];
 }
 
+// The sections of /certificates, in the order they appear
+export const CERTIFICATE_CATEGORIES = [
+  'Security and IT',
+  'Programming',
+  'Community and language',
+] as const;
+
+export type CertificateCategory = (typeof CERTIFICATE_CATEGORIES)[number];
+
 export interface Certificate {
   id: string;
+  category: CertificateCategory;
   name: string;
   issuer: string;
-  issued: string;
+  // Left out when the certificate has no date on it
+  issued?: string;
   summary: string;
   // Shown as a list on the certificate page
   courses?: string[];
@@ -161,11 +172,13 @@ export const portfolioData = {
   certificates: [
     {
       id: 'isc2-cc',
+      category: 'Security and IT',
       name: 'ISC2 Certified in Cybersecurity (CC)',
       issuer: 'ISC2',
       issued: '2026',
       summary:
         'I passed the CC exam and agreed to the ISC2 Code of Ethics. The exam covers security principles, access control, network security, incident response, and security operations. ISC2 asks for renewal every three years.',
+      verifyUrl: 'https://www.credly.com/badges/289653b1-18a5-4608-ab45-f222b155e28c/public_url',
       image: {
         src: '/certificates/isc2-cc.webp',
         alt: 'ISC2 Certified in Cybersecurity certificate awarded to Oakar Oo',
@@ -175,6 +188,7 @@ export const portfolioData = {
     },
     {
       id: 'google-it-support',
+      category: 'Security and IT',
       name: 'Google IT Support Professional Certificate',
       issuer: 'Google, on Coursera',
       issued: 'Jul 2026',
@@ -197,17 +211,83 @@ export const portfolioData = {
       },
     },
     {
+      id: 'java-programming-i',
+      category: 'Programming',
+      name: 'Java Programming I',
+      issuer: 'University of Helsinki, on MOOC.fi',
+      summary:
+        "Part of the Java Programming MOOC from the University of Helsinki's computer science department. It counts as 5 ECTS for their own students.",
+      verifyUrl: 'https://certificates.mooc.fi/validate/28358jojf3b',
+      image: {
+        src: '/certificates/java-programming-i.webp',
+        alt: 'Java Programming I certificate from the University of Helsinki, awarded to Oakar Oo',
+        width: 1650,
+        height: 1166,
+      },
+    },
+    {
+      id: 'python-crash-course',
+      category: 'Programming',
+      name: 'Crash Course on Python',
+      issuer: 'Google, on Coursera',
+      issued: 'Feb 2024',
+      summary:
+        'A course of about 20 hours on Python basics: strings, lists, dictionaries, objects, and short scripts that automate tasks.',
+      verifyUrl: 'https://www.coursera.org/account/accomplishments/verify/F99R9Z9LJLCP',
+      image: {
+        src: '/certificates/python-crash-course.webp',
+        alt: 'Crash Course on Python certificate from Google on Coursera, completed by Oakar Oo',
+        width: 1201,
+        height: 928,
+      },
+    },
+    {
+      id: 'meta-coding-interview',
+      category: 'Programming',
+      name: 'Coding Interview Preparation',
+      issuer: 'Meta, on Coursera',
+      issued: 'Oct 2025',
+      summary:
+        'A course of about 11 hours on coding interviews: data structures, algorithms, pseudocode, and explaining a solution.',
+      verifyUrl: 'https://www.coursera.org/account/accomplishments/verify/EEME4VCGB81O',
+      image: {
+        src: '/certificates/meta-coding-interview.webp',
+        alt: 'Coding Interview Preparation certificate from Meta on Coursera, completed by Oakar Oo',
+        width: 1201,
+        height: 928,
+      },
+    },
+    {
       id: 'msa',
+      category: 'Community and language',
       name: 'Microsoft Student Ambassador',
       issuer: 'Microsoft',
       issued: '2026',
       summary:
         "Certificate for being part of the Microsoft Student Ambassadors community, signed by Pablo Veramendi, the program's global director. I joined in Apr 2026.",
+      verifyUrl:
+        'https://mvp.microsoft.com/studentambassadors/certificate/b999a4c9-6d8a-493b-a548-2cccf9b39e0a',
       image: {
         src: '/certificates/microsoft-student-ambassador.webp',
         alt: 'Microsoft Student Ambassadors 2026 certificate presented to Oakar Oo',
         width: 1462,
         height: 1130,
+      },
+    },
+    {
+      id: 'ef-set-english',
+      category: 'Community and language',
+      name: 'EF SET English Certificate',
+      issuer: 'EF SET',
+      issued: 'Jan 2022',
+      summary:
+        'I scored 88 out of 100, which is C2 Proficient on the CEFR scale. The test covers reading (92) and listening (83).',
+      verifyUrl: 'https://cert.efset.org/NUgffq',
+      image: {
+        src: '/certificates/ef-set-english.webp',
+        alt: 'EF SET English Certificate for Oakar Oo: 88 out of 100, C2 Proficient',
+        width: 1656,
+        height: 2342,
       },
     },
   ] as Certificate[],

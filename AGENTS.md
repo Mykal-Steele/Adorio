@@ -143,6 +143,7 @@ src/views/Portfolio/
 ├── data/portfolio.ts       — All portfolio content (projects, experience, skills with a `story` field, setup, timeline)
 ├── data/files.ts           — file names for tabs and the explorer
 ├── data/skills.ts          — which projects and roles mention each skill
+├── data/certificates.ts    — certificates grouped by category, and the issuer and date line
 ├── constants/fonts.ts      — Font family strings
 ├── constants/status.ts     — statusConfig (display label per project status)
 ├── constants/type.ts       — shared text and button styles (eyebrow, body, primaryButton, textLink)
@@ -153,7 +154,7 @@ src/views/Portfolio/
     ├── Projects.tsx        — /projects (visual project card grid)
     ├── ProjectDetail.tsx   — /projects/[id] (accepts id prop)
     ├── SkillDetail.tsx     — /skills/[id]: logo, your story, and the projects and roles that use it
-    ├── Certificates.tsx    — /certificates (a card per certificate with its image)
+    ├── Certificates.tsx    — /certificates (a section per category, a row per certificate with its image, summary and verify link)
     ├── CertificateDetail.tsx — /certificates/[id]: the image (click for full size), summary, courses, verify link
     └── Contact.tsx         — /contact (channels + message form)
 ```

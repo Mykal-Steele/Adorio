@@ -108,6 +108,25 @@ describe('page markdown', () => {
     expect(md).toContain('Technical Support Fundamentals');
   });
 
+  test('certificates page should group by category and link every online check', () => {
+    const md = pageMarkdown('/certificates');
+    const headings = ['## Security and IT', '## Programming', '## Community and language'];
+    const at = headings.map((h) => md.indexOf(h));
+    expect(at.every((i) => i > 0)).toBe(true);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    for (const c of portfolioData.certificates) {
+      expect(md).toContain(`https://oakar.dev/certificates/${c.id}`);
+      expect(md).toContain(c.verifyUrl);
+    }
+  });
+
+  test('should leave out the date of a certificate that has none', () => {
+    expect(pageMarkdown('/certificates/java-programming-i')).toContain(
+      'Issued by University of Helsinki, on MOOC.fi.',
+    );
+    expect(`${llmsFullTxt()}${llmsTxt()}`).not.toContain('undefined');
+  });
+
   test('contact page should list every email and profile', () => {
     const md = pageMarkdown('/contact');
     for (const email of EMAILS) expect(md).toContain(email);

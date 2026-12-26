@@ -175,6 +175,7 @@ src/
         ├── data/portfolio.ts    — All portfolio content (projects, experience, skills, setup, timeline)
         ├── data/files.ts        — File names for tabs and the explorer, and which folders start open
         ├── data/skills.ts       — Projects and roles that mention each skill
+        ├── data/certificates.ts — Certificates grouped by category, and the issuer and date line
         ├── constants/
         │   ├── fonts.ts         — Font family strings
         │   ├── status.ts        — statusConfig (display label per project status)
@@ -194,7 +195,7 @@ src/
         │   ├── LogoTile.tsx     — Logo tile with a name tooltip
         │   ├── ProjectImage.tsx — Project screenshot, or a logo cover when there is none
         │   ├── CertificateImage.tsx — Certificate image on a white sheet with a thin border
-        │   ├── CertificateCard.tsx — Equal-size certificate card used on About and /certificates
+        │   ├── CertificateCard.tsx — Equal-size certificate card used on About
         │   ├── FileIcon.tsx     — Icon for a file in tabs and the explorer
         │   └── ThemeSwitcher.tsx — Theme selector dropdown
         ├── mobile/
@@ -206,7 +207,7 @@ src/
             ├── Projects.tsx     — /projects: visual project card grid
             ├── ProjectDetail.tsx — /projects/[id]: detailed project view
             ├── SkillDetail.tsx  — /skills/[id]: skill story and where it was used
-            ├── Certificates.tsx — /certificates: card grid of certificates
+            ├── Certificates.tsx — /certificates: a section per category, a row per certificate with its verify link
             ├── CertificateDetail.tsx — /certificates/[id]: certificate image, summary, courses, verify link
             └── Contact.tsx      — /contact: channels + message form (uses contactSchema)
 ```
