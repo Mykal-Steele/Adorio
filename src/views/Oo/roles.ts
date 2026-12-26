@@ -171,7 +171,7 @@ const checkin: Make = ({ calm, say, offer, beep, after }) => {
       } else {
         wait.to = 1;
         beep('new');
-        say('New card. The reader shows a code, and you sign up on your phone.');
+        say('It doesn’t know this card, so you sign up on your phone.');
       }
     });
     if (!known)
@@ -180,7 +180,7 @@ const checkin: Make = ({ calm, say, offer, beep, after }) => {
         ok.to = 1;
         ring3();
         beep('ok');
-        say('You finished on your phone, and the reader noticed by itself.');
+        say('Signed up, and the reader turns green by itself.');
       });
     after(known ? 1.7 : 4.9, () => {
       x.to = home.x;
@@ -190,7 +190,7 @@ const checkin: Make = ({ calm, say, offer, beep, after }) => {
       ok.to = 0;
       busy = false;
       known = !known;
-      offer(known ? 'Tap the card' : 'Tap a card it’s never seen');
+      offer(known ? 'Tap the card' : 'Tap a new card');
     });
   }
   return {
@@ -295,6 +295,11 @@ const wallet: Make = ({ calm, say, offer, beep, after }) => {
   let shown = 100;
   let fixed = false;
   let busy = false;
+  // The payment in your hand, and how far you've pulled it from its place
+  let mine: 0 | 1 | null = null;
+  const pull = { x: new Spring(0, 90, 15), y: new Spring(0, 90, 15) };
+  let last: 0 | 1 = 1;
+  let grip = { x: 0, y: 0 };
   const bump = new Spring(1, 300, 12);
   const set = (n: number) => {
     shown = n;
@@ -311,6 +316,7 @@ const wallet: Make = ({ calm, say, offer, beep, after }) => {
       write(g, String(shown), 0, 0, 340, CREAM);
       g.restore();
     },
+    order: [0, 1],
     face(g, _, r, k) {
       write(g, '10', 0, r * 0.32, r * 0.95 * k, LEAF);
     },
@@ -322,11 +328,34 @@ const wallet: Make = ({ calm, say, offer, beep, after }) => {
         hop[i] = Math.max(0, hop[i] - dt * 1.7);
         discs[i].y = y - Math.sin(hop[i] * Math.PI) * 70;
       });
+      discs[last].x += pull.x.step(dt);
+      discs[last].y += pull.y.step(dt);
     },
     busy: () => busy,
+    grab(which, x, by) {
+      if (busy) return false;
+      mine = last = which;
+      grip = { x: x - discs[which].x, y: by - discs[which].y };
+      return true;
+    },
+    drag(_, x, by) {
+      if (mine === null) return;
+      pull.x.set(x - grip.x - move[mine].value);
+      pull.y.set(by - grip.y - y);
+      if (shown === 90 && Math.hypot(pull.x.value, pull.y.value) > 130)
+        say('There it is, under the other one. It never counted.');
+    },
+    drop() {
+      const at = mine === null ? null : discs[mine];
+      mine = null;
+      pull.x.to = pull.y.to = 0;
+      // Dropping it on the balance pays with it
+      if (at && shown === 100 && at.y < 350 && Math.abs(at.x - 500) < 300) this.act!();
+    },
     act() {
       if (busy) return;
       busy = true;
+      pull.x.to = pull.y.to = 0;
       const go = () => {
         const [first, second] = pay(100, [10, 10], fixed);
         const spots = fixed ? [365, 635] : [500, 500];
@@ -376,10 +405,10 @@ const server: Make = ({ calm, say, offer, beep, after }) => {
   let busy = false;
   return {
     discs,
-    shape: () => ({ w: 960, h: 690 }),
+    shape: () => ({ w: 1030, h: 690 }),
     under(g) {
-      write(g, '$60 a month', big.x, 672, 84, CREAM);
-      write(g, '$6', lil.x, 672, 84, CREAM);
+      write(g, '$60 a month', big.x, 672, 76, CREAM);
+      write(g, '$6 a month', lil.x, 672, 76, CREAM);
     },
     face(g, which, r, k) {
       if (which) {
@@ -460,6 +489,28 @@ const server: Make = ({ calm, say, offer, beep, after }) => {
   };
 };
 
+// Three things it was really asked, and where its answers pointed
+const asked = [
+  {
+    ask: 'How much does exam 2 count in data science?',
+    at: 0.71,
+    mark: '0:27:47',
+    said: '30%, together with exam 1. It pointed right here.',
+  },
+  {
+    ask: 'Where do the pieces of a file end up?',
+    at: 0.24,
+    mark: '1:40:40',
+    said: 'On three machines each. It pointed right here.',
+  },
+  {
+    ask: 'How does a file get written?',
+    at: 0.55,
+    mark: 'Page 76',
+    said: 'One machine tells you where to put it. That’s in the book.',
+  },
+];
+
 // 5. Tape reels with the lectures on them
 const bot: Make = ({ calm, say, offer, beep, after }) => {
   const hub = 92;
@@ -471,6 +522,7 @@ const bot: Make = ({ calm, say, offer, beep, after }) => {
   let goal: number | null = null;
   let held: { which: 0 | 1; angle: number } | null = null;
   let answer = '';
+  let turnOf = -1;
   let tick = 0;
   const wind = (tape: number) => {
     // Both rims move by the same length of tape
@@ -539,9 +591,9 @@ const bot: Make = ({ calm, say, offer, beep, after }) => {
         if (Math.abs(left) < 0.004) {
           goal = null;
           speed = 0;
-          answer = '1:40:40';
+          answer = asked[turnOf].mark;
           beep('ok');
-          say('One hour, 40 minutes, 40 seconds in. A real answer pointed there.');
+          say(asked[turnOf].said);
           offer('Ask something else');
         }
       } else if (!held && Math.abs(speed) > 0.0005) {
@@ -554,13 +606,15 @@ const bot: Make = ({ calm, say, offer, beep, after }) => {
     act() {
       if (goal !== null) return;
       answer = '';
-      goal = done > 0.5 ? 0.24 : 0.71;
-      say('Looking through the lectures.');
+      turnOf = (turnOf + 1) % asked.length;
+      goal = asked[turnOf].at;
+      say(asked[turnOf].ask);
       after(0, () => beep('small'));
     },
     grab(which, x, y) {
       goal = null;
       answer = '';
+      say('');
       held = { which, angle: Math.atan2(y - discs[which].y, x - discs[which].x) };
       return true;
     },
@@ -583,16 +637,15 @@ const chess: Make = ({ calm, say, offer, beep, after }) => {
   const discs: [Disc, Disc] = [disc(290, 286, 276), disc(812, 410, 152)];
   const used = [0, 0];
   const names = ['CogniMax', 'Stockfish'];
-  let run = -1;
-  let limit = 0;
+  // How long each of them still gets, or -1 when it isn't thinking
+  const limit = [-1, -1];
   let same = false;
   let busy = false;
   const start = (i: number, seconds: number, then: () => void) => {
-    run = i;
-    limit = seconds;
+    limit[i] = seconds;
     after(seconds, () => {
       used[i] = seconds;
-      run = -1;
+      limit[i] = -1;
       beep(i ? 'small' : 'big');
       then();
     });
@@ -603,7 +656,7 @@ const chess: Make = ({ calm, say, offer, beep, after }) => {
     under(g) {
       discs.forEach((d, i) => {
         write(g, names[i], d.x, 632, 58, INK);
-        write(g, `${used[i].toFixed(2)} s`, d.x, 704, 58, i === run ? TOMATO : INK);
+        write(g, `${used[i].toFixed(2)} s`, d.x, 704, 58, limit[i] >= 0 ? TOMATO : INK);
       });
     },
     face(g, which, r, k) {
@@ -638,33 +691,37 @@ const chess: Make = ({ calm, say, offer, beep, after }) => {
       dot(g, 0, 0, r * 0.075 * k, INK);
     },
     step(dt) {
-      if (run >= 0) used[run] = Math.min(limit, used[run] + dt);
+      limit.forEach((most, i) => {
+        if (most >= 0) used[i] = Math.min(most, used[i] + dt);
+      });
     },
     busy: () => busy,
     act() {
       if (busy) return;
       busy = true;
       used[0] = used[1] = 0;
-      const [a, b] = same ? [4.4, 4.4] : [4.4, 0.03];
-      say(
-        same
-          ? 'Now both get 4.4 seconds.'
-          : 'One move each. CogniMax first, as long as it really took.',
-      );
-      start(0, a, () => {
-        if (!same) say('4.4 seconds. Now Stockfish.');
+      const end = () =>
+        after(0.8, () => {
+          busy = false;
+          same = !same;
+          offer(same ? 'Give both the same time' : 'Start the clocks');
+        });
+      if (same) {
+        say('Now both get 4.4 seconds.');
+        start(0, 4.4, () => {});
+        start(1, 4.4, () => {
+          say('Same time, and Stockfish needs as many moves to win, or fewer.');
+          end();
+        });
+        return;
+      }
+      say('One move each. CogniMax first, as long as it really took.');
+      start(0, 4.4, () => {
+        say('4.4 seconds. Now Stockfish.');
         after(calm ? 0 : 0.7, () =>
-          start(1, b, () => {
-            say(
-              same
-                ? 'Same time, and Stockfish wins at least as fast.'
-                : '0.03 seconds. That was never a fair fight.',
-            );
-            after(0.8, () => {
-              busy = false;
-              same = !same;
-              offer(same ? 'Give both the same time' : 'Start both clocks');
-            });
+          start(1, 0.03, () => {
+            say('0.03 seconds. That was never a fair fight.');
+            end();
           }),
         );
       });
@@ -701,7 +758,7 @@ const wheels: Make = ({ calm, say, beep, pick }) => {
   };
   return {
     discs: [big, lil],
-    shape: () => ({ w: 1120, h: 690 }),
+    shape: () => ({ w: 1120, h: 712 }),
     under(g) {
       // The road and the names on it
       line(
@@ -717,7 +774,7 @@ const wheels: Make = ({ calm, say, beep, pick }) => {
         const x = 560 + i * far - way;
         if (Math.abs(x - 560) > 2300) return;
         write(g, home.host, x, road + 112, 104, INK);
-        write(g, home.when, x, road + 164, 44, INK);
+        write(g, home.when, x, road + 184, 44, INK);
       });
       // The load, lying on both axles
       g.save();

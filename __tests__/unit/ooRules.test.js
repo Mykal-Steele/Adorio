@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'bun:test';
-import { along, fit, pay, reels, rolled, scaled, sort, turnTo } from '../../src/views/Oo/rules.ts';
+import {
+  along,
+  fit,
+  pay,
+  reels,
+  rolled,
+  scaled,
+  sort,
+  turnTo,
+  onward,
+} from '../../src/views/Oo/rules.ts';
+import { start } from '../../src/views/Oo/content.ts';
+import { portfolioData } from '../../src/views/Portfolio/data/portfolio.ts';
 
 const area = (r) => Math.PI * r * r;
 
@@ -152,5 +164,31 @@ describe('the names in the two circles', () => {
 
   it('says so when they don’t fit', () => {
     expect(sort({ x: 80, y: 80, r: 80 }, { x: 170, y: 90, r: 50 }, sets, line, gap)).toBeNull();
+  });
+});
+
+describe('a scroll that comes to rest', () => {
+  const tops = [0, 1000, 2000, 3500];
+
+  it('goes on to the next stop after a swipe of any length, both ways', () => {
+    for (let y = 45; y <= 1000; y += 5) expect(onward(y, tops, true)).toBe(1);
+    for (let y = 1955; y >= 1000; y -= 5) expect(onward(y, tops, false)).toBe(1);
+  });
+
+  it('stays when it only slipped, and at both ends', () => {
+    expect(onward(20, tops, true)).toBe(0);
+    expect(onward(1990, tops, false)).toBe(2);
+    expect(onward(3600, tops, true)).toBe(3);
+    expect(onward(0, tops, false)).toBe(0);
+  });
+});
+
+describe('the first lines of a skill', () => {
+  it('are whole sentences from the start of the real story', () => {
+    for (const { story } of portfolioData.skills) {
+      const line = start(story);
+      expect(story.startsWith(line)).toBe(true);
+      expect(story.slice(line.length)).toMatch(/^(\s|$)/);
+    }
   });
 });

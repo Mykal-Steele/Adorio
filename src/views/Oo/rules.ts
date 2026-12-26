@@ -118,6 +118,18 @@ function lay(
   return null;
 }
 
+// Where a scroll that has come to rest should end up. Less than this many pixels was a slip.
+const SLIP = 40;
+export function onward(y: number, tops: number[], down: boolean) {
+  if (!down)
+    return Math.max(
+      0,
+      tops.findLastIndex((top) => top <= y + SLIP),
+    );
+  const next = tops.findIndex((top) => top >= y - SLIP);
+  return next < 0 ? tops.length - 1 : next;
+}
+
 // Names for only the big circle, for both, and for only the small one. Null when they don't fit.
 export function sort(big: Round, lil: Round, sets: number[][], line: number, gap: number) {
   const without = (c: Round, other: Round) => (y: number) => {

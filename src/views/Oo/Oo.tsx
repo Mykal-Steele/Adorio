@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { homes, jobs, mail, profiles, skills, small, stories, type Link } from './content';
 import { fontReady } from './fonts';
 import { layName, SIZE } from './name';
-import { along } from './rules';
+import { along, onward } from './rules';
 import { createSound, type Sound } from './sound';
 import { startStage, type Stage } from './stage';
 import { looks, SKILLS } from './stops';
@@ -159,7 +159,6 @@ export default function Oo() {
     let fingers = 0;
     let from = scrollY;
     let down = true;
-    let stood = Math.round(along(scrollY, tops));
     const settle = () => {
       clearTimeout(idle);
       if (calm) return;
@@ -167,12 +166,8 @@ export default function Oo() {
       from = scrollY;
       idle = setTimeout(() => {
         if (fingers) return;
-        const at = along(scrollY, tops);
-        let stop = down ? Math.ceil(at - 0.02) : Math.floor(at + 0.02);
-        // One short flick from where it stood is enough to go on
-        if (at === stood && Math.abs(scrollY - tops[at]) > 24) stop += down ? 1 : -1;
-        stood = Math.min(tops.length - 1, Math.max(0, stop));
-        if (Math.abs(scrollY - tops[stood]) > 2) scrollTo({ top: tops[stood], behavior: 'smooth' });
+        const top = tops[onward(scrollY, tops, down)];
+        if (Math.abs(scrollY - top) > 2) scrollTo({ top, behavior: 'smooth' });
       }, 220);
     };
     const finger = (e: TouchEvent) => {
@@ -189,8 +184,7 @@ export default function Oo() {
       const el = e.target as HTMLElement;
       const i = sections.findIndex((section) => section.contains(el));
       if (i < 0 || !el.matches(':focus-visible')) return;
-      if (Math.abs(along(scrollY, tops) - i) > 0.3)
-        scrollTo({ top: tops[(stood = i)], behavior: 'instant' });
+      if (Math.abs(along(scrollY, tops) - i) > 0.3) scrollTo({ top: tops[i], behavior: 'instant' });
     };
     main.addEventListener('focusin', focus);
     return () => {
@@ -299,8 +293,8 @@ export default function Oo() {
           <div>
             <h2>Five homes</h2>
             <p className={s.lead}>
-              This site has moved four times in under two years. It all starts from one line, so
-              moving means starting that line somewhere else.
+              This site has moved four times in under two years. One command starts all of it, on
+              any host.
             </p>
           </div>
           <div className={s.try}>
@@ -316,8 +310,8 @@ export default function Oo() {
           </div>
           <div className={s.notes}>
             <p>
-              A small program checks every host every 5 minutes. When one fails twice, visitors go
-              to the spare, and I get an email.
+              A small program checks every host every 5 minutes. If the main one fails twice, a
+              backup takes over and I get an email.
             </p>
           </div>
         </div>

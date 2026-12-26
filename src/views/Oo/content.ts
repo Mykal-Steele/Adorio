@@ -48,7 +48,7 @@ export const stories: Story[] = [
     lead: 'The same server, two bills. On all month it cost about $60. Asleep until somebody needs it, about $6.',
     notes: [
       'It ran the Java exercises of the 18 first-years I mentored. It woke up when one of them opened a problem and went back to sleep after 30 minutes without a run.',
-      'Waking up takes about 24 seconds. That’s the price of the small circle.',
+      'The catch is the wait. Waking up takes about 24 seconds.',
     ],
     act: 'Wake it up',
     links: [{ label: 'Try a problem', href: '/coding' }],
@@ -56,9 +56,9 @@ export const stories: Story[] = [
   {
     id: 'class-bot',
     name: 'Class bot',
-    lead: 'About 183 hours of my lectures, in a Discord bot you can ask. The answer comes with the minute or the page it’s from.',
+    lead: 'About 183 hours of my lectures, in a Discord bot you can ask. It answered with the exact minute or page, so you could check it.',
     notes: [
-      'A recording is cut into pieces of about 75 seconds. One search looks for the meaning and one for the exact words, and a piece they both like wins.',
+      'A recording is cut into pieces of about 75 seconds. One search looks for what you mean, another for the exact words you used. A piece that both of them find comes first.',
       'I patched it for too long before I fixed how it stores things. Next time I’d start there.',
     ],
     act: 'Ask it something',
@@ -67,16 +67,13 @@ export const stories: Story[] = [
   {
     id: 'chess-engine',
     name: 'Chess engine',
-    lead: 'CogniMax plays for the reply a person at your level would really give. For a moment it looked stronger than Stockfish.',
+    lead: 'CogniMax is an engine that guesses what a player at your level will do next. For a moment it looked stronger than Stockfish.',
     notes: [
-      'Then I looked at the clocks. Mine had 4.4 seconds for a move, Stockfish had 0.03. With the same time, Stockfish wins at least as fast.',
+      'Then I looked at the clocks. Mine had 4.4 seconds for a move, Stockfish had 0.03. Give both the same time, and Stockfish needs as many moves to win, or fewer.',
       'That’s the result, after 4,120 games. I did it as a research intern at the IC2 Lab at KMUTT.',
     ],
-    act: 'Start both clocks',
-    links: [
-      { label: 'Read the report', href: '/cogni-report.html' },
-      { label: 'See the code', href: `${github}Mykal-Steele/CogniMax` },
-    ],
+    act: 'Start the clocks',
+    links: [{ label: 'See the code', href: `${github}Mykal-Steele/CogniMax` }],
   },
 ];
 
@@ -86,12 +83,12 @@ export const homes = [
   {
     host: 'Azure',
     when: 'Aug 2026',
-    said: 'My access ran out in November, and the site had to get out.',
+    said: 'My access ended in November, so everything had to move.',
   },
   {
     host: 'Northflank',
     when: 'Nov 2026',
-    said: 'This was only the free spare. Then it ran the whole site.',
+    said: 'It was my free backup. Then it had to run the whole site.',
   },
   { host: 'Google Cloud', when: 'Dec 2026', said: 'In Singapore. It’s running here right now.' },
 ];
@@ -109,11 +106,11 @@ export const small = [
   },
   {
     name: 'Social',
-    said: 'A feed for my class. New photos used to push the old ones around.',
+    said: 'A feed for my class. It’s the first app I put on this site.',
     href: '/social',
   },
   { name: 'Hosting', said: 'Drop a file in, get a link out.', href: '/hosting' },
-  { name: 'Rhythm Dots', said: 'One miss and it’s over.', href: '/rygame' },
+  { name: 'Rhythm Dots', said: 'A rhythm game. Miss once and it’s over.', href: '/rygame' },
   {
     name: 'CozyTalk',
     said: 'You get matched with a stranger, and you talk.',
@@ -132,15 +129,22 @@ export const small = [
 ];
 
 // The first thing worth knowing. The rest of the story is on the skills page.
-function start(story: string) {
-  const lines = story.split('\n\n')[0].match(/[^.!?]+[.!?]+(\s|$)/g) ?? [story];
-  let text = lines[0];
-  for (const line of lines.slice(1)) {
+export function start(story: string) {
+  // A sentence ends where a space follows, so the dot in Next.js isn't an end
+  const [first, ...rest] = story.split('\n\n')[0].split(/(?<=[.!?])\s+/);
+  let text = first;
+  for (const line of rest) {
     if (text.length + line.length > 170) break;
-    text += line;
+    text += ` ${line}`;
   }
-  return text.trim();
+  return text;
 }
+
+// The stops go by shorter names than the projects do on the other pages
+const here = (story: string) =>
+  story
+    .replace('Smart City, NFC Attendance, and', 'City wallet, the check-in box and')
+    .replace('KMUTT started', 'my uni started');
 
 // Which side of a website each one works on. The three in the middle work on both.
 const both = ['TypeScript', 'JavaScript', 'Next.js'];
@@ -148,7 +152,7 @@ const front = ['React', 'Tailwind CSS', 'Figma'];
 const known = portfolioData.skills.map(({ id, name, story }) => ({
   id,
   name,
-  story: start(story),
+  story: here(start(story)),
 }));
 export const skills = {
   behind: known.filter((k) => !both.includes(k.name) && !front.includes(k.name)),
@@ -165,7 +169,7 @@ export const jobs = [
   {
     when: 'August to December 2026',
     what: 'Java mentor, KMUTT',
-    did: '18 first-years. The ones who were stuck at the start wrote OOP on their own by the end.',
+    did: '18 first-years. The ones who were stuck at the start wrote their own classes and objects by the end.',
   },
   {
     when: 'June and July 2026',
