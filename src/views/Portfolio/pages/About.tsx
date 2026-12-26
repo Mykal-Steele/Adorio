@@ -37,7 +37,8 @@ const links = [
 ];
 
 const facts = [
-  { label: 'Looking for', value: ['A software engineering internship'] },
+  { label: 'Working as', value: ['Software Engineer Intern, Issa Compass'] },
+  { label: 'Looking for', value: ['A software engineering internship from June 2027'] },
   {
     label: 'Studying',
     value: [
@@ -54,7 +55,7 @@ const facts = [
 const proof = [
   {
     id: 'adorio',
-    text: ', the site you are on. I ran it on Azure with automatic deploys, and a Cloudflare Worker that moved traffic to a free backup on Northflank if Azure went down. When my Azure access ended, that backup took over, and it serves the site now.',
+    text: ', the site you are on. Every push deploys it to Google Cloud Run, and a Cloudflare Worker moves traffic to a free backup on Northflank if Cloud Run goes down. When my Azure access ended, that backup ran the whole site until I moved it to Cloud Run.',
   },
   {
     id: 'smartcity-financial',
