@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { along, distance, spots, nearest, drop, GAP } from '../../src/views/Crane/path.ts';
+import { along, distance, spots, nearest, drop, GAP, onward } from '../../src/views/Crane/path.ts';
 
 describe('the way through the port', () => {
   const tops = [0, 1000, 2000, 3500];
@@ -22,6 +22,23 @@ describe('the way through the port', () => {
       last = p;
     }
     expect(last).toBe(3);
+  });
+
+  it('goes on to the next stop after any real scroll, whichever way it went', () => {
+    expect(onward(245, tops, true)).toBe(1);
+    expect(onward(60, tops, true)).toBe(1);
+    expect(onward(850, tops, true)).toBe(1);
+    expect(onward(1200, tops, true)).toBe(2);
+    expect(onward(1900, tops, false)).toBe(1);
+    expect(onward(3440, tops, false)).toBe(2);
+  });
+
+  it('stays put when it only slipped a little, and at both ends', () => {
+    expect(onward(20, tops, true)).toBe(0);
+    expect(onward(1990, tops, false)).toBe(2);
+    expect(onward(3500, tops, true)).toBe(3);
+    expect(onward(3600, tops, true)).toBe(3);
+    expect(onward(0, tops, false)).toBe(0);
   });
 
   it('steps back until both the width and the height fit', () => {

@@ -161,6 +161,7 @@ export const createBot: MakeRoom = (to, { kit, calm, after, say, offer, beep }) 
 
   return {
     hits: [bot, bubble, board.mesh],
+    wall: { x: 1.1, y: 2, wide: 0.6 },
     act() {
       if (busy) return;
       busy = true;

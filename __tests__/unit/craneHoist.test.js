@@ -73,3 +73,29 @@ describe('the hoist', () => {
     expect(Math.abs(fast.y - slow.y)).toBeLessThan(0.25);
   });
 });
+
+describe('a trip from any spot to any other', () => {
+  const reach = { left: -70, right: 17.5, floor: 0, roof: 9, top: 17 };
+  const spots = [0, 1, 2, 3, 4, 5].map((i) => (i - 4) * 17.5);
+
+  for (const from of spots)
+    for (const to of spots) {
+      if (from === to) continue;
+      it(`${from} to ${to}: stays under the beam and comes down on the spot`, () => {
+        const hoist = new Hoist(reach);
+        hoist.place(from, 0);
+        // Up, across, and down when it's there
+        hoist.hold(from, 5);
+        for (let t = 0; t < 0.6; t += 1 / 60) hoist.step(1 / 60);
+        hoist.let(to);
+        for (let t = 0; t < 14 && !hoist.standing; t += 1 / 60) {
+          hoist.step(1 / 60);
+          expect(Number.isFinite(hoist.x) && Number.isFinite(hoist.y)).toBe(true);
+          expect(hoist.hook).toBeGreaterThan(reach.left - 1);
+          expect(hoist.hook).toBeLessThan(reach.right + 1);
+        }
+        expect(hoist.standing).toBe(true);
+        expect(Math.abs(hoist.x - to)).toBeLessThan(2);
+      });
+    }
+});

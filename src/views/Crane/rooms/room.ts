@@ -19,6 +19,12 @@ export interface RoomScene {
   step(dt: number, time: number): void;
   // Everything you can press
   hits: THREE.Object3D[];
+  // Things you can carry around in the room, on a plane this far from its middle
+  loose?: { things: THREE.Object3D[]; z: number };
+  hold?(thing: number, x: number, y: number): void;
+  let?(): void;
+  // Where the real picture hangs, and how wide it is
+  wall: { x: number; y: number; wide: number };
 }
 
 export type MakeRoom = (to: THREE.Group, tools: Tools) => RoomScene;

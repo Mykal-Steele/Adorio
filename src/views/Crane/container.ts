@@ -120,7 +120,7 @@ function weather(g: CanvasRenderingContext2D, w: number, h: number, much: number
 function leftDoor(g: CanvasRenderingContext2D, w: number, h: number) {
   g.fillStyle = '#ffffff';
   g.textAlign = 'right';
-  g.font = `700 ${h * 0.21}px ${type.paint}`;
+  g.font = `700 ${h * 0.197}px ${type.paint}`;
   g.fillText('Oakar', w * 0.93, h * 0.265);
   g.textAlign = 'left';
   let y = h * 0.355;
@@ -146,7 +146,7 @@ function leftDoor(g: CanvasRenderingContext2D, w: number, h: number) {
 
 function rightDoor(g: CanvasRenderingContext2D, w: number, h: number) {
   g.fillStyle = '#ffffff';
-  g.font = `700 ${h * 0.21}px ${type.paint}`;
+  g.font = `700 ${h * 0.197}px ${type.paint}`;
   g.fillText('Oo', w * 0.09, h * 0.265);
   g.font = `700 ${h * 0.062}px ${type.paint}`;
   g.fillText('OAKU 202706', w * 0.09, h * 0.405);
@@ -276,6 +276,8 @@ export function createContainer(kit: Kit, small: boolean): Container {
   const lining = box(LONG - POST * 2 - 0.02, HIGH - 0.26, 0.05);
   scaleUv(lining, 6, 1.4);
   add(lining, kit.ply, front, 0, (HIGH - 0.24) / 2 + 0.03, -0.07);
+  // A straight rail along the folds, which is the edge you see once it lies on the ground
+  add(box(LONG - POST * 2, 0.09, 0.15), kit.deep, front, 0, HIGH - 0.245, -0.03);
 
   // Doors at the right end, with their four locking rods
   const doors = [1, -1].map((s) => {
@@ -298,6 +300,11 @@ export function createContainer(kit: Kit, small: boolean): Container {
     for (const y of [0.3, 0.95, 1.7, 2.35]) pile.put(kit.deep, box(0.1, 0.16, 0.12), 0.02, y, 0);
     pile.done(door);
     const sign = decal(door, wide, HIGH - 0.3, s > 0 ? leftDoor : rightDoor, small ? 512 : 768);
+    // The doors face away from the sun, so the paint gets some light of its own
+    const ink = sign.mesh.material;
+    ink.emissiveMap = ink.map;
+    ink.emissive.set('#ffffff');
+    ink.emissiveIntensity = 0.42;
     sign.mesh.rotation.y = Math.PI / 2;
     sign.mesh.position.set(0.037, (HIGH - 0.3) / 2, (-s * wide) / 2);
     return door;
@@ -312,7 +319,8 @@ export function createContainer(kit: Kit, small: boolean): Container {
 
   // One lamp a room, on a cord, so they swing when the container does
   const lamps = Array.from({ length: ROOMS }, (_, i) => {
-    const cord = group(inside, roomX(i), HIGH - 0.12, 0.55);
+    // Off to the side, where it hides nothing
+    const cord = group(inside, roomX(i) + [-0.95, 1, 0, 0.72, 1.28][i], HIGH - 0.12, 0.55);
     const pile = new Pile();
     pile.put(kit.dark, rod(0.012, 0.16, 6), 0, -0.08, 0);
     pile.put(kit.red, new THREE.ConeGeometry(0.2, 0.17, 22, 1, true), 0, -0.21, 0);

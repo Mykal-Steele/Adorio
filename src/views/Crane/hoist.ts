@@ -14,6 +14,8 @@ const STEP = 1 / 240;
 const GRAVITY = 26;
 // How far past the last spot it may swing
 const OUT = 1;
+// As fast as the trolley goes
+const FAST = 21;
 
 export class Hoist {
   hook = 0;
@@ -80,27 +82,34 @@ export class Hoist {
   private move(h: number) {
     const { left, right, floor, roof } = this.reach;
     // The trolley: a strong motor with a limit to how fast it gets going
-    const pull = (this.toX - this.hook) * 34 - this.run * 11;
+    const way = this.toX - this.hook;
+    const far = Math.abs(way);
+    // Never faster than it can still brake from here
+    const speed = Math.sign(way) * Math.min(FAST, far * 3.1, Math.sqrt(far * 60));
+    const pull = (speed - this.run) * 11;
     const push = Math.max(-46, Math.min(46, pull));
     this.run += push * h;
     this.hook += this.run * h;
 
     const near = Math.max(0, 1 - (this.y - floor) / 1.6);
-    const calm = this.held ? 0.75 : 1.6 + near * 9;
+    const calm = this.held ? 0.75 : 2.6 + near * 11;
     const long = this.cable;
     const turn =
       (-GRAVITY * Math.sin(this.angle) - push * Math.cos(this.angle)) / long - this.spin * calm;
     this.spin += turn * h;
     this.angle += this.spin * h;
-    const most = Math.asin(Math.min(0.5, (right + OUT - this.hook) / long));
-    const least = -Math.asin(Math.min(0.5, (this.hook - left + OUT) / long));
+    const room = (free: number) => Math.asin(Math.min(0.5, Math.max(0, free) / long));
+    const most = room(right + OUT - this.hook);
+    const least = -room(this.hook - left + OUT);
     if (this.angle > most || this.angle < least) {
       this.angle = Math.min(most, Math.max(least, this.angle));
       this.spin *= -0.2;
     }
 
-    // Lowering waits for the trolley to be over the spot, so it never drags along the ground
-    const over = Math.min(1, 1.4 / (0.2 + Math.abs(this.toX - this.hook) * 2));
+    // Lowering waits until the trolley is over the spot and the big swings are over, so it comes
+    // down where it should and never drags along the ground
+    const wide = Math.hypot(this.angle, this.spin * Math.sqrt(long / GRAVITY)) * long;
+    const over = Math.min(1, Math.max(0, 1.3 - Math.max(far, wide) * 0.5));
     const to = this.held ? this.toY : Math.max(floor, this.y - 8 * over);
     const want = (to - this.y) * 60 - this.lift * 14;
     this.lift += Math.max(-24, Math.min(40, want)) * h;

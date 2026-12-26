@@ -111,6 +111,7 @@ export const createWallet: MakeRoom = (to, { kit, calm, after, say, offer, beep 
 
   return {
     hits: [wallet, tills[0].head, tills[1].head, board],
+    wall: { x: -1.02, y: 1.93, wide: 0.66 },
     act() {
       if (busy) return;
       busy = true;

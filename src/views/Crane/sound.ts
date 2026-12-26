@@ -1,6 +1,6 @@
 import type { Tools } from './rooms/room';
 
-export type Noise = Parameters<Tools['beep']>[0] | 'land' | 'winch';
+export type Noise = Parameters<Tools['beep']>[0] | 'land' | 'winch' | 'horn';
 
 // Small sounds made on the spot. Nothing plays before the first press, because browsers
 // don't allow it and nobody asked.
@@ -80,6 +80,8 @@ export function createSound() {
         tone(150, 0, 0.16, 0.4, 'sine', 60);
       }
       if (kind === 'winch') tone(92, 0, 0.35, 0.05, 'sawtooth', 128);
+      if (kind === 'horn')
+        for (const f of [233, 294, 349]) tone(f, 0, 0.55, 0.09, 'sawtooth', f * 0.985);
       if (kind === 'land') {
         noise(420, 0.5, 0.9 * power);
         tone(84, 0, 0.6, 0.9 * power, 'sine', 34);

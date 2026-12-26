@@ -21,7 +21,7 @@ export const END = JOBS + 1;
 
 // On a wide screen the outer rooms sit off centre, so the words never hang over the ramp's edge
 const room = (i: number, phone: boolean): Pose => ({
-  x: roomX(i) + (phone ? 0 : [2.5, 0.7, 0, -0.7, -2.5][i]),
+  x: roomX(i) + (phone ? 0 : [1.7, 0.5, 0, -0.5, -1.7][i]),
   y: 1.45,
   z: 0.3,
   yaw: 0,
@@ -34,7 +34,7 @@ const room = (i: number, phone: boolean): Pose => ({
 export function poses(phone: boolean): Pose[] {
   const list: Pose[] = [
     phone
-      ? { x: 6.6, y: 2.3, z: 0.35, yaw: 1.2, pitch: 0.13, wide: 6.2, tall: 11, up: 0.38 }
+      ? { x: 7, y: 1.95, z: 0.25, yaw: 1.3, pitch: 0.12, wide: 4.7, tall: 9, up: 0.38 }
       : { x: -0.4, y: 2.7, z: 0, yaw: -0.1, pitch: 0.14, wide: 23, tall: 12.8, up: 0.4 },
     phone
       ? { x: -3, y: 1.6, z: 1, yaw: 0.42, pitch: 0.42, wide: 22, tall: 20, up: 0.4 }

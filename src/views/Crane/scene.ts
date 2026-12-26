@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { createContainer, DEEP, HIGH, LONG } from './container';
+import { createContainer, DEEP, HIGH, LONG, ROOM, roomX } from './container';
 import { Hoist } from './hoist';
-import { createKit, ease, group, mix, part, Spring } from './kit';
-import { distance, drop, nearest, spots } from './path';
+import { add, box, createKit, ease, group, mix, part, Spring } from './kit';
+import { distance, drop, haul, nearest, sideways, spots } from './path';
+import { rooms as about } from './content';
 import { BEAM, createCrane, createPort } from './port';
 import { createBot } from './rooms/bot';
 import { createCheckin } from './rooms/checkin';
@@ -10,7 +11,6 @@ import { createChess } from './rooms/chess';
 import type { MakeRoom, RoomScene } from './rooms/room';
 import { createServer } from './rooms/server';
 import { createWallet } from './rooms/wallet';
-import { roomX } from './container';
 import type { Sound } from './sound';
 import { END, FIRST, JOBS, poses, SKILLS, SMALL, type Pose } from './stops';
 import { BED, createYard, TRUCK } from './yard';
@@ -34,6 +34,8 @@ export interface Hooks {
     label: { x: number; y: number; turn: number; on: number },
   ): void;
   onCrate(index: number | null, press: boolean): void;
+  // The picture on the wall was pressed
+  onPhoto(room: number): void;
 }
 
 export interface Running {
@@ -107,9 +109,42 @@ export function startPort(
       offer: (name) => hooks.onOffer(i, name),
       beep: (kind) => sound.play(kind),
     });
+    // Rooms next to the one you're in go a little darker
+    const shade = new THREE.Mesh(
+      new THREE.PlaneGeometry(ROOM - 0.07, HIGH - 0.2),
+      new THREE.MeshBasicMaterial({
+        color: '#13204a',
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+      }),
+    );
+    shade.position.set(0, HIGH / 2 - 0.19, DEEP / 2 - 0.12);
+    shade.renderOrder = 5;
+    g.add(shade);
+    // The real thing, in a frame on the wall
+    const { photo } = about[i];
+    const { x, y, wide } = scene.wall;
+    const tall = (wide * photo.high) / photo.wide;
+    const frame = add(box(wide + 0.07, tall + 0.07, 0.04), kit.dark, g, x, y, -1.22);
+    const print = new THREE.MeshBasicMaterial({ color: '#f4efe4', toneMapped: false });
+    add(new THREE.PlaneGeometry(wide, tall), print, frame, 0, 0, 0.022).castShadow = false;
     return {
       scene,
       group: g,
+      frame,
+      shade: shade.material,
+      // Only fetched once the page itself is up
+      load() {
+        new THREE.TextureLoader().load(photo.src, (map) => {
+          if (gone) return map.dispose();
+          map.colorSpace = THREE.SRGBColorSpace;
+          map.anisotropy = 8;
+          print.map = map;
+          print.color.set('#ffffff');
+          print.needsUpdate = true;
+        });
+      },
       step(dt: number) {
         time += dt;
         for (let k = 0; k < jobs.length; k++)
@@ -260,9 +295,18 @@ export function startPort(
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
-  let held: { x: number; y: number; dx: number; dy: number } | null = null;
+  let held: { x: number; dx: number; dy: number; from: number } | null = null;
+  // A finger that's down on something, before it's clear if it wants to scroll or to carry
+  let maybe: { x: number; y: number } | null = null;
+  // A card or a crate in your hand
+  let carried: { z: number; dx: number; dy: number; move(x: number, y: number): void; end(): void };
+  let carrying = false;
+  let moved = false;
   let loaded = false;
-  type Hit = { kind: 'box' } | { kind: 'room'; i: number } | { kind: 'crate'; i: number };
+  type Hit =
+    | { kind: 'box' | 'truck' }
+    | { kind: 'room' | 'photo' | 'crate'; i: number }
+    | { kind: 'loose'; i: number; thing: number };
 
   function aim(x: number, y: number) {
     pointer.set((x / wide) * 2 - 1, 1 - (y / high) * 2);
@@ -280,8 +324,13 @@ export function startPort(
     const stop = Math.round(p);
     if (stop >= FIRST && stop < SKILLS) {
       const i = stop - FIRST;
-      return ray.intersectObjects(rooms[i].scene.hits, true).length ? { kind: 'room', i } : null;
+      const { hits, loose } = rooms[i].scene;
+      const thing = loose?.things.findIndex((o) => ray.intersectObject(o, true).length > 0) ?? -1;
+      if (thing >= 0) return { kind: 'loose', i, thing };
+      if (ray.intersectObject(rooms[i].frame, true).length) return { kind: 'photo', i };
+      return ray.intersectObjects(hits, true).length ? { kind: 'room', i } : null;
     }
+    if (stop === JOBS) return ray.intersectObject(yard.cab, true).length ? { kind: 'truck' } : null;
     if (stop === SMALL) {
       const hit = ray.intersectObjects(yard.crates.map((c) => c.mesh))[0];
       const i = yard.crates.findIndex((c) => c.mesh === hit?.object);
@@ -290,19 +339,31 @@ export function startPort(
     return null;
   }
   const mine = (e: Event) =>
-    !(e.target as HTMLElement).closest?.('a, button, p, h1, h2, h3, li, address');
+    !(e.target as HTMLElement).closest?.('a, button, p, h1, h2, h3, li, dialog');
   let over = -1;
   function point(e: PointerEvent) {
     if (held) {
       aim(e.clientX, e.clientY);
-      if (ray.ray.intersectPlane(plane, tmp)) hoist.hold(tmp.x + held.dx, tmp.y + held.dy);
-      held.x = e.clientX;
-      held.y = e.clientY;
+      if (!ray.ray.intersectPlane(plane, tmp)) return;
+      const x = phone ? held.from + haul(e.clientX - held.x, wide) : tmp.x + held.dx;
+      hoist.hold(x, tmp.y + held.dy);
+      return;
+    }
+    if (carrying) {
+      aim(e.clientX, e.clientY);
+      flat.constant = -carried.z;
+      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6) moved = true;
+      if (moved && ray.ray.intersectPlane(flat, tmp))
+        carried.move(tmp.x + carried.dx, tmp.y + carried.dy);
       return;
     }
     if (e.pointerType !== 'mouse') return;
     const hit = mine(e) ? find(e.clientX, e.clientY) : null;
-    document.documentElement.style.cursor = !hit ? '' : hit.kind === 'box' ? 'grab' : 'pointer';
+    document.documentElement.style.cursor = !hit
+      ? ''
+      : hit.kind === 'box' || hit.kind === 'loose' || hit.kind === 'crate'
+        ? 'grab'
+        : 'pointer';
     const crate = hit?.kind === 'crate' ? hit.i : -1;
     if (crate !== over) {
       over = crate;
@@ -310,22 +371,72 @@ export function startPort(
       hooks.onCrate(crate < 0 ? null : crate, false);
     }
   }
+  const flat = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  // Picks up a card or a crate, by the spot where you took hold of it
+  function pick(hit: Hit) {
+    const crate = hit.kind === 'crate' ? yard.crates[hit.i] : null;
+    const room = hit.kind === 'loose' ? rooms[hit.i] : null;
+    if (!crate && !room) return false;
+    const thing = crate ? crate.mesh : room!.scene.loose!.things[(hit as { thing: number }).thing];
+    const place = thing.getWorldPosition(new THREE.Vector3());
+    flat.constant = -place.z;
+    if (!ray.ray.intersectPlane(flat, tmp)) return false;
+    const by = { dx: place.x - tmp.x, dy: place.y - tmp.y };
+    if (crate) {
+      const z = place.z + 1;
+      const base = yard.group.position.x;
+      carried = {
+        ...by,
+        z,
+        move: (x, y) => crate.loose.hold(x - base, y),
+        end: () => crate.loose.let(),
+      };
+    } else {
+      const { thing } = hit as { thing: number };
+      const at = room!.group.getWorldPosition(new THREE.Vector3());
+      const { loose, hold } = room!.scene;
+      carried = {
+        ...by,
+        z: at.z + loose!.z,
+        move: (x, y) => hold!(thing, x - at.x, y - at.y),
+        end: () => room!.scene.let!(),
+      };
+    }
+    carrying = true;
+    moved = false;
+    return true;
+  }
   function press(e: PointerEvent) {
     sound.wake();
     if (!mine(e) || e.button !== 0) return;
     const hit = find(e.clientX, e.clientY);
-    if (hit?.kind !== 'box') return;
+    if (!hit) return;
+    if (e.pointerType === 'touch' && hit.kind !== 'loose') {
+      if (hit.kind === 'box' || hit.kind === 'crate') maybe = { x: e.clientX, y: e.clientY };
+      return;
+    }
+    if (hit.kind === 'box') take(e.clientX, e.clientY);
+    else if (!pick(hit)) return;
+    document.documentElement.style.cursor = 'grabbing';
+    e.preventDefault();
+  }
+  function take(x: number, y: number) {
     if (!ray.ray.intersectPlane(plane, tmp)) return;
-    held = { x: e.clientX, y: e.clientY, dx: hoist.hook - tmp.x, dy: hoist.y - tmp.y };
+    held = { x, from: hoist.hook, dx: hoist.hook - tmp.x, dy: hoist.y - tmp.y };
     hoist.hold(hoist.hook, Math.max(hoist.y, 1.1));
     sound.play('winch');
     hooks.onGrab();
-    document.documentElement.style.cursor = 'grabbing';
-    e.preventDefault();
   }
   let start = { x: 0, y: 0 };
   const note = (e: PointerEvent) => (start = { x: e.clientX, y: e.clientY });
   function lift(e: PointerEvent) {
+    maybe = null;
+    if (carrying) {
+      carrying = false;
+      carried.end();
+      document.documentElement.style.cursor = '';
+      if (moved) return;
+    }
     if (held) {
       held = null;
       hoist.let(spots[drop(nearest(home), hoist.aim)]);
@@ -335,14 +446,27 @@ export function startPort(
     if (e.type !== 'pointerup' || !mine(e)) return;
     if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) return;
     const hit = find(e.clientX, e.clientY);
-    if (hit?.kind === 'room') rooms[hit.i].scene.act();
+    if (hit?.kind === 'room' || hit?.kind === 'loose') rooms[hit.i].scene.act();
+    if (hit?.kind === 'photo') hooks.onPhoto(hit.i);
+    if (hit?.kind === 'truck') {
+      yard.honk();
+      sound.play('horn');
+    }
     if (hit?.kind === 'crate') hooks.onCrate(hit.i, true);
   }
-  // A finger on the container moves the container, anywhere else it scrolls the page
+  // Up and down always scrolls. Only a finger that starts sideways on something carries it.
   const touch = (e: TouchEvent) => {
-    const t = e.touches[0];
-    if (held || (mine(e) && e.touches.length === 1 && find(t.clientX, t.clientY)?.kind === 'box'))
+    if (held || carrying) return e.preventDefault();
+    if (!maybe || e.type !== 'touchmove' || e.touches.length > 1) return;
+    const { clientX: x, clientY: y } = e.touches[0];
+    if (Math.hypot(x - maybe.x, y - maybe.y) < 4) return;
+    if (sideways(x - maybe.x, y - maybe.y)) {
+      const hit = find(maybe.x, maybe.y);
+      if (hit?.kind === 'box') take(maybe.x, maybe.y);
+      else if (hit) pick(hit);
       e.preventDefault();
+    }
+    maybe = null;
   };
   addEventListener('pointermove', point);
   addEventListener('pointerdown', note);
@@ -422,6 +546,7 @@ export function startPort(
     const near = p - FIRST;
     rooms.forEach((room, i) => {
       room.group.visible = open > 0.02 && (phone ? Math.abs(near - i) < 1.6 : true);
+      room.shade.opacity = 0.42 * Math.min(1, Math.max(0, Math.abs(near - i) - 0.15));
       if (open > 0.02 && Math.abs(near - i) < 2.2) room.step(dt);
     });
   }
@@ -466,6 +591,7 @@ export function startPort(
     renderer.render(scene, camera);
     hooks.onFirstFrame();
     frame = requestAnimationFrame(draw);
+    setTimeout(() => !gone && rooms.forEach((room) => room.load()), 1500);
     if (arrive) first = setTimeout(() => !held && hoist.held && hoist.let(home), 1100);
   });
   if (process.env.NODE_ENV !== 'production')

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { crates } from './content';
 import { type } from './fonts';
+import { Loose } from './loose';
 import { add, box, COBALT, group, paint, Pile, rnd, rod, Spring, std, type Kit } from './kit';
 
 // What stands to the right of the container: crates with the smaller things, then the truck.
@@ -55,7 +56,9 @@ function planks(word: string) {
 
 export interface Yard {
   group: THREE.Group;
-  crates: { mesh: THREE.Mesh; hop: Spring }[];
+  crates: { mesh: THREE.Mesh; hop: Spring; loose: Loose }[];
+  cab: THREE.Group;
+  honk(): void;
   step(dt: number, time: number): void;
   lights(on: boolean): void;
 }
@@ -75,6 +78,8 @@ export function createYard(kit: Kit, scene: THREE.Scene, calm: boolean): Yard {
     [1.6, 1.7, 0.05, 1.45, -0.03],
     [0.6, 3.15, 0.05, 1.2, 0.05],
   ];
+  // What each of the upper ones stands on, left and right
+  const under: Record<number, [number, number]> = { 4: [0, 1], 5: [1, 2], 6: [2, 3], 7: [5, 6] };
   const list = crates.map(({ word }, i) => {
     const [x, y, z, size, turn] = stack[i];
     const face = planks(word);
@@ -87,7 +92,12 @@ export function createYard(kit: Kit, scene: THREE.Scene, calm: boolean): Yard {
       z,
     );
     mesh.rotation.y = turn;
-    return { mesh, hop: new Spring(0, 260, 11), rest: y + size / 2 };
+    return {
+      mesh,
+      hop: new Spring(0, 260, 11),
+      lean: new Spring(0, 70, 7),
+      loose: new Loose(CRATES + x, y + size / 2, z, size),
+    };
   });
   const pallet = new Pile();
   for (let i = 0; i < 5; i++)
@@ -168,6 +178,10 @@ export function createYard(kit: Kit, scene: THREE.Scene, calm: boolean): Yard {
   const beam = new THREE.MeshBasicMaterial({ color: '#fff3cf', toneMapped: false });
   for (const z of [-0.88, 0.88]) add(box(0.06, 0.2, 0.36), beam, cab, 2.86, 1.12, z);
 
+  // Press it and it answers
+  const shake = new Spring(0, 420, 9);
+  let flash = 0;
+
   // Warm air out of the pipe
   const cloud = std({
     color: '#ffffff',
@@ -185,13 +199,33 @@ export function createYard(kit: Kit, scene: THREE.Scene, calm: boolean): Yard {
   return {
     group: yard,
     crates: list,
+    cab,
+    honk() {
+      shake.speed = 1.5;
+      flash = 0.7;
+    },
     lights(on) {
       beam.color.set(on ? '#fff3cf' : '#9a968c');
     },
     step(dt, time) {
-      for (const crate of list)
-        crate.mesh.position.y = crate.rest + Math.max(0, crate.hop.step(dt));
-      if (!calm) cab.position.y = Math.sin(time * 34) * 0.006;
+      list.forEach(({ mesh, hop, lean, loose }, i) => {
+        loose.step(dt);
+        // Take one away from under it and it leans over there, but it holds on
+        const [left, right] = under[i] ?? [i, i];
+        lean.to = (list[left].loose.away ? 0.1 : 0) - (list[right].loose.away ? 0.1 : 0);
+        const tip = under[i] && !loose.away ? lean.step(dt) : 0;
+        mesh.position.set(
+          loose.x - tip * 0.6,
+          loose.y + Math.max(0, hop.step(dt)) - Math.abs(tip) * 0.35,
+          loose.z,
+        );
+        mesh.rotation.z = loose.turn + tip;
+      });
+      cab.position.y = (calm ? 0 : Math.sin(time * 34) * 0.006) + shake.step(dt);
+      if (flash > 0) {
+        flash -= dt;
+        beam.color.set(flash > 0 && Math.sin(flash * 20) > 0 ? '#f6b91d' : '#fff3cf');
+      }
       for (const { puff, off } of puffs) {
         const t = (time * 0.35 + off) % 1;
         puff.position.set(-1.15 - t * 1.1, 4 + t * 1.5, 0.9);

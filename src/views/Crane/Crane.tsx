@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { crates, homes, jobs, mail, profiles, rooms, skills } from './content';
 import { fontsReady } from './fonts';
-import { along } from './path';
+import { along, onward } from './path';
 import type { Running } from './scene';
 import { createSound, type Sound } from './sound';
 import s from './crane.module.css';
@@ -12,6 +12,14 @@ const outside = (href: string) =>
   href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {};
 
 const stops = ['top', 'homes', ...rooms.map((r) => r.id), 'skills', 'more', 'work', 'contact'];
+
+// Which part of the menu each stop belongs to
+const menu = [
+  { name: 'Projects', to: rooms[0].id, has: [...rooms.map((r) => r.id), 'more'] },
+  { name: 'Skills', to: 'skills', has: ['skills'] },
+  { name: 'Work', to: 'work', has: ['work'] },
+  { name: 'Contact', to: 'contact', has: ['contact'] },
+];
 
 // Without 3D the page is still a page: everything in one column, in the same order
 type Mode = 'wait' | 'live' | 'flat';
@@ -30,6 +38,14 @@ export default function Crane() {
   const [crate, setCrate] = useState<number | null>(null);
   const [skill, setSkill] = useState(skills[0].list[0].id);
   const [loud, setLoud] = useState(true);
+  const [here, setHere] = useState(0);
+  const [photo, setPhoto] = useState(rooms[0].photo);
+  const frame = useRef<HTMLDialogElement>(null);
+
+  const show = useCallback((i: number) => {
+    setPhoto(rooms[i].photo);
+    frame.current?.showModal();
+  }, []);
 
   useEffect(() => {
     let gone = false;
@@ -76,6 +92,7 @@ export default function Crane() {
               if (press && i !== null)
                 main.querySelector<HTMLAnchorElement>(`[data-crate="${i}"]`)?.click();
             },
+            onPhoto: show,
             onLook(list, side) {
               list.forEach(({ x, on }, i) => {
                 const look = `${x.toFixed(1)}|${on.toFixed(2)}`;
@@ -88,7 +105,9 @@ export default function Crane() {
               });
               const el = label.current;
               if (!el) return;
-              el.style.transform = `translate3d(${side.x.toFixed(1)}px,${side.y.toFixed(1)}px,0) translate(-50%,-50%) rotate(${(side.turn + 0.035).toFixed(4)}rad)`;
+              const half = el.offsetWidth / 2 + 8;
+              const x = Math.min(innerWidth - half, Math.max(half, side.x));
+              el.style.transform = `translate3d(${x.toFixed(1)}px,${side.y.toFixed(1)}px,0) translate(-50%,-50%) rotate(${(side.turn + 0.035).toFixed(4)}rad)`;
               el.style.opacity = side.on.toFixed(2);
               el.style.pointerEvents = side.on > 0.6 ? 'auto' : 'none';
             },
@@ -109,17 +128,18 @@ export default function Crane() {
       if (scrollY !== from) down = scrollY > from;
       from = scrollY;
       idle = setTimeout(() => {
-        const at = along(scrollY, tops);
-        // Onward, whichever way you were going
-        const stop = down ? Math.ceil(at - 0.02) : Math.floor(at + 0.02);
-        if (fingers || !running.current || Math.abs(at - stop) < 0.004) return;
-        scrollTo({ top: tops[stop], behavior: 'smooth' });
+        const top = tops[onward(scrollY, tops, down)];
+        if (fingers || !running.current || Math.abs(scrollY - top) < 2) return;
+        scrollTo({ top, behavior: 'smooth' });
       }, 260);
     };
     const finger = (e: TouchEvent) => {
       fingers = e.touches.length;
       settle();
     };
+    const mark = () => setHere(Math.round(along(scrollY, tops)));
+    mark();
+    addEventListener('scroll', mark, { passive: true });
     addEventListener('scroll', settle, { passive: true });
     addEventListener('touchstart', finger, { passive: true });
     addEventListener('touchend', finger, { passive: true });
@@ -137,6 +157,7 @@ export default function Crane() {
       gone = true;
       sizes.disconnect();
       clearTimeout(idle);
+      removeEventListener('scroll', mark);
       removeEventListener('scroll', settle);
       removeEventListener('touchstart', finger);
       removeEventListener('touchend', finger);
@@ -146,7 +167,7 @@ export default function Crane() {
       running.current = null;
       noise.end();
     };
-  }, []);
+  }, [show]);
 
   const put = useCallback((i: number) => {
     sound.current?.wake();
@@ -168,13 +189,12 @@ export default function Crane() {
 
       <header className={s.top}>
         <nav aria-label="Main">
-          <a href={`#${rooms[0].id}`}>Projects</a>
-          <a href="#skills">Skills</a>
-          <a href="#work">Work</a>
+          {menu.map(({ name, to, has }) => (
+            <a key={to} href={`#${to}`} aria-current={has.includes(stops[here]) || undefined}>
+              {name}
+            </a>
+          ))}
           <a href="/resume">Resume</a>
-          <a href="#contact" className={s.strong}>
-            Contact
-          </a>
         </nav>
         <button
           type="button"
@@ -210,8 +230,9 @@ export default function Crane() {
             </h1>
             <div>
               <p>
-                Everything I’ve made ships in this one container. It’s moved four times in under two
-                years. The lights are still on, so scroll down and open it.
+                I’m a third-year student looking for an internship from June 2027. Everything I’ve
+                made ships in this one container, and it’s moved four times in under two years.
+                Scroll down to open it.
               </p>
               <p className={s.hint} aria-live="polite">
                 {touched ? homes[spot].said : 'Grab it and put it down somewhere else.'}
@@ -227,8 +248,8 @@ export default function Crane() {
             <h2>Five homes, one container</h2>
             <div>
               <p>
-                The site and its backend start from one line, so moving means starting that one
-                thing somewhere else. When my Azure access ended, the free spare ran all of it.
+                One command starts the whole site, on any host. So when my Azure access ended, my
+                free backup could take over everything.
               </p>
               <ul className={s.homes}>
                 {homes.map((home, i) => (
@@ -271,6 +292,11 @@ export default function Crane() {
                   <p key={note}>{note}</p>
                 ))}
                 <ul className={s.links}>
+                  <li>
+                    <button type="button" className={s.look} onClick={() => show(i)}>
+                      {room.photo.label}
+                    </button>
+                  </li>
                   {room.links.map((link) => (
                     <li key={link.href}>
                       <a href={link.href} {...outside(link.href)}>
@@ -343,7 +369,7 @@ export default function Crane() {
 
       <section id="work" className={s.stop}>
         <div className={s.words} data-words>
-          <h2 className={s.sr}>Work and studies</h2>
+          <h2 className={s.where}>Where I’ve worked and studied</h2>
           <ul className={s.jobs}>
             {jobs.map((job) => (
               <li key={job.what}>
@@ -364,7 +390,11 @@ export default function Crane() {
             <div>
               <p>
                 I’m looking for a software engineering internship from June 2027, in backend, infra
-                or DevOps. Bangkok or remote.
+                or DevOps. Bangkok or remote. Write to me at{' '}
+                <a href={`mailto:${mail}`}>
+                  <b>{mail}</b>
+                </a>
+                .
               </p>
               <ul className={s.links}>
                 {profiles.map((p) => (
@@ -379,6 +409,28 @@ export default function Crane() {
           </div>
         </div>
       </section>
+
+      {/* Pressing next to the picture closes it, like Escape does */}
+      <dialog
+        ref={frame}
+        className={s.frame}
+        aria-label={photo.label}
+        onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+      >
+        <figure>
+          <img
+            src={photo.src}
+            width={photo.wide}
+            height={photo.high}
+            alt={photo.alt}
+            loading="lazy"
+          />
+          <figcaption>{photo.note}</figcaption>
+        </figure>
+        <button type="button" onClick={() => frame.current?.close()}>
+          Close
+        </button>
+      </dialog>
     </main>
   );
 }

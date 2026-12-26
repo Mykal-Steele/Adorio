@@ -182,6 +182,7 @@ export const createServer: MakeRoom = (to, { kit, calm, after, say, offer, beep 
 
   return {
     hits: [body, clock, meter, bed],
+    wall: { x: 0.85, y: 1.87, wide: 0.8 },
     act() {
       if (busy) return;
       busy = true;

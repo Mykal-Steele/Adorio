@@ -113,9 +113,9 @@ export const createCheckin: MakeRoom = (to, { kit, calm, after, say, offer, beep
             : (x * 7 + y * 11 + x * y * 3) % 5 < 2;
           if (on) g.fillRect(w * 0.05 + x * u, h * 0.1 + y * u, u + 0.5, u + 0.5);
         }
-      g.font = `700 ${h * 0.2}px ${type.paint}`;
-      g.fillText('New', w * 0.79, h * 0.45);
-      g.fillText('here?', w * 0.79, h * 0.66);
+      g.font = `700 ${h * 0.18}px ${type.paint}`;
+      g.fillText('New', w * 0.78, h * 0.38);
+      g.fillText('here?', w * 0.78, h * 0.57);
     }
   });
   face.mesh.position.z = 0.02;
@@ -148,12 +148,17 @@ export const createCheckin: MakeRoom = (to, { kit, calm, after, say, offer, beep
     );
     front.mesh.rotation.x = -Math.PI / 2;
     front.mesh.position.y = 0.01;
-    return { card, tilt, home: card.position.clone(), go: new Spring(0, 90, 14) };
+    const home = card.position.clone();
+    return { card, tilt, home, go: new Spring(0, 90, 14), hand: new Spring(0, 60, 15) };
   });
   const over = new THREE.Vector3(-0.72, 1.58, 0.34);
 
   let busy = false;
-  let turn = 0;
+  // Which card the button takes next, and which one is in your hand
+  let next = 0;
+  let mine = -1;
+  const held = new THREE.Vector3();
+  const spot = new THREE.Vector3();
   const show = (next: State) => {
     state = next;
     face.redraw();
@@ -162,47 +167,66 @@ export const createCheckin: MakeRoom = (to, { kit, calm, after, say, offer, beep
     door.to = 0;
     show('wait');
     busy = false;
-    turn++;
-    offer(turn % 2 ? 'Tap a card it’s never seen' : 'Tap a card');
+    offer(next ? 'Tap a card it’s never seen' : 'Tap a card');
+  };
+  const read = (i: number) => {
+    const fresh = i === 1;
+    next = 1 - i;
+    show(fresh ? 'new' : 'in');
+    beep(fresh ? 'new' : 'ok');
+    say(
+      fresh
+        ? 'It’s never seen this card. You sign up on your phone.'
+        : 'Two beeps, and the door’s open.',
+    );
+    if (!fresh) door.to = 1;
+    after(fresh ? 2.75 : 3.35, () => {
+      if (!fresh) return rest();
+      show('in');
+      beep('ok');
+      door.to = 1;
+      say('Signed up. The box turned green by itself.');
+      after(3, rest);
+    });
   };
 
   return {
     hits: [cards[0].card, cards[1].card, lid],
+    loose: { things: cards.map((c) => c.card), z: 0.4 },
+    wall: { x: -0.02, y: 1.86, wide: 0.5 },
+    hold(i, x, y) {
+      mine = i;
+      held.set(Math.min(1.2, Math.max(-1.4, x)), Math.min(2.4, Math.max(0.93, y)), 0.4);
+      cards[i].hand.to = 1;
+      if (busy || Math.hypot(held.x - over.x, held.y - over.y) > 0.36) return;
+      busy = true;
+      read(i);
+    },
+    let() {
+      if (mine >= 0) cards[mine].hand.to = 0;
+      mine = -1;
+    },
     act() {
       if (busy) return;
       busy = true;
-      const fresh = turn % 2 === 1;
-      const { go } = cards[fresh ? 1 : 0];
+      const i = next;
+      const { go } = cards[i];
       go.to = 1;
       if (calm) go.set(1);
-      after(0.42, () => {
-        show(fresh ? 'new' : 'in');
-        beep(fresh ? 'new' : 'ok');
-        say(
-          fresh
-            ? 'It’s never seen this card. You sign up on your phone.'
-            : 'Two beeps, and the door’s open.',
-        );
-        if (!fresh) door.to = 1;
-        after(0.35, () => (go.to = 0));
-        after(fresh ? 2.4 : 3, () => {
-          if (!fresh) return rest();
-          show('in');
-          beep('ok');
-          door.to = 1;
-          say('Signed up. The box turned green by itself.');
-          after(3, rest);
-        });
-      });
+      after(0.42, () => read(i));
+      after(0.77, () => (go.to = 0));
     },
     step(dt) {
       hinge.rotation.y = -Math.max(0, door.step(dt)) * 1.35;
-      for (const { card, tilt, home, go } of cards) {
+      cards.forEach(({ card, tilt, home, go, hand }, i) => {
         const t = go.step(dt);
-        card.position.lerpVectors(home, over, t);
-        card.position.y += Math.sin(Math.min(1, Math.max(0, t)) * Math.PI) * 0.25;
-        tilt.rotation.x = t * 0.47;
-      }
+        const h = Math.min(1, Math.max(0, hand.step(dt)));
+        spot.lerpVectors(home, over, t);
+        spot.y += Math.sin(Math.min(1, Math.max(0, t)) * Math.PI) * 0.25;
+        if (i === mine) card.position.lerp(held, 1 - Math.exp(-dt * 24));
+        else card.position.lerp(spot, h > 0.01 ? 1 - Math.exp(-dt * 9) : 1);
+        tilt.rotation.x = Math.max(t, h) * 0.47;
+      });
     },
   };
 };

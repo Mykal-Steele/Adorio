@@ -131,9 +131,9 @@ export const createChess: MakeRoom = (to, { kit, calm, after, say, offer, beep }
         }
         c.textAlign = 'center';
         c.font = `700 ${h * 0.105}px ${type.paint}`;
-        c.fillText(name, w / 2, h * 0.31);
+        c.fillText(name, w / 2, h * 0.9);
         c.font = `700 ${h * 0.17}px ${type.paint}`;
-        c.fillText(text, w / 2, h * 0.76);
+        c.fillText(text, w / 2, h * 0.75);
         const a = (hand / 5) * Math.PI * 2;
         c.strokeStyle = '#e2371f';
         c.lineWidth = 11;
@@ -173,6 +173,7 @@ export const createChess: MakeRoom = (to, { kit, calm, after, say, offer, beep }
 
   return {
     hits: [table, clocks[0].g, clocks[1].g],
+    wall: { x: 0, y: 1.95, wide: 0.5 },
     act() {
       if (busy) return;
       busy = true;

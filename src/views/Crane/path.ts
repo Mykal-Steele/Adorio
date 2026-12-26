@@ -13,6 +13,18 @@ export function along(y: number, tops: number[]) {
   return i + x * x * (3 - 2 * x);
 }
 
+// Where a scroll that has come to rest should end up. Less than this many pixels was a slip.
+const SLIP = 40;
+export function onward(y: number, tops: number[], down: boolean) {
+  if (!down)
+    return Math.max(
+      0,
+      tops.findLastIndex((top) => top <= y + SLIP),
+    );
+  const next = tops.findIndex((top) => top >= y - SLIP);
+  return next < 0 ? tops.length - 1 : next;
+}
+
 export interface Fit {
   wide: number;
   tall: number;
@@ -37,3 +49,9 @@ export function drop(from: number, aim: number) {
   if (to !== from || Math.abs(far) < GAP * 0.25) return to;
   return Math.min(spots.length - 1, Math.max(0, from + Math.sign(far)));
 }
+
+// A finger that goes up or down wants to scroll, one that goes sideways wants to carry
+export const sideways = (dx: number, dy: number) => Math.abs(dx) > Math.abs(dy) * 1.2;
+
+// On a phone the port is seen at an angle, so a swipe counts by how much of the screen it crosses
+export const haul = (dx: number, wide: number) => (dx / wide) * GAP * 2;
