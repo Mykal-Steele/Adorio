@@ -892,7 +892,7 @@ export const portfolioData = {
         "Engines like Stockfish assume the opponent always finds the best reply. Against a real 1200-rated player that wastes chances, so games drag on. Training bots and game AI that play at a person's level need an engine that takes the opponent's likely mistakes into account. Put simply, the best move in general is not always the most effective one. When your opponent has a weak spot, going after it usually works better (like punching someone where they're already hurt, or a better example lol).",
       role: 'Research intern at the IC2 Lab, KMUTT, June to July 2026. I built the engine, designed and ran the experiments, and wrote the statistics and the scripts that recompute every number in the report from the raw games.',
       result:
-        'Across 4,120 games against a human-like opponent at 11 ratings from 600 to 2600, CogniMax won in a median of 22 moves, versus 27 for Stockfish searching to the same depth. It won faster at every rating (up to 31% fewer moves at 2400) and lost no games.',
+        "Across 4,120 games against a human-like opponent at 11 ratings from 600 to 2600, CogniMax won in a median of 22 moves, versus 27 for Stockfish searching to the same depth. It won faster at every rating (up to 31% fewer moves at 2400) and lost no games. CogniMax took about 4.4 seconds a move against Stockfish's 30 ms. Given the same time, Stockfish wins at least as fast.",
       stack: [
         'Python',
         'PyTorch',
@@ -927,7 +927,7 @@ export const portfolioData = {
         'About 30,500 lines of Python for the engine, experiments, analysis, and report.',
       ],
       limits:
-        "The gain is for engines limited to a shallow search. CogniMax thinks about 4.4 seconds a move against Stockfish's 30 ms, and a Stockfish given the same time wins at least as fast. A reply predictor built from Stockfish alone also did as well as maia3, which the report treats as its main finding.",
+        'The gain is for engines limited to a shallow search. A reply predictor built from Stockfish alone did as well as maia3, which the report treats as its main finding.',
       learned:
         'How important it is to document everything and make sure everything can be reproduced. And to write a clear hypothesis and main goal before running anything.',
       color: '#fe9d00',

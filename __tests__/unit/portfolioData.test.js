@@ -83,6 +83,15 @@ describe('portfolio projects', () => {
     expect(JSON.stringify(adorio)).not.toMatch(/infinite scroll|threaded comments/i);
   });
 
+  test('should say with the CogniMax result how much longer it thinks than Stockfish', () => {
+    const { result, limits } = project('cognimax');
+    expect(result).toEndWith(
+      "CogniMax took about 4.4 seconds a move against Stockfish's 30 ms. Given the same time, Stockfish wins at least as fast.",
+    );
+    expect(limits).not.toMatch(/4\.4|30 ms|at least as fast/);
+    expect(limits).toContain('reply predictor');
+  });
+
   test('should not tell visitors to ask for a demo account', () => {
     for (const p of portfolioData.projects) expect(p).not.toHaveProperty('requiresAccount');
   });
