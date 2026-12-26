@@ -214,6 +214,9 @@ export default function Guess() {
 
   return (
     <div className={s.page} ref={root}>
+      <noscript>
+        <style>{'article[hidden]{display:block!important}'}</style>
+      </noscript>
       <main className={s.main}>
         <div className={s.left}>
           <div hidden={open !== null} ref={board}>
@@ -222,6 +225,11 @@ export default function Guess() {
               <p>
                 Third-year Computer Science at KMUTT in Bangkok. I’m looking for an internship from
                 June&nbsp;2027.
+              </p>
+              <p className={s.tap}>
+                {score.all
+                  ? `The knight saw ${score.his} of ${score.all} coming.`
+                  : 'The knight guesses your next tap.'}
               </p>
             </header>
             <ul className={s.words}>
@@ -299,6 +307,7 @@ export default function Guess() {
                 className={s.mail}
                 href={`mailto:${mail}`}
                 data-guess="mail"
+                data-likely=""
                 data-board="hi"
                 data-row=""
               >
@@ -433,6 +442,7 @@ function Story({
         className={s.next}
         href={`#${next.id}`}
         data-guess={`next-${next.id}`}
+        data-likely=""
         data-board={next.board}
         onClick={(e) => go(e, next.id)}
       >

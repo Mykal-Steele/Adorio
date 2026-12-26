@@ -54,7 +54,10 @@ describe('guessing from the way a mouse moves', () => {
           if (from === to) continue;
           const mind = new Mind();
           mind.look(words);
-          const a = { x: from.x + from.w * (0.5 + random() * 0.8), y: middle(from).y + random() * 40 };
+          const a = {
+            x: from.x + from.w * (0.5 + random() * 0.8),
+            y: middle(from).y + random() * 40,
+          };
           const b = { x: to.x + to.w * (0.5 + random() * 0.8), y: middle(to).y + random() * 40 };
           const bow = random() * 0.16;
           const ms = 300 + Math.hypot(b.x - a.x, b.y - a.y) * (0.5 + random() * 0.4);
@@ -121,6 +124,18 @@ describe('guessing without a mouse', () => {
     mind.look(words);
     mind.took('box');
     expect(mind.guess(0)).toBe('wallet');
+  });
+
+  it('leans towards the one that most people come for', () => {
+    const mind = new Mind();
+    const end = [
+      { id: 'mail', x: 40, y: 400, w: 500, h: 80, likely: true },
+      { id: 'resume', x: 40, y: 520, w: 80, h: 40 },
+    ];
+    mind.look(end);
+    mind.took('mail');
+    mind.took('docker');
+    expect(mind.guess(0)).toBe('mail');
   });
 
   it('learns from somebody who works from the bottom up', () => {

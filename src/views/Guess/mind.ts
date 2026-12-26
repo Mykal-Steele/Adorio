@@ -9,6 +9,8 @@ export interface Target {
   h: number;
   // Small links he only goes to when your hand does
   shy?: boolean;
+  // What this part of the page is for
+  likely?: boolean;
 }
 
 // What can be said about a word before the hand moves
@@ -114,7 +116,7 @@ export class Mind {
   chances(): Map<string, number> {
     const raw = this.targets.map((target) => {
       const usual = this.habits(target.id).reduce((sum, v, i) => sum + v * this.weights[i], 0);
-      const habit = target.shy ? usual - 4 : usual;
+      const habit = usual + (target.shy ? -4 : 0) + (target.likely ? 3.5 : 0);
       return this.aim ? habit * 0.35 - this.miss(target, this.aim) : habit;
     });
     const top = Math.max(...raw);

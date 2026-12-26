@@ -157,7 +157,13 @@ export class Play {
   private arrived(id: string | null, t: number) {
     if ((this.over?.id ?? null) === id) return;
     this.over = null;
-    if (id === null || !this.targets.has(id)) return;
+    if (id === null) return;
+    if (!this.targets.has(id)) {
+      // Half off the screen, so he didn't have it on his list
+      const el = this.parts.root.querySelector<HTMLElement>(`[data-guess="${CSS.escape(id)}"]`);
+      if (!el) return;
+      this.targets.set(id, el);
+    }
     this.mind.reached(id, t);
     this.over = { id, t, right: this.goal === id, counted: id === this.last };
   }
@@ -191,8 +197,9 @@ export class Play {
     this.mind.noHand();
     this.dirty = true;
     this.collect();
+    // He goes along with the keyboard, but keeps no score there
     this.arrived(el.dataset.guess, performance.now());
-    this.count();
+    if (this.over) this.over.counted = true;
   }
 
   private grabbed(e: PointerEvent) {
@@ -237,7 +244,15 @@ export class Play {
       if (!r.width || r.top < roof + 4 || r.bottom > innerHeight - 4) continue;
       const id = el.dataset.guess as string;
       this.targets.set(id, el);
-      list.push({ id, x: r.left, y: r.top, w: r.width, h: r.height, shy: 'shy' in el.dataset });
+      list.push({
+        id,
+        x: r.left,
+        y: r.top,
+        w: r.width,
+        h: r.height,
+        shy: 'shy' in el.dataset,
+        likely: 'likely' in el.dataset,
+      });
     }
     this.mind.look(list);
     if (this.over && !this.targets.has(this.over.id)) this.over = null;
@@ -287,7 +302,7 @@ export class Play {
     const el = (this.goal && this.targets.get(this.goal)) || this.parts.canvas;
     this.seat =
       el === this.parts.canvas
-        ? { el, dx: el.clientWidth * 0.86, dy: el.clientHeight, on: [] }
+        ? { el, dx: el.clientWidth * 0.92, dy: el.clientHeight, on: [] }
         : this.choose(el);
     if (this.still) this.knight.put(this.place(this.seat));
     else this.knight.jump(this.place(this.seat));
@@ -308,7 +323,12 @@ export class Play {
     if (goal && !over && this.mind.shy(goal)) goal = null;
     const free = knight.mode === 'sits' || knight.mode === 'jumps' || knight.mode === 'away';
     const lost = this.seat && !this.seat.el.isConnected;
-    if (free && !(this.touching && this.seat) && (goal !== this.goal || !this.seat || lost) && t - this.jumped > 50) {
+    if (
+      free &&
+      !(this.touching && this.seat) &&
+      (goal !== this.goal || !this.seat || lost) &&
+      t - this.jumped > 50
+    ) {
       this.goal = goal;
       this.send();
     }

@@ -237,7 +237,8 @@ const server =
         pen.fill();
         const look = lazy ? -12 : Math.sin(time * 0.9) * 16;
         dot(pen, x + look, 392, 15 * awake, colour.ink);
-      } else line(pen, [x - 32, 396 - breath, x, 408 - breath, x + 32, 396 - breath], 11, colour.white);
+      } else
+        line(pen, [x - 32, 396 - breath, x, 408 - breath, x + 32, 396 - breath], 11, colour.white);
     }
     for (let i = 0; i < 4; i++)
       line(pen, [270 + i * 76, 500, 300 + i * 76, 500], 12, i < awake * 4 ? '#5bd08a' : '#39453e');
@@ -326,12 +327,12 @@ const botSource: Scene = (pen, time) => {
     line(pen, [bar, 592 - h / 2, bar, 592 + h / 2], 8, bar < x ? colour.mid : '#b9c9b4');
   }
   if (t > 2.5) {
-    line(pen, [x, 536, x, 648], 10, colour.red);
+    line(pen, [x, 560, x, 634], 10, colour.red);
     // Runs up to the minute it found
     const all = Math.round(goes * 6040);
     const two = (n: number) => `${n}`.padStart(2, '0');
     const clock = `${Math.floor(all / 3600)}:${two(Math.floor(all / 60) % 60)}:${two(all % 60)}`;
-    say(pen, `Lecture, ${clock}`, 80, 535, 44, colour.ink, at);
+    say(pen, `Lecture, ${clock}`, 80, 538, 44, colour.ink, at);
   }
 };
 
@@ -447,7 +448,7 @@ const site: Scene = (pen, time) => {
     const isLight = (x + y) % 2 === 0;
     const ink = isLight ? colour.ink : colour.white;
     const now = i === at;
-    pen.globalAlpha = now ? 1 : 0.72;
+    pen.globalAlpha = now ? 1 : 0.88;
     say(pen, name, x * 200 + 100, y * 200 + (rest ? 158 : 178), 36, ink, { big: false });
     if (rest) say(pen, rest, x * 200 + 100, y * 200 + 190, 36, ink, { big: false });
     pen.globalAlpha = 1;
@@ -568,7 +569,8 @@ const hosting: Scene = (pen, time) => {
   scaled(pen, 400, 480, page, () => {
     const y = -140 + drop * 420;
     box(pen, 310, y, 180, 230, 16, colour.white);
-    for (let i = 0; i < 4; i++) line(pen, [345, y + 60 + i * 36, 455, y + 60 + i * 36], 10, colour.mid);
+    for (let i = 0; i < 4; i++)
+      line(pen, [345, y + 60 + i * 36, 455, y + 60 + i * 36], 10, colour.mid);
   });
   scaled(pen, 400, 400, pop(t, 1.2, 1.6), () => {
     box(pen, 90, 330, 620, 140, 70, colour.ink);
@@ -587,7 +589,13 @@ const rhythm: Scene = (pen, time) => {
     const y = 90 + lane * 500;
     const hit = lane > 0.9;
     pen.globalAlpha = hit ? 1 - (lane - 0.9) * 10 : 1;
-    dot(pen, x, Math.min(y, 550), 27 + (hit ? (lane - 0.9) * 260 : 0), hit ? colour.white : '#5bd08a');
+    dot(
+      pen,
+      x,
+      Math.min(y, 550),
+      27 + (hit ? (lane - 0.9) * 260 : 0),
+      hit ? colour.white : '#5bd08a',
+    );
     pen.globalAlpha = 1;
     box(pen, x - 34, 600 + (hit ? 8 : 0), 68, 68, 14, hit ? colour.white : '#39453e');
     say(pen, key, x, 648 + (hit ? 8 : 0), 40, hit ? colour.ink : colour.white, { big: false });
@@ -644,7 +652,7 @@ const mist: Scene = (pen, time) => {
   fill(pen, colour.dark);
   const t = (time * 0.32) % 1;
   for (let i = 0; i < 5; i++) {
-    const x = (((i * 260 - time * 60) % 1300) + 1300) % 1300 - 250;
+    const x = ((((i * 260 - time * 60) % 1300) + 1300) % 1300) - 250;
     box(pen, x, 400 - (i % 2) * 90, 170, 400, 0, '#26704c');
   }
   box(pen, 0, 610, 800, 190, 0, colour.ink);

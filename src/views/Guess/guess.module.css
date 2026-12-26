@@ -88,6 +88,9 @@
   margin-top: 8px;
   max-width: 52ch;
 }
+.page .tap {
+  display: none;
+}
 .words {
   padding-top: clamp(20px, 5.4vh, 60px) !important;
 }
@@ -484,7 +487,7 @@
     font-size: 3.3vw;
   }
   .smalls p {
-    width: 13em;
+    width: 11.5em;
     font-size: 15px;
   }
 }
@@ -530,6 +533,10 @@
   .intro {
     padding-top: 20px;
   }
+  .page .tap {
+    display: block;
+    font-weight: 650;
+  }
   .words {
     padding-top: 40px !important;
   }
@@ -557,8 +564,9 @@
     margin-top: 60px;
   }
   .card {
-    padding: 20px var(--edge);
-    gap: 8px;
+    padding: 16px var(--edge);
+    gap: 6px;
+    justify-content: flex-start;
   }
   .card p {
     font-size: 16px;

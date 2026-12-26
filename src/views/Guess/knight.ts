@@ -72,7 +72,11 @@ export class Knight {
   }
 
   // `walls` is what can be seen, in the same coordinates he moves in
-  step(time: number, to: Place, walls: { left: number; right: number; top: number; bottom: number }) {
+  step(
+    time: number,
+    to: Place,
+    walls: { left: number; right: number; top: number; bottom: number },
+  ) {
     this.landed = 0;
     for (let rest = time; rest > 0; rest -= 12) this.part(Math.min(12, rest), to, walls);
   }
