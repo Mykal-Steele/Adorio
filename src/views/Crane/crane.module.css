@@ -418,9 +418,9 @@
     position: absolute;
     bottom: 100%;
     left: var(--edge);
-    right: var(--edge);
-    margin: 0 0 14px !important;
-    padding: 8px 12px !important;
+    max-width: calc(100% - var(--edge) * 2);
+    margin: 0 0 4px !important;
+    padding: 6px 12px !important;
     min-height: 0;
     border-radius: 6px;
     background: #fff;

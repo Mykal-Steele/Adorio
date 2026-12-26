@@ -41,6 +41,11 @@ export class Hoist {
     return this.hook + Math.sin(this.angle) * this.cable;
   }
 
+  // Where the hand wants it, which the trolley may still be on its way to
+  get aim() {
+    return this.toX;
+  }
+
   // Put it somewhere at once, hanging or standing
   place(x: number, y: number) {
     this.hook = this.toX = x;

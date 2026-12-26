@@ -106,6 +106,7 @@ export const createWallet: MakeRoom = (to, { kit, calm, after, say, offer, beep 
   let fixed = false;
   const drop = (coin: (typeof coins)[number], lost: boolean, wait: number) => {
     Object.assign(coin, { t: 0, lost, wait });
+    coin.coin.visible = false;
   };
 
   return {
@@ -114,7 +115,8 @@ export const createWallet: MakeRoom = (to, { kit, calm, after, say, offer, beep 
       if (busy) return;
       busy = true;
       put(100);
-      tills.forEach((t) => t.set('Paid'));
+      tills.forEach((t) => t.set('Pay 10'));
+      after(0.25, () => tills.forEach((t) => t.set('Paid')));
       beep('tick');
       drop(coins[0], false, 0);
       drop(coins[1], !fixed, fixed ? 0.75 : 0);
@@ -132,14 +134,12 @@ export const createWallet: MakeRoom = (to, { kit, calm, after, say, offer, beep 
           say('100, 90, 80. Nothing got lost.');
         } else {
           put(90, '#e2371f');
-          say('Two people paid, and it still says 90. One payment’s on the floor.');
+          say('Still 90. One payment’s on the floor.');
         }
       });
       after(3.6, () => {
         fixed = !fixed;
         busy = false;
-        put(100);
-        tills.forEach((t) => t.set('Pay 10'));
         offer(fixed ? 'Now with the fix' : 'Pay twice at once');
       });
     },
@@ -169,16 +169,12 @@ export const createWallet: MakeRoom = (to, { kit, calm, after, say, offer, beep 
         const hop =
           f > 0.65 ? Math.max(0, Math.sin((f - 0.65) * 9)) * 0.1 * Math.max(0, 1.4 - f) : 0;
         c.coin.position.set(
-          0.05 + f * 0.24,
+          0.05 + f * 0.58,
           Math.max(low, fall) + hop,
           0.3 + Math.min(f, 1.25) * 0.86,
         );
         // Spins as it falls, then lies down with the 10 up
-        c.coin.rotation.set(-1.25 * Math.min(1, Math.max(0, f - 0.75) * 2.2), 0, f * 5);
-        if (c.t > 5.2) {
-          c.coin.visible = false;
-          c.t = -1;
-        }
+        c.coin.rotation.set(-1.25 * Math.min(1, Math.max(0, f - 0.75) * 2.2), 0, (f / 2.2) * Math.PI * 4);
       }
     },
   };

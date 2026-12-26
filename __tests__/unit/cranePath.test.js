@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { along, distance, spots, nearest } from '../../src/views/Crane/path.ts';
+import { along, distance, spots, nearest, drop, GAP } from '../../src/views/Crane/path.ts';
 
 describe('the way through the port', () => {
   const tops = [0, 1000, 2000, 3500];
@@ -38,5 +38,25 @@ describe('the way through the port', () => {
     expect(nearest(400)).toBe(5);
     expect(nearest(-400)).toBe(0);
     expect(spots[4]).toBe(0);
+  });
+});
+
+describe('letting go of the container', () => {
+  it('goes to the plot it was carried to', () => {
+    expect(drop(4, spots[2] + 1)).toBe(2);
+  });
+
+  it('goes on to the neighbour after a short, clear throw', () => {
+    expect(drop(3, spots[3] + GAP * 0.35)).toBe(4);
+    expect(drop(3, spots[3] - GAP * 0.35)).toBe(2);
+  });
+
+  it('comes back down after a small nudge', () => {
+    expect(drop(3, spots[3] + GAP * 0.15)).toBe(3);
+  });
+
+  it('stays on the quay at both ends', () => {
+    expect(drop(0, spots[0] - GAP)).toBe(0);
+    expect(drop(5, spots[5] + GAP)).toBe(5);
   });
 });

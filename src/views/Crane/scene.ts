@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createContainer, DEEP, HIGH, LONG } from './container';
 import { Hoist } from './hoist';
 import { createKit, ease, group, mix, part, Spring } from './kit';
-import { distance, nearest, spots } from './path';
+import { distance, drop, nearest, spots } from './path';
 import { BEAM, createCrane, createPort } from './port';
 import { createBot } from './rooms/bot';
 import { createCheckin } from './rooms/checkin';
@@ -328,7 +328,7 @@ export function startPort(
   function lift(e: PointerEvent) {
     if (held) {
       held = null;
-      hoist.let(spots[nearest(hoist.hook)]);
+      hoist.let(spots[drop(nearest(home), hoist.aim)]);
       document.documentElement.style.cursor = '';
       return;
     }

@@ -29,3 +29,11 @@ export const spots = [0, 1, 2, 3, 4, 5].map((i) => (i - 4) * GAP);
 
 export const nearest = (x: number) =>
   spots.reduce((best, spot, i) => (Math.abs(spot - x) < Math.abs(spots[best] - x) ? i : best), 0);
+
+// Where it comes down when it's let go: a short, clear throw already counts for the next spot
+export function drop(from: number, aim: number) {
+  const to = nearest(aim);
+  const far = aim - spots[from];
+  if (to !== from || Math.abs(far) < GAP * 0.25) return to;
+  return Math.min(spots.length - 1, Math.max(0, from + Math.sign(far)));
+}

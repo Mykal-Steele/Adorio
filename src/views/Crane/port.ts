@@ -50,7 +50,7 @@ export function createPort(kit: Kit, scene: THREE.Scene, small: boolean) {
       g.fillStyle = spot;
       g.fillRect(x - r, y - r, r * 2, r * 2);
     }
-    g.fillStyle = 'rgba(88,78,66,.55)';
+    g.fillStyle = 'rgba(88,78,66,.2)';
     for (const t of [0, 0.5]) {
       g.fillRect(t * w, 0, 4, h);
       g.fillRect(0, t * h, w, 4);
