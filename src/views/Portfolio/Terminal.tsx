@@ -107,7 +107,7 @@ function makeCommands(navigate: (path: string) => void): Record<string, CommandF
       },
       {
         prefix: '  ',
-        text: 'Tools:      Docker · Prisma · Linux · Azure · Git',
+        text: 'Tools:      Docker · Prisma · Linux · Google Cloud · Azure · Git',
         color: 'var(--ide-blue)',
       },
     ],

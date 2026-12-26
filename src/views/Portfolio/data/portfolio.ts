@@ -1092,6 +1092,13 @@ export const portfolioData = {
         "It's basically been there since the start, for CI/CD.\n\nOn Adorio, format, lint, build, and the tests all have to pass before anything deploys, which has saved me from shipping broken stuff.",
     },
     {
+      id: 'googlecloud',
+      name: 'Google Cloud',
+      group: 'Tools & Infra',
+      story:
+        "I started using it when my Azure access ended in November 2026 and my projects needed a new host. ChronoChunk went first, on a free e2-micro VM with the same Docker Compose setup it had on Azure, and it uses Gemini on Vertex AI. Adorio followed in December, on Cloud Run in Singapore.\n\nCloud Run only gives a container CPU while it starts up or handles a request, so I made the startup check wait for the whole app, not just Nginx. GitHub deploys to it with OIDC, same as on Azure, so there's no Google Cloud key stored anywhere.",
+    },
+    {
       id: 'azure',
       name: 'Azure',
       group: 'Tools & Infra',

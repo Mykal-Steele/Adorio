@@ -26,6 +26,7 @@ const RESUME_SKILLS = {
     'Docker',
     'Nginx',
     'GitHub Actions',
+    'Google Cloud',
     'Azure',
     'Cloudflare',
     'Git',
