@@ -78,7 +78,7 @@ Browser → Cloudflare CDN (SSL mode: Full strict) → failover Worker → Cloud
 
 The backend, Next.js standalone server, and Nginx all run in the same Docker container on every host. `nginx.production.conf` / `nginx.development.conf` are selected at image build time via the `$ENV` build arg. The production config listens on plain HTTP, because the hosts terminate TLS at their edge.
 
-**Routing**: the Worker in `cloudflare-worker/` sends each request to the first healthy host in `hosting/hosts.json`. Every response carries an `X-Served-By` header with the host that answered.
+**Routing**: the Worker in `cloudflare-worker/` sends each request to the first healthy host in `hosting/hosts.json`. Responses from a host carry an `X-Served-By` header with that host's name. The Worker's own 502 and 504 errors don't.
 
 ### Hosting
 
