@@ -1,7 +1,7 @@
 # Fonts
 
 Latin subsets from Google Fonts, kept in the repo so builds don't download anything.
-All four are under the SIL Open Font License 1.1, see `OFL.txt`.
+They're all under the SIL Open Font License 1.1, see `OFL.txt`.
 
 | File | Family | Used for |
 | --- | --- | --- |
@@ -9,6 +9,8 @@ All four are under the SIL Open Font License 1.1, see `OFL.txt`.
 | `karla.woff2` | Karla (variable weight) | body and UI text |
 | `courier-prime-400.woff2`, `courier-prime-700.woff2` | Courier Prime | main buttons, terminal |
 | `patrick-hand.woff2` | Patrick Hand | the theme tip |
+| `port-text.woff2`, `port-text-bold.woff2` | Barlow 400 and 600 | text on the home page |
+| `port-paint.woff2` | Barlow Condensed 700 | headings and everything painted in the port |
 
 To update one, fetch `https://fonts.googleapis.com/css2?family=<Family>` with a current
 browser user agent and take the file under the `/* latin */` block.

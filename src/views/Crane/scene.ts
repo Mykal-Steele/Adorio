@@ -1,0 +1,515 @@
+import * as THREE from 'three';
+import { createContainer, DEEP, HIGH, LONG } from './container';
+import { Hoist } from './hoist';
+import { createKit, ease, group, mix, part, Spring } from './kit';
+import { distance, nearest, spots } from './path';
+import { BEAM, createCrane, createPort } from './port';
+import { createBot } from './rooms/bot';
+import { createCheckin } from './rooms/checkin';
+import { createChess } from './rooms/chess';
+import type { MakeRoom, RoomScene } from './rooms/room';
+import { createServer } from './rooms/server';
+import { createWallet } from './rooms/wallet';
+import { roomX } from './container';
+import type { Sound } from './sound';
+import { END, FIRST, JOBS, poses, SKILLS, SMALL, type Pose } from './stops';
+import { BED, createYard, TRUCK } from './yard';
+
+const FOV = 22;
+const makers: MakeRoom[] = [createCheckin, createWallet, createServer, createBot, createChess];
+
+export interface Hooks {
+  onFirstFrame(): void;
+  onLost(): void;
+  onStand(spot: number): void;
+  onGrab(): void;
+  onSay(room: number, text: string): void;
+  onOffer(room: number, name: string): void;
+  // How much height the words of each stop take, then where they can start and where the ramp ends
+  heights(): number[];
+  onPlace(stop: number, at: number, ramp: number): void;
+  // Where the words of each stop belong now, and the label on the container's side
+  onLook(
+    words: { x: number; on: number }[],
+    label: { x: number; y: number; turn: number; on: number },
+  ): void;
+  onCrate(index: number | null, press: boolean): void;
+}
+
+export interface Running {
+  act(room: number): void;
+  hop(crate: number): void;
+  put(spot: number): void;
+  dispose(): void;
+}
+
+export function startPort(
+  canvas: HTMLCanvasElement,
+  where: () => number,
+  hooks: Hooks,
+  { calm, sound }: { calm: boolean; sound: Sound },
+): Running {
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: 'low-power',
+  });
+  let ratio = Math.min(devicePixelRatio, 2);
+  renderer.setPixelRatio(ratio);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1;
+  const small = innerWidth < 760;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 260);
+  const kit = createKit();
+  const port = createPort(kit, scene, small);
+  const crane = createCrane(kit, scene);
+  const container = createContainer(kit, small);
+  scene.add(container.group);
+  const yard = createYard(kit, scene, calm);
+
+  const reach = { left: spots[0], right: spots[5], floor: 0, roof: 6, top: BEAM - HIGH };
+  const hoist = new Hoist(reach);
+  let p = where();
+  if (calm) p = Math.round(p);
+  let home = spots[4];
+  let away = false;
+  const arrive = p < 0.6 && !calm;
+  hoist.place(home, arrive ? 3.6 : 0);
+
+  let wide = 0;
+  let high = 0;
+  let phone = false;
+  let stops: Pose[] = [];
+  const eye = new THREE.Vector3();
+  const at = new THREE.Vector3();
+  const tmp = new THREE.Vector3();
+  const follow = new Spring(home, 26, 10);
+  const jolt = new Spring(0, 260, 11);
+  const fold = new Spring(0, 60, 14);
+  const free = new Spring(0, 40, 12);
+  const sink = new Spring(0, 160, 9);
+  const swing = new Spring(0, 30, 2.4);
+
+  // Rooms
+  const rooms = makers.map((make, i) => {
+    const jobs: { at: number; run: () => void }[] = [];
+    let time = 0;
+    const g = group(container.inside, roomX(i), 0.19, 0);
+    const scene: RoomScene = make(g, {
+      kit,
+      calm,
+      after: (seconds, run) => void jobs.push({ at: time + seconds, run }),
+      say: (text) => hooks.onSay(i, text),
+      offer: (name) => hooks.onOffer(i, name),
+      beep: (kind) => sound.play(kind),
+    });
+    return {
+      scene,
+      group: g,
+      step(dt: number) {
+        time += dt;
+        for (let k = 0; k < jobs.length; k++)
+          if (jobs[k].at <= time) {
+            const [{ run }] = jobs.splice(k--, 1);
+            run();
+          }
+        scene.step(dt, time);
+      },
+    };
+  });
+
+  function measure() {
+    wide = canvas.clientWidth;
+    high = canvas.clientHeight;
+    // A phone on its side has the picture on the left and the words on the right
+    const side = innerHeight < 500 && innerWidth > innerHeight;
+    phone = side || wide / high < 0.85;
+    stops = poses(phone);
+    if (side) for (const s of stops) s.up = 0.54;
+    renderer.setSize(wide, high, false);
+    camera.aspect = wide / high;
+    if (side) {
+      hooks.heights().forEach((_, k) => hooks.onPlace(k, 0, 0));
+      return;
+    }
+    const s = stops[FIRST];
+    const far = distance(s, camera.aspect, FOV);
+    const down = (y: number, z: number) => {
+      const dy = y - s.y;
+      const dz = z - s.z;
+      const deep = far - dz * Math.cos(s.pitch) - dy * Math.sin(s.pitch);
+      const drop = dz * Math.sin(s.pitch) - dy * Math.cos(s.pitch);
+      return s.up * high + (drop / deep / Math.tan((FOV * Math.PI) / 360)) * (high / 2);
+    };
+    const lip = down(0.15, DEEP / 2) + (phone ? 8 : 26);
+    const ramp = down(0.1, DEEP / 2 + 2.8) + 6;
+    // When the words need more room, the whole picture gets smaller towards the top
+    const start = stops.map((_, k) => (k && k < END ? lip : high * (phone ? 0.6 : 0.7)));
+    const fit = hooks.heights().map((need, k) => {
+      return Math.min(1, Math.max(0.5, (high - need - (phone ? 30 : 14)) / start[k]));
+    });
+    const least = Math.min(...fit.slice(FIRST, SKILLS));
+    stops.forEach((stop, k) => {
+      const f = k >= FIRST && k < SKILLS ? least : fit[k];
+      stop.up *= f;
+      stop.tall /= f;
+      stop.wide /= f;
+      hooks.onPlace(k, start[k] * f, ramp * f);
+    });
+  }
+
+  const now = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, up: 0, far: 0 };
+  function look() {
+    const i = Math.min(stops.length - 2, Math.floor(p));
+    const t = p - i;
+    const [a, b] = [stops[i], stops[i + 1]];
+    const aspect = wide / high;
+    for (const key of ['x', 'y', 'z', 'yaw', 'pitch', 'up'] as const)
+      now[key] = mix(a[key], b[key], t);
+    // Distances multiply, they don't add, so the pace stays even between near and far
+    now.far = Math.exp(
+      mix(Math.log(distance(a, aspect, FOV)), Math.log(distance(b, aspect, FOV)), t),
+    );
+    at.set(follow.value + now.x, now.y + jolt.value * 0.03, now.z);
+    eye
+      .set(
+        Math.sin(now.yaw) * Math.cos(now.pitch),
+        Math.sin(now.pitch),
+        Math.cos(now.yaw) * Math.cos(now.pitch),
+      )
+      .multiplyScalar(now.far)
+      .add(at);
+    camera.position.copy(eye);
+    camera.lookAt(at);
+    camera.near = Math.max(1, now.far * 0.25);
+    camera.far = now.far + 210;
+    camera.setViewOffset(wide, high, 0, (0.5 - now.up) * high, wide, high);
+    camera.updateMatrixWorld();
+    const close = now.far * Math.tan((FOV * Math.PI) / 360) * Math.max(1, aspect);
+    port.light(at.x, 0, Math.min(26, Math.max(9, close * 1.25)), now.far);
+
+    hooks.onLook(
+      stops.map((_, k) => {
+        const off = Math.abs(p - k);
+        const slides = k >= FIRST && k < END;
+        return {
+          // Between rooms the words move over like pages, everywhere else they fade
+          x: slides && p > FIRST - 0.5 && p < END - 0.5 ? (k - p) * wide : 0,
+          on:
+            slides && p >= FIRST && p <= JOBS ? 1 - part(off, 0.5, 0.95) : 1 - part(off, 0.12, 0.4),
+        };
+      }),
+      (() => {
+        tmp
+          .set(4.55, 1.5, DEEP / 2 + 0.1)
+          .applyMatrix4(container.group.matrixWorld)
+          .project(camera);
+        return {
+          x: (tmp.x * 0.5 + 0.5) * wide,
+          y: (0.5 - tmp.y * 0.5) * high,
+          turn: -hoist.angle * 0.42,
+          on: away ? part(p, JOBS + 0.45, JOBS + 0.8) : 0,
+        };
+      })(),
+    );
+  }
+
+  // What the crane does at which point of the way
+  function direct() {
+    const far = p > JOBS - 0.05;
+    if (far !== away) {
+      away = far;
+      reach.floor = away ? BED : 0;
+      reach.right = away ? home + TRUCK : spots[5];
+      reach.left = away ? home + TRUCK - 9 : spots[0];
+      if (away) hoist.place(home + TRUCK - (calm ? 0 : 9), calm ? BED : 6);
+      else hoist.place(home, 0);
+      fold.set(away ? 0 : 1);
+      free.set(away ? 0 : 1);
+      loaded = away && calm;
+    }
+    if (away) {
+      if (loaded && p > JOBS + 0.3) return;
+      if (p > JOBS + 0.5) {
+        const x = home + TRUCK;
+        if (Math.abs(hoist.hook - x) < 0.5 && Math.abs(hoist.angle) < 0.06) hoist.let(x);
+        else if (hoist.held || hoist.standing) hoist.hold(x, 3.4);
+      } else {
+        loaded = false;
+        hoist.hold(home + TRUCK - 9, 5.4);
+      }
+      return;
+    }
+    if (p > 1.12 && (hoist.held || held)) {
+      held = null;
+      hoist.let(spots[nearest(hoist.hook)]);
+    }
+    fold.to = hoist.standing
+      ? ease(part(p, 1.18, 1.85)) * (1 - ease(part(p, SKILLS - 0.75, SKILLS - 0.2)))
+      : 0;
+    free.to = hoist.standing && p > 1.1 ? 1 : 0;
+  }
+
+  // Grabbing the container, and pressing things
+  const ray = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  let held: { x: number; y: number; dx: number; dy: number } | null = null;
+  let loaded = false;
+  type Hit = { kind: 'box' } | { kind: 'room'; i: number } | { kind: 'crate'; i: number };
+
+  function aim(x: number, y: number) {
+    pointer.set((x / wide) * 2 - 1, 1 - (y / high) * 2);
+    ray.setFromCamera(pointer, camera);
+  }
+  function find(x: number, y: number): Hit | null {
+    if (x > wide) return null;
+    aim(x, y);
+    if (p < 1.12) {
+      container.hit.visible = true;
+      const hit = ray.intersectObject(container.hit).length > 0;
+      container.hit.visible = false;
+      return hit ? { kind: 'box' } : null;
+    }
+    const stop = Math.round(p);
+    if (stop >= FIRST && stop < SKILLS) {
+      const i = stop - FIRST;
+      return ray.intersectObjects(rooms[i].scene.hits, true).length ? { kind: 'room', i } : null;
+    }
+    if (stop === SMALL) {
+      const hit = ray.intersectObjects(yard.crates.map((c) => c.mesh))[0];
+      const i = yard.crates.findIndex((c) => c.mesh === hit?.object);
+      return i < 0 ? null : { kind: 'crate', i };
+    }
+    return null;
+  }
+  const mine = (e: Event) =>
+    !(e.target as HTMLElement).closest?.('a, button, p, h1, h2, h3, li, address');
+  let over = -1;
+  function point(e: PointerEvent) {
+    if (held) {
+      aim(e.clientX, e.clientY);
+      if (ray.ray.intersectPlane(plane, tmp)) hoist.hold(tmp.x + held.dx, tmp.y + held.dy);
+      held.x = e.clientX;
+      held.y = e.clientY;
+      return;
+    }
+    if (e.pointerType !== 'mouse') return;
+    const hit = mine(e) ? find(e.clientX, e.clientY) : null;
+    document.documentElement.style.cursor = !hit ? '' : hit.kind === 'box' ? 'grab' : 'pointer';
+    const crate = hit?.kind === 'crate' ? hit.i : -1;
+    if (crate !== over) {
+      over = crate;
+      if (crate >= 0) yard.crates[crate].hop.speed = 2.2;
+      hooks.onCrate(crate < 0 ? null : crate, false);
+    }
+  }
+  function press(e: PointerEvent) {
+    sound.wake();
+    if (!mine(e) || e.button !== 0) return;
+    const hit = find(e.clientX, e.clientY);
+    if (hit?.kind !== 'box') return;
+    if (!ray.ray.intersectPlane(plane, tmp)) return;
+    held = { x: e.clientX, y: e.clientY, dx: hoist.hook - tmp.x, dy: hoist.y - tmp.y };
+    hoist.hold(hoist.hook, Math.max(hoist.y, 1.1));
+    sound.play('winch');
+    hooks.onGrab();
+    document.documentElement.style.cursor = 'grabbing';
+    e.preventDefault();
+  }
+  let start = { x: 0, y: 0 };
+  const note = (e: PointerEvent) => (start = { x: e.clientX, y: e.clientY });
+  function lift(e: PointerEvent) {
+    if (held) {
+      held = null;
+      hoist.let(spots[nearest(hoist.hook)]);
+      document.documentElement.style.cursor = '';
+      return;
+    }
+    if (e.type !== 'pointerup' || !mine(e)) return;
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) return;
+    const hit = find(e.clientX, e.clientY);
+    if (hit?.kind === 'room') rooms[hit.i].scene.act();
+    if (hit?.kind === 'crate') hooks.onCrate(hit.i, true);
+  }
+  // A finger on the container moves the container, anywhere else it scrolls the page
+  const touch = (e: TouchEvent) => {
+    const t = e.touches[0];
+    if (held || (mine(e) && e.touches.length === 1 && find(t.clientX, t.clientY)?.kind === 'box'))
+      e.preventDefault();
+  };
+  addEventListener('pointermove', point);
+  addEventListener('pointerdown', note);
+  addEventListener('pointerdown', press);
+  addEventListener('pointerup', lift);
+  addEventListener('pointercancel', lift);
+  addEventListener('touchstart', touch, { passive: false });
+  addEventListener('touchmove', touch, { passive: false });
+
+  let frame = 0;
+  let last = 0;
+  let time = 0;
+  let slow = 0;
+  let gone = false;
+
+  function step(dt: number) {
+    time += dt;
+    direct();
+    const spin = hoist.angle;
+    hoist.step(dt);
+    if (hoist.landed) {
+      const power = Math.min(1, hoist.landed / 6);
+      jolt.speed -= hoist.landed * 5;
+      swing.speed += 0.5 + hoist.landed * 0.12;
+      sound.play('land', power);
+      if (away) {
+        loaded = true;
+        sink.speed -= 1.6;
+      } else {
+        home = spots[nearest(hoist.x)];
+        hooks.onStand(nearest(hoist.x));
+      }
+    }
+    // Slides the last bit onto the middle of its spot
+    if (hoist.standing && !away && Math.abs(hoist.hook - home) > 0.001)
+      hoist.place(mix(home, hoist.hook, Math.exp(-dt * 9)), 0);
+    follow.to = away ? home : mix(hoist.x, hoist.hook, 0.4);
+    follow.step(dt);
+    jolt.step(dt);
+    sink.step(dt);
+    swing.speed += (hoist.angle - spin) * 5;
+    swing.step(dt);
+
+    const before = fold.value;
+    fold.step(dt);
+    if (before < 0.97 && fold.value >= 0.97 && fold.speed > 0.2) {
+      jolt.speed -= 9;
+      swing.speed += 0.9;
+      sound.play('land', 0.6);
+    }
+    const open = Math.min(1, Math.max(0, fold.value));
+    container.fold(open);
+    container.door(away ? 0 : ease(part(p, SKILLS - 1.2, SKILLS - 0.35)));
+    container.lamps.forEach((lamp, i) => (lamp.rotation.z = swing.value * (0.8 + i * 0.08)));
+
+    // Four cables hold it flatter than one would, and a corner never goes into the ground
+    const tilt = hoist.angle * 0.42;
+    const y =
+      Math.max(hoist.y, reach.floor + Math.sin(Math.abs(tilt)) * (LONG / 2)) +
+      (away && hoist.standing ? sink.value * 0.1 : 0);
+    container.group.position.set(hoist.x, y, 0);
+    container.group.rotation.z = tilt;
+    const up = Math.max(0, free.step(dt)) * 6;
+    crane.set(hoist.hook, hoist.x - Math.sin(tilt) * HIGH, y + Math.cos(tilt) * HIGH + up, tilt);
+    port.step(dt, time);
+    yard.group.position.x = home;
+    yard.group.visible = p > SKILLS - 1.5;
+    port.clear(
+      yard.group.visible ? nearest(home) + 1 : -1,
+      phone && hoist.standing ? part(p, 0.3, 0.9) : 1,
+    );
+    if (yard.group.visible) yard.step(dt, time);
+    const near = p - FIRST;
+    rooms.forEach((room, i) => {
+      room.group.visible = open > 0.02 && (phone ? Math.abs(near - i) < 1.6 : true);
+      if (open > 0.02 && Math.abs(near - i) < 2.2) room.step(dt);
+    });
+  }
+
+  function draw(stamp: number) {
+    frame = requestAnimationFrame(draw);
+    const real = last ? (stamp - last) / 1000 : 0.016;
+    last = stamp;
+    const dt = Math.min(0.12, real);
+    if (canvas.clientWidth !== wide || canvas.clientHeight !== high) measure();
+    const to = where();
+    p = calm ? Math.round(to) : mix(to, p, Math.exp(-dt * 9));
+    if (Math.abs(p - to) < 0.0005) p = to;
+    step(dt);
+    look();
+    renderer.render(scene, camera);
+    // A picture that keeps up matters more than a sharp one
+    if (time > 4) {
+      slow = real > 0.026 ? slow + 1 : Math.max(0, slow - 0.5);
+      if (slow > 50 && ratio > 1) {
+        ratio = Math.max(1, ratio * 0.75);
+        renderer.setPixelRatio(ratio);
+        wide = 0;
+        slow = 0;
+      }
+    }
+  }
+  const lost = (e: Event) => {
+    e.preventDefault();
+    cancelAnimationFrame(frame);
+    if (!gone) hooks.onLost();
+  };
+  canvas.addEventListener('webglcontextlost', lost);
+
+  measure();
+  container.fold(0.5);
+  step(0);
+  look();
+  let first: ReturnType<typeof setTimeout>;
+  void renderer.compileAsync(scene, camera).then(() => {
+    if (gone) return;
+    renderer.render(scene, camera);
+    hooks.onFirstFrame();
+    frame = requestAnimationFrame(draw);
+    if (arrive) first = setTimeout(() => !held && hoist.held && hoist.let(home), 1100);
+  });
+  if (process.env.NODE_ENV !== 'production')
+    Object.assign(window, {
+      port: { hoist, state: () => ({ p, x: hoist.x, y: hoist.y, home, away, loaded }) },
+    });
+
+  return {
+    act: (i) => rooms[i]?.scene.act(),
+    hop(i) {
+      yard.crates[i].hop.speed = 2.6;
+    },
+    put(i) {
+      if (p > 1.12) return;
+      if (calm) {
+        home = spots[i];
+        hoist.place(home, 0);
+        hooks.onStand(i);
+        return;
+      }
+      hoist.hold(spots[i], 3);
+      const go = () => {
+        if (gone || held) return;
+        if (Math.abs(hoist.hook - spots[i]) < 0.6) hoist.let(spots[i]);
+        else setTimeout(go, 60);
+      };
+      setTimeout(go, 500);
+    },
+    dispose() {
+      gone = true;
+      clearTimeout(first);
+      cancelAnimationFrame(frame);
+      removeEventListener('pointermove', point);
+      removeEventListener('pointerdown', note);
+      removeEventListener('pointerdown', press);
+      removeEventListener('pointerup', lift);
+      removeEventListener('pointercancel', lift);
+      removeEventListener('touchstart', touch);
+      removeEventListener('touchmove', touch);
+      canvas.removeEventListener('webglcontextlost', lost);
+      document.documentElement.style.cursor = '';
+      scene.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        mesh.geometry?.dispose();
+        const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const m of list as THREE.MeshStandardMaterial[]) {
+          m?.map?.dispose();
+          m?.dispose();
+        }
+      });
+      renderer.dispose();
+    },
+  };
+}
