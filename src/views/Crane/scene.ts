@@ -79,11 +79,12 @@ export function startPort(
   let home = spots[4];
   let away = false;
   const arrive = p < 0.6 && !calm;
-  hoist.place(home, arrive ? 3.6 : 0);
 
   let wide = 0;
   let high = 0;
   let phone = false;
+  // A phone has no room above it: any higher and the name goes behind the menu
+  const height = (y: number) => (phone ? Math.min(1.7, y) : y);
   let stops: Pose[] = [];
   const eye = new THREE.Vector3();
   const at = new THREE.Vector3();
@@ -274,7 +275,7 @@ export function startPort(
       if (p > JOBS + 0.5) {
         const x = home + TRUCK;
         if (Math.abs(hoist.hook - x) < 0.5 && Math.abs(hoist.angle) < 0.06) hoist.let(x);
-        else if (hoist.held || hoist.standing) hoist.hold(x, 3.4);
+        else if (hoist.held || hoist.standing) hoist.hold(x, height(3.4));
       } else {
         loaded = false;
         hoist.hold(home + TRUCK - 9, 5.4);
@@ -346,7 +347,7 @@ export function startPort(
       aim(e.clientX, e.clientY);
       if (!ray.ray.intersectPlane(plane, tmp)) return;
       const x = phone ? held.from + haul(e.clientX - held.x, wide) : tmp.x + held.dx;
-      hoist.hold(x, tmp.y + held.dy);
+      hoist.hold(x, height(tmp.y + held.dy));
       return;
     }
     if (carrying) {
@@ -582,6 +583,7 @@ export function startPort(
   canvas.addEventListener('webglcontextlost', lost);
 
   measure();
+  hoist.place(home, arrive ? height(3.6) : 0);
   container.fold(0.5);
   step(0);
   look();
@@ -612,7 +614,7 @@ export function startPort(
         hooks.onStand(i);
         return;
       }
-      hoist.hold(spots[i], 3);
+      hoist.hold(spots[i], height(3));
       const go = () => {
         if (gone || held) return;
         if (Math.abs(hoist.hook - spots[i]) < 0.6) hoist.let(spots[i]);
