@@ -51,8 +51,10 @@ export const parts = {
   legsLeft: { mid: v(-0.24, top + 1.4, 4.4), size: v(0.26, 1.1, 4.9) },
   legsRight: { mid: v(2.24, top + 1.4, 4.4), size: v(0.26, 1.1, 4.9) },
   can: { mid: v(1, top + 2.22, 3.4), size: v(1.8, 0.3, 2.4) },
-  low: { mid: v(0, 2.4, 3.6), size: v(WIDE - 0.9, 3.9, THICK) },
-  usb: { mid: v(6.4, THICK + 0.55, -1.6), size: v(4, 0.95, 1.7), turn: v(0, 0.35, 0) },
+  low: { mid: v(0, 1.75, 3.6), size: v(WIDE - 0.9, 2.6, THICK) },
+  usb: { mid: v(5.9, THICK + 1.1, -1.2), size: v(4, 0.95, 1.7) },
+  // What the box ran on during the hackathon
+  bank: { mid: v(9.7, THICK + 1.15, -2.6), size: v(3.8, 2.3, 9.6) },
 } satisfies Record<string, Part>;
 
 const walls: Part[] = [
@@ -198,8 +200,8 @@ function wiring() {
         v(-8.4, 1.2, -4.6),
         v(-6, 0.7, -1.4),
         v(-2, 0.72, -2.6),
-        v(1.6, 0.74, -1),
-        v(4.8, 0.9, -1.1),
+        v(1.2, 0.8, -1.3),
+        v(4.2, 1.55, -1.2),
       ],
       60,
     ),
@@ -300,14 +302,14 @@ export function plan() {
     v(-4.2, THICK, -9.4),
     v(-10, THICK, -6),
     v(-10.4, THICK, 2.6),
-    v(-10.4, 2.4, 3.6 - over),
-    v(-10.4, 4.35, 3.6),
-    v(-10.4, 2.4, 3.6 + over),
+    v(-10.4, 1.8, 3.6 - over),
+    v(-10.4, 3.05, 3.6),
+    v(-10.4, 1.8, 3.6 + over),
     v(-10, THICK, 5),
     v(-6, THICK, 9.8),
     v(-6, THICK / 2, DEEP / 2),
     v(-6, 0, 12),
-    v(1, 0, 17),
+    v(-2.7, 0, 16.6),
     'contact',
   ];
   const spots = route.filter((r) => typeof r !== 'string');

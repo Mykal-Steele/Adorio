@@ -73,7 +73,12 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgb(22 9 6 / 0.94) 24%, rgb(22 9 6 / 0.72) 36%, transparent 54%);
+  background: linear-gradient(
+    90deg,
+    rgb(22 9 6 / 0.96) 30%,
+    rgb(22 9 6 / 0.84) 39%,
+    transparent 56%
+  );
   transition: opacity 0.4s;
 }
 .page[data-free='true'] .stage::after {
@@ -247,9 +252,21 @@
 }
 .jobs {
   display: grid;
-  gap: 11px;
-  font-size: 16px;
-  line-height: 1.36;
+  gap: 9px;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.jobs button {
+  font: inherit;
+  text-align: left;
+}
+.jobs li:not([data-on='true']) p {
+  display: none;
+}
+.jobs li:not([data-on='true']) button {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
 }
 .jobs li {
   display: grid;
@@ -344,7 +361,7 @@
     font-size: 31px;
   }
   .stage::after {
-    background: linear-gradient(transparent 46%, rgb(22 9 6 / 0.9) 58%);
+    display: none;
   }
   .top {
     padding: 8px;
@@ -365,10 +382,18 @@
     left: var(--edge);
     right: var(--edge);
     width: auto;
-    top: 56svh;
+    top: var(--at, 56svh);
     bottom: 14px;
     justify-content: flex-start;
     gap: 9px;
+    isolation: isolate;
+  }
+  .words::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -58px calc(-1 * var(--edge)) -14px;
+    background: linear-gradient(transparent, rgb(22 9 6 / 0.93) 62px);
   }
   .lead {
     font-size: 17px;
@@ -376,6 +401,63 @@
   }
   .said {
     min-height: 0;
+  }
+  .try {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 4px 14px;
+  }
+  .act {
+    padding: 11px 15px !important;
+  }
+  .try .said {
+    min-height: 2.76em;
+    font-size: 15px;
+  }
+  .story {
+    min-height: 8.3em;
+  }
+  .group {
+    display: contents;
+  }
+  .group h3 {
+    display: none;
+  }
+  .group button {
+    padding: 4px 7px;
+  }
+  .others,
+  .papers {
+    gap: 8px 16px;
+  }
+  .others a,
+  .papers button {
+    font-size: 17px;
+  }
+  .others p,
+  .papers p {
+    margin-top: 1px;
+    font-size: 14.5px;
+    line-height: 1.26;
+  }
+  .jobs {
+    gap: 4px;
+    font-size: 16px;
+  }
+  .jobs li {
+    display: block;
+    line-height: 1.32;
+  }
+  .jobs h3 {
+    display: inline;
+    margin-right: 8px;
+  }
+  .jobs button {
+    display: inline;
+  }
+  .jobs span {
+    font-size: 14.5px;
+    white-space: nowrap;
   }
 }
 
@@ -399,6 +481,9 @@
   max-width: 760px;
   opacity: 1 !important;
   pointer-events: auto !important;
+}
+.page[data-mode='flat'] .jobs p {
+  display: block !important;
 }
 .page[data-mode='flat'] .sr {
   position: static;

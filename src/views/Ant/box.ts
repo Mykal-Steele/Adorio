@@ -21,8 +21,8 @@ import {
 const HALF = WIDE / 2;
 const top = FLOOR + THICK / 2;
 
-// The name, drawn on the lid like the hole for the screen was: with a ruler, a pencil and
-// lines that run past the corners. It's read from the low end.
+// The lid: pencil lines round the hole for the screen, and the printed sheet that's glued over
+// the card reader. It's read from the low end.
 function lettering() {
   const K = 2048 / LID.long;
   return paint(2048, Math.round(LID.deep * K), (g, w, h) => {
@@ -43,18 +43,33 @@ function lettering() {
         g.stroke();
       }
     };
+    // The sheet isn't quite straight, and the glue shows through along its edges
+    g.save();
+    g.translate(0, 7.6);
+    g.rotate(-0.012);
+    g.shadowColor = 'rgba(40,28,18,0.55)';
+    g.shadowBlur = 0.22 * K;
+    g.shadowOffsetY = 0.07 * K;
+    g.fillStyle = '#ffffff';
+    g.fillRect(-10.1, -3.9, 20.2, 7.8);
+    g.shadowColor = 'transparent';
+    g.strokeStyle = 'rgba(196,176,132,0.28)';
+    g.lineWidth = 0.5;
+    g.strokeRect(-9.7, -3.5, 19.4, 7);
     const name = 'Oakar Oo';
-    g.font = `800 6.3px ${type.text}`;
-    g.letterSpacing = '-0.16px';
-    const long = g.measureText(name).width;
-    const x = -long / 2;
-    const base = 10.1;
-    const cap = 4.45;
-    line(-10.4, base, 10.4, base);
-    line(-10.4, base - cap, 10.4, base - cap);
-    for (const side of [x + 0.1, x + long - 0.1]) line(side, base - cap - 0.8, side, base + 0.8);
+    const size = 5;
+    g.font = `800 ${size}px ${type.text}`;
+    const fits = Math.min(1, 18.2 / g.measureText(name).width);
     g.fillStyle = '#15161a';
-    g.fillText(name, x, base);
+    g.textAlign = 'center';
+    g.save();
+    g.scale(fits, fits);
+    g.fillText(name, 0, 0.9 / fits);
+    g.restore();
+    g.font = `600 1.35px ${type.text}`;
+    g.fillText('Tap your card here', 0, 2.95);
+    g.restore();
+    g.textAlign = 'left';
     // Guides for the screen's hole, and what was written next to it
     const s = parts.screen.size;
     const [cx, cy] = [2, -4];
@@ -260,8 +275,30 @@ export function createBox(scene: THREE.Scene, wires: Wire[]) {
 
   // Downstairs
   {
+    const { mid, size } = parts.bank;
+    const bank = group(root, mid.x, mid.y, mid.z);
+    const r = 0.55;
+    const s = new THREE.Shape();
+    const [a, b] = [size.x / 2 - r, size.y / 2 - r];
+    for (const [x, y, from] of [
+      [a, b, 0],
+      [-a, b, 1],
+      [-a, -b, 2],
+      [a, -b, 3],
+    ])
+      s.absarc(x, y, r, (from * Math.PI) / 2, ((from + 1) * Math.PI) / 2, false);
+    const shell = new THREE.ExtrudeGeometry(s, { depth: size.z, bevelEnabled: false });
+    add(shell, std({ color: '#26282e', roughness: 0.55 }), bank, 0, 0, -size.z / 2);
+    for (let i = 0; i < 4; i++) {
+      const on = i < 3;
+      const m = new THREE.MeshStandardMaterial({
+        color: on ? '#bfe6ff' : '#4a4d55',
+        emissive: on ? '#7ecbff' : '#000000',
+        emissiveIntensity: 1.6,
+      });
+      add(new THREE.SphereGeometry(0.1, 12, 8), m, bank, -0.9 + i * 0.42, size.y / 2, 3.6);
+    }
     const g = group(root, parts.usb.mid.x, parts.usb.mid.y, parts.usb.mid.z);
-    g.rotation.y = parts.usb.turn.y;
     add(
       new THREE.CapsuleGeometry(0.47, 1.9, 6, 16).rotateZ(Math.PI / 2).scale(1, 1, 1.7),
       black,

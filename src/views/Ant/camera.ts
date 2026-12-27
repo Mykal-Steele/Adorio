@@ -11,6 +11,8 @@ export interface Room {
   aspect: number;
   wide: number;
   tall: number;
+  // The same for each stop, when some words need more room than others
+  talls?: number[];
 }
 export interface Shot {
   eye: Vector3;
@@ -52,16 +54,21 @@ const poses: Record<string, Pose> = {
     14,
     12.5,
   ),
-  'city-wallet': pose(lid(6, -0.5, 3), v(0.12, -0.62, 1), HANG, 9.5, 8),
-  'class-bot': pose(lid(-3.4, -0.7, -1.6), v(0.75, -0.75, 0.9), HANG, 10, 8.5),
-  homes: pose(v(-3.1, top + 0.9, 2.4), v(0.2, 0.7, 1), STAND, 9.5, 9),
+  'city-wallet': pose(lid(4.4, -0.5, 3), v(0.05, -0.66, 1), HANG, 10, 8),
+  'class-bot': pose(lid(-1.2, -0.7, -2.8), v(-0.12, -0.62, 1), HANG, 10.5, 8.5),
+  homes: pose(v(-3.1, top + 0.9, 3.6), v(-0.3, 1.3, 0.8), STAND, 9, 8.6),
   'coding-challenges': pose(v(1, top + 2, 4.4), v(0.4, 0.75, 1), STAND, 8, 7),
   'chess-engine': pose(v(4.3, top + 1, 4.4), v(0.15, 0.95, 0.85), STAND, 8, 7),
   skills: pose(v(0.6, top + 3.2, 4.4), v(0.55, 0.35, 1), STAND, 9, 8),
-  more: pose(v(0, 15.8, back), v(0.06, 0.06, 1), STAND, 11, 8.5),
-  work: pose(v(-1.6, 1.4, -2.6), v(0.12, 0.5, 1), STAND, 13, 9),
+  more: pose(v(0.2, 16, back), v(-0.05, 0.22, 1), STAND, 11.4, 8.5),
+  work: pose(v(-4.1, 2.2, -2.6), v(0.04, 0.34, 1), STAND, 15.5, 9),
   certificates: pose(v(0, 4.8, back), v(0.03, 0.12, 1), STAND, 12, 8.6),
   contact: pose(v(1.5, 6, 12), v(0.2, 0.33, 1), STAND, 30, 25),
+};
+
+// On a tall screen it looks from further away, and from high up the lid would be in between
+const onPhone: Record<string, Pose> = {
+  homes: pose(v(-3.1, top + 0.9, 2.6), v(-0.04, 0.95, 0.9), STAND, 9, 8.6),
 };
 
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
@@ -69,11 +76,13 @@ const smooth = (t: number) => t * t * (3 - 2 * t);
 
 export function createCamera({ way, marks, shell }: Plan, room: Room) {
   const last = stopNames.length - 1;
-  const fit = (p: Pose): Shot => {
-    const far = Math.max(p.tall / room.tall, p.wide / (room.aspect * room.wide)) / 2 / HALF;
+  const fit = (p: Pose, tall: number): Shot => {
+    const far = Math.max(p.tall / tall, p.wide / (room.aspect * room.wide)) / 2 / HALF;
     return { at: p.at.clone(), eye: p.at.clone().addScaledVector(p.way, far), up: p.up.clone() };
   };
-  const set = stopNames.map((name) => fit(poses[name]));
+  const set = stopNames.map((name, i) =>
+    fit((room.aspect < 0.85 && onPhone[name]) || poses[name], room.talls?.[i] ?? room.tall),
+  );
 
   function far(p: number) {
     const i = Math.min(last - 1, Math.floor(p));
@@ -139,20 +148,18 @@ export function createCamera({ way, marks, shell }: Plan, room: Room) {
   }
   const through = (at: number) => Math.abs(at - hole) < 11;
 
-  // Nearer to the ant when a wall is in the way
-  function clear(ant: Vector3, eye: Vector3) {
+  // How much of the line from the ant to the camera is free of walls
+  function open(ant: Vector3, eye: Vector3) {
     const line = eye.clone().sub(ant);
     const long = line.length();
     line.divideScalar(long);
     const spot = v(0, 0, 0);
     for (let d = 1.4; d < long; d += 0.2)
-      if (shell.far(spot.copy(ant).addScaledVector(line, d)) < 0.5) {
-        eye.copy(ant).addScaledVector(line, d - 0.2);
-        return;
-      }
+      if (shell.far(spot.copy(ant).addScaledVector(line, d)) < 0.5) return (d - 0.2) / long;
+    return 1;
   }
 
-  function shot(p: number): Shot {
+  function free(p: number): Shot {
     const i = Math.min(last - 1, Math.floor(p));
     const t = clamp(p - i);
     const [a, b] = [set[i], set[i + 1]];
@@ -171,8 +178,32 @@ export function createCamera({ way, marks, shell }: Plan, room: Room) {
     const long = Math.exp((d.long + (e.long - d.long) * s) * (1 - w) + f.long * w);
     const out: Shot = { eye: v(0, 0, 0), at: one('at'), up: one('up').normalize() };
     out.eye.copy(out.at).addScaledVector(to, long);
-    if (!through(far(p))) clear(way.spot(far(p)).at, out.eye);
     return out;
   }
+
+  // It comes nearer before a wall gets in the way and backs off after it, so nothing jumps
+  const GRID = 0.02;
+  const NEAR = 5;
+  const count = Math.round(last / GRID) + 1;
+  const around = (list: number[], i: number) => list.slice(Math.max(0, i - NEAR), i + NEAR + 1);
+  const own = Array.from({ length: count }, (_, i) => {
+    const at = far(i * GRID);
+    return through(at) ? 1 : open(way.spot(at).at, free(i * GRID).eye);
+  });
+  const least = own.map((_, i) => Math.min(...around(own, i)));
+  const leash = least.map((_, i) => {
+    const some = around(least, i);
+    return some.reduce((a, b) => a + b, 0) / some.length;
+  });
+  function shot(p: number): Shot {
+    const out = free(p);
+    const f = clamp(p / last) * (count - 1);
+    const i = Math.min(count - 2, Math.floor(f));
+    const k = leash[i] + (leash[i + 1] - leash[i]) * (f - i);
+    if (k < 1) out.eye.lerp(way.spot(far(p)).at, 1 - k);
+    return out;
+  }
+  // The same for walking around freely
+  const clear = (ant: Vector3, eye: Vector3) => eye.lerp(ant, 1 - open(ant, eye));
   return { far, shot, through, clear };
 }

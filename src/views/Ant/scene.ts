@@ -21,6 +21,9 @@ export interface Hooks {
   // How much of each stop's words can be read
   onLook(words: number[]): void;
   onPaper(i: number): void;
+  // How much height the words of each stop take, and where they can start
+  heights(): number[];
+  onPlace(stop: number, at: number): void;
   // Walking around on its own, away from the words
   onFree(free: boolean): void;
 }
@@ -34,6 +37,7 @@ export interface Running {
   home(host: number): void;
   light(skill: number): void;
   pick(name: number): void;
+  job(i: number): void;
   back(): void;
   dispose(): void;
 }
@@ -58,7 +62,7 @@ export function startBox(
   renderer.toneMapping = THREE.NeutralToneMapping;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(NIGHT);
-  scene.fog = new THREE.Fog(NIGHT, 60, 150);
+  const fog = (scene.fog = new THREE.Fog(NIGHT, 60, 150));
   const lens = new THREE.PerspectiveCamera(FOV, 1, 0.3, 400);
 
   const made = plan();
@@ -73,7 +77,7 @@ export function startBox(
   });
   stuff.fill(papers.names, papers.tapes, papers.photos);
 
-  scene.add(new THREE.HemisphereLight('#ffe9cf', '#3a2015', 0.55));
+  scene.add(new THREE.HemisphereLight('#fff3e4', '#4a3020', 0.6));
   const lamp = new THREE.SpotLight('#fff0da', 5200, 130, 0.42, 0.7, 1.75);
   lamp.position.set(20, 46, 44);
   lamp.target.position.set(0, 9, 0);
@@ -91,31 +95,37 @@ export function startBox(
     l.position.set(x, y, z);
     scene.add(l);
   };
-  glow(3, 16.2, -5, '#ffb45e', 95);
-  glow(-4, 6.4, -4, '#ff9d4a', 45);
+  glow(3, 16.2, -5, '#ffd9ad', 95);
+  glow(-3, 7.6, -1, '#ffdcb4', 75);
 
   let p = calm ? Math.round(where()) : where();
   let wide = 0;
   let high = 0;
-  let middle = [0.5, 0.5];
+  let phone = false;
+  // How far down the middle of the picture sits at each stop
+  let downs: number[] = [];
   let room: Room = { aspect: 1, wide: 1, tall: 1 };
   let camera = createCamera(made, room);
   function measure() {
     wide = canvas.clientWidth;
     high = canvas.clientHeight;
     const side = innerHeight < 500 && innerWidth > innerHeight;
-    const phone = !side && wide / high < 0.85;
-    room = {
-      aspect: wide / high,
-      wide: phone ? 1 : 0.6,
-      tall: phone ? 0.5 : 0.92,
-    };
-    middle = phone ? [0.5, 0.3] : [0.68, 0.52];
+    phone = !side && wide / high < 0.85;
+    room = { aspect: wide / high, wide: phone ? 1 : 0.6, tall: phone ? 0.5 : 0.92 };
+    downs = stopNames.map(() => 0.52);
+    if (phone) {
+      const head = 58 / high;
+      // The picture gets what the words leave, but never less than a quarter
+      room.talls = hooks.heights().map((need, i) => {
+        const free = Math.min(0.5, Math.max(0.24, (high - need - 22) / high - head));
+        downs[i] = head + free / 2;
+        hooks.onPlace(i, (head + free) * high + 6);
+        return free;
+      });
+    } else stopNames.forEach((_, i) => hooks.onPlace(i, 0));
     camera = createCamera(made, room);
     renderer.setSize(wide, high, false);
     lens.aspect = wide / high;
-    lens.setViewOffset(wide, high, (0.5 - middle[0]) * wide, (0.5 - middle[1]) * high, wide, high);
-    lens.updateProjectionMatrix();
   }
 
   // Walking on its own, to where you clicked
@@ -249,6 +259,8 @@ export function startBox(
   let now: Shot = camera.shot(p);
   const seen = { eye: new THREE.Vector3(), at: new THREE.Vector3(), up: new THREE.Vector3() };
   let told = '';
+  let slide = 0;
+  let sink = 0.5;
   function look(dt: number, hard = false) {
     now = walker ? follow(dt) : camera.shot(p);
     const k = hard || calm ? 1 : 1 - Math.exp(-dt * 11);
@@ -256,8 +268,17 @@ export function startBox(
     seen.at.lerp(now.at, k);
     seen.up.lerp(now.up, k).normalize();
     lens.position.copy(seen.eye);
+    // A tall screen looks from further away, and what it looks at stays as bright
+    fog.near = Math.max(60, seen.eye.distanceTo(seen.at) * 1.15);
+    fog.far = fog.near + 90;
     lens.up.copy(seen.up);
     lens.lookAt(seen.at);
+    const i = Math.min(downs.length - 2, Math.floor(p));
+    const down = walker ? 0.5 : downs[i] + (downs[i + 1] - downs[i]) * (p - i);
+    slide += ((walker ? 1 : 0) - slide) * k;
+    const mid = phone ? 0.5 : 0.68 - slide * 0.18;
+    sink += (down - sink) * k;
+    lens.setViewOffset(wide, high, (0.5 - mid) * wide, (0.5 - sink) * high, wide, high);
     const on = stopNames.map((_, i) => (walker ? 0 : 1 - part(Math.abs(p - i), 0.06, 0.26)));
     const text = on.map((n) => n.toFixed(2)).join();
     if (text !== told) {
@@ -354,6 +375,7 @@ export function startBox(
     },
     light: stuff.light,
     pick: stuff.pick,
+    job: stuff.job,
     back: () => walker && dark(where()),
     dispose() {
       gone = true;

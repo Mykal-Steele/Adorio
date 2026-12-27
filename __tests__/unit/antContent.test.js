@@ -56,7 +56,7 @@ describe('what the box shows', () => {
 describe('how it talks', () => {
   it('says what he led and built first', () => {
     const { lead } = rooms.find((r) => r.id === 'city-wallet');
-    expect(lead).toMatch(/^I led the three/);
+    expect(lead).toMatch(/^I led the team of three/);
   });
   it('never tells a story about the ant or the visitor', () => {
     expect(page.replace(/<[^>]+>/g, ' ')).not.toMatch(/\bants?\b/i);

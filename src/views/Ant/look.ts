@@ -27,7 +27,7 @@ export function plastic(
           'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
           `reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );
           float behind = saturate( dot( - geometryNormal, directLight.direction ) );
-          reflectedLight.directDiffuse += behind * directLight.color * vec3( 0.62, 0.52, 0.4 ) * BRDF_Lambert( material.diffuseColor );`,
+          reflectedLight.directDiffuse += behind * directLight.color * vec3( 0.6, 0.55, 0.48 ) * BRDF_Lambert( material.diffuseColor );`,
         ),
       )
       .replace(

@@ -53,6 +53,7 @@ export default function Ant() {
   const [photo, setPhoto] = useState(rooms[0].photo);
   const frame = useRef<HTMLDialogElement>(null);
 
+  const [job, setJob] = useState(0);
   const show = useCallback((next: (typeof rooms)[number]['photo']) => {
     setPhoto(next);
     frame.current?.showModal();
@@ -92,6 +93,13 @@ export default function Ant() {
             onHome: (i) => setSpot(i),
             onPaper: (i) => show(papers[i].photo),
             onFree: setFree,
+            heights: () =>
+              words.map((el) => {
+                const last = el.lastElementChild as HTMLElement;
+                const first = el.firstElementChild as HTMLElement;
+                return last.offsetTop + last.offsetHeight - first.offsetTop;
+              }),
+            onPlace: (i, at) => words[i].style.setProperty('--at', `${at.toFixed(0)}px`),
             onLook: (list) =>
               list.forEach((on, i) => {
                 const { style } = words[i];
@@ -216,8 +224,8 @@ export default function Ant() {
             Backend developer in Bangkok
           </h1>
           <p className={s.lead}>
-            I’m a third-year student looking for an internship from June 2027. Three of us built
-            this box in a week, and I put the rest of my projects inside.
+            I’m a third-year student looking for an internship from June 2027. Three of us built the
+            check-in box here in a week. My other projects are inside it.
           </p>
           <p>Scroll to go through it, or click anywhere to walk there.</p>
         </div>
@@ -241,8 +249,8 @@ export default function Ant() {
         <div className={s.words} data-words>
           <h2>This site</h2>
           <p className={s.lead}>
-            Adorio is this site and the apps on it. One command starts all of it on any host, so
-            I’ve moved it four times. When my Azure access ended, my free backup took over.
+            Adorio is this site and the apps on it. One command starts all of it on any host. I’ve
+            moved it four times. When my Azure access ended, my free backup took over.
           </p>
           <ul className={s.homes}>
             {homes.map((home, i) => (
@@ -332,9 +340,20 @@ export default function Ant() {
         <div className={s.words} data-words>
           <h2>Where I’ve worked and studied</h2>
           <ul className={s.jobs}>
-            {work.map(({ name, when, text }) => (
-              <li key={name}>
-                <h3>{name}</h3>
+            {work.map(({ name, when, text }, i) => (
+              <li key={name} data-on={job === i}>
+                <h3>
+                  <button
+                    type="button"
+                    aria-expanded={job === i}
+                    onClick={() => {
+                      setJob(i);
+                      running.current?.job(i);
+                    }}
+                  >
+                    {name}
+                  </button>
+                </h3>
                 <span>{when}</span>
                 <p>{text}</p>
               </li>

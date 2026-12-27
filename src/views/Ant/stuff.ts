@@ -165,7 +165,7 @@ export function createStuff(
     };
     show('ready');
 
-    // A student card that nobody owns
+    // A card that nobody owns
     const card = group(things.lid);
     add(box(5.4, 0.08, 8.5), plain('#1d50c9', 0.3), card);
     sheet(card, 8.5, 5.4, v(0, 0.04, 0), FAR, v(-1, 0, 0), (g, w, h) => {
@@ -178,7 +178,7 @@ export function createStuff(
       g.arc(1.75, 2.6, 0.55, 0, 7);
       g.ellipse(1.75, 4.4, 0.95, 1, 0, Math.PI, 0);
       g.fill();
-      words(g, 'Student card', 3.4, 2.5, 0.75, { colour: '#fff' });
+      words(g, 'NFC card', 3.4, 2.5, 0.75, { colour: '#fff' });
       words(g, 'Year 3', 3.4, 3.6, 0.6, { colour: '#cfdcfa', weight: 500 });
     });
     const y = new Spring(16, 60, 13);
@@ -234,7 +234,7 @@ export function createStuff(
       scene,
       3.1,
       1.25,
-      lid(9.6, under, 2.2),
+      lid(2, under, 2.4),
       v(-1, 0, 0).applyAxisAngle(v(0, 0, 1), -SLOPE),
       FAR,
       (g, w, h) => {
@@ -332,7 +332,9 @@ export function createStuff(
       words(g, '183', w / 2, 0.5, 0.5, { align: 'center' });
       words(g, 'hours', w / 2, 0.82, 0.32, { align: 'center' });
     });
-    const paper = sheet(scene, 2.7, 3.1, lid(0.6, under, -4.4), right, FAR, (g, w, h) => {
+    const paper = sheet(scene, 3.4, 3.9, lid(1.9, under, -3.6), right, FAR, (g, wide, high) => {
+      g.scale(wide / 2.7, wide / 2.7);
+      const [w, h] = [2.7, (high * 2.7) / wide];
       g.fillStyle = PAPER;
       g.fillRect(0, 0, w, h);
       words(g, 'Not allowed', w / 2, 0.55, 0.47, { align: 'center' });
@@ -562,18 +564,24 @@ export function createStuff(
     true,
   );
 
-  // Tape on the cable downstairs, one for each job
+  // Tape on the cable downstairs, one for each job. The one you read about stands up.
+  const flags: THREE.Group[] = [];
+  const grow: number[] = [];
+  const home: number[] = [];
+  let job = 0;
   const tape = (names: string[]) => {
     const cable = things.strands.find((s) => s.name === 'power')!.points;
     names.forEach((name, i) => {
       const p = cable[24 + i * 5];
-      const wide = 0.5 + name.length * 0.24;
+      const wide = 0.7 + name.length * 0.33;
       const flag = group(scene, p.x, p.y + 0.24, p.z);
-      flag.rotation.set(-0.45, -0.06 + (i % 2) * 0.12, 0);
-      const s = sheet(flag, wide, 0.72, v(0, 0.36, 0), X, v(0, 1, 0), (g, w, h) => {
+      flag.rotation.set(-0.3, -0.06 + (i % 2) * 0.12, 0);
+      flags.push(flag);
+      home.push(p.z);
+      const s = sheet(flag, wide, 1, v(0, 0.5, 0), X, v(0, 1, 0), (g, w, h) => {
         g.fillStyle = ['#ffd23c', '#fbf8ee'][i % 2];
         g.fillRect(0, 0, w, h);
-        words(g, name, w / 2, 0.5, 0.44, { align: 'center' });
+        words(g, name, w / 2, 0.71, 0.62, { align: 'center' });
       });
       s.material.side = THREE.DoubleSide;
     });
@@ -585,7 +593,7 @@ export function createStuff(
     sources.forEach(({ wide, high }, i) => {
       const k = Math.sqrt(6.2 / (wide * high));
       const [w, h] = [wide * k, high * k];
-      const m = std({ color: '#efece2', roughness: 0.7 });
+      const m = new THREE.MeshStandardMaterial({ color: '#efece2', roughness: 0.7 });
       const x = i < 4 ? -4.8 + i * 3.25 : -3.2 + (i - 4) * 3.25;
       const y = i < 4 ? 7.6 : 4.4;
       const mesh = add(new THREE.PlaneGeometry(w, h), m, scene, x, y, back + 0.03);
@@ -599,9 +607,9 @@ export function createStuff(
   const mail = sheet(scene, 10.6, 5.6, v(4.4, 0.06, 17.4), X, FAR, (g, w, h) => {
     g.fillStyle = PAPER;
     g.fillRect(0, 0, w, h);
-    words(g, 'Oakar Oo', 0.7, 1.7, 1.35, { weight: 800 });
-    words(g, 'me@oakar.dev', 0.7, 3.45, 1.35);
-    words(g, 'free from June 2027', 0.72, 4.75, 0.95, pencil);
+    words(g, 'Oakar Oo', 0.7, 1.75, 1.35, { weight: 800 });
+    words(g, 'me@oakar.dev', 0.7, 3.3, 1.15);
+    words(g, 'internship from June 2027', 0.72, 4.65, 0.82, pencil);
   });
   mail.mesh.rotateZ(0.07);
   const block = add(box(10.6, 0.05, 5.6), plain(PAPER, 0.8), scene, 4.4, 0.03, 17.4);
@@ -626,6 +634,7 @@ export function createStuff(
       picked = i;
       list.redraw();
     },
+    job: (i: number) => void (job = i),
     load(sources: { src: string }[], gone: () => boolean) {
       sources.forEach(({ src }, i) =>
         new THREE.TextureLoader().load(src, (map) => {
@@ -635,6 +644,10 @@ export function createStuff(
           const m = papers[i].material as THREE.MeshStandardMaterial;
           m.map = map;
           m.color.set('#ffffff');
+          // They hang in the shade, and they still have to be read
+          m.emissive.set('#ffffff');
+          m.emissiveMap = map;
+          m.emissiveIntensity = 0.38;
           m.needsUpdate = true;
         }),
       );
@@ -650,6 +663,13 @@ export function createStuff(
         if (Math.abs(p - stop) < 1.2) one.step(dt);
       });
       if (Math.abs(p - 4) < 1.2) homes.step(dt);
+      if (Math.abs(p - 9) < 1.2)
+        flags.forEach((flag, i) => {
+          grow[i] ??= 0;
+          grow[i] += ((i === job ? 1 : 0) - grow[i]) * (1 - Math.exp(-dt * 10));
+          flag.scale.setScalar(1 + grow[i] * 0.3);
+          flag.position.z = home[i] + grow[i] * 0.9;
+        });
       rainbow.forEach((s, i) => {
         heat[i] += ((i === chosen ? 1 : 0) - heat[i]) * (1 - Math.exp(-dt * 9));
         s.material.emissiveIntensity = heat[i] * 1.5;
