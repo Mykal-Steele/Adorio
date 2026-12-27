@@ -110,6 +110,11 @@
   background: var(--ink);
   font-weight: 650;
 }
+/* A row lies over the tall letters of the one above it, so its whole height is its own */
+.words li,
+.smalls li {
+  position: relative;
+}
 .words li {
   font-size: var(--word);
   height: var(--square);

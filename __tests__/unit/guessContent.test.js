@@ -32,7 +32,7 @@ describe('what the page shows', () => {
     ];
     for (const board of boards)
       expect([board, board in scenes || board in photos]).toEqual([board, true]);
-    for (const { id } of more) expect(labels[id]).toBeDefined();
+    for (const board of boards) expect([board, Boolean(labels[board]?.[0])]).toEqual([board, true]);
   });
   it('says what he led on the wallet before anything about how it works', () => {
     const wallet = works.find((w) => w.id === 'city-wallet');

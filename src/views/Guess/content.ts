@@ -348,6 +348,7 @@ export const labels: Record<string, [name: string, tools: string]> = {};
 for (const { word, tools, board, story } of works)
   for (const name of [board, ...story.map((part) => part.board)]) labels[name] = [word, tools];
 for (const { id, word, tools } of more) labels[id] = [word, tools];
+for (const { name, board } of jobs) labels[board] ??= [name.split(',')[0], ''];
 for (const { name, board } of papers) labels[board] = [board === 'meetup' ? 'Community' : name, ''];
 
 export const profiles = [
