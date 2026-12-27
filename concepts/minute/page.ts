@@ -22,8 +22,8 @@ const [first] = scenes;
 const body = `
 <header><nav aria-label="Main"><a href="#projects">Projects</a><a href="#work">Work</a><a href="#skills">Skills</a><a href="#contact">Contact</a>${to('Resume', '/resume', '')}</nav></header>
 <main>
-<section class="film" id="film" aria-label="The one-minute version">
-  <div class="stage" style="--ground:${first.ground};--words:${first.words}">
+<section class="film deck" id="film" aria-label="The one-minute version">
+  <div class="stage pin" style="--ground:${first.ground};--words:${first.words}">
     <svg class="art" viewBox="0 0 1000 800" aria-hidden="true"></svg>
     <div class="caption"><h1>${text(first.title)}</h1><p>${text(first.line)}</p></div>
     <div class="player">
@@ -34,6 +34,7 @@ const body = `
     </div>
   </div>
 </section>
+<div class="read">
 <section class="sheet" id="projects">
   <h2>Projects</h2>
   <ol class="rows">${projects.map((p) => `<li><h3>${text(p.name)}</h3><p>${text(p.text)}</p><p class="links">${to(p.goes!, p.href!, 'under')}<button type="button" class="under" data-from="${start(p.id)}" aria-label="Watch ${text(p.name)}">Watch at ${clock(start(p.id))}</button></p></li>`).join('')}</ol>
@@ -52,6 +53,7 @@ const body = `
   <p>I’m a third-year Computer Science student at KMUTT in Bangkok.</p>
   <p class="links">${reach.join('')}</p>
 </section>
+</div>
 </main>`;
 
 const page: Page = {

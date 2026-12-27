@@ -1,3 +1,5 @@
+@import '../shared/deck.css';
+
 @font-face {
   font-family: Londrina;
   src: url('/fonts/londrina.woff2') format('woff2');
@@ -88,13 +90,9 @@ nav [aria-current] {
   color: var(--paper);
 }
 
-.film {
-  height: calc(100svh + 5400px);
-}
 .stage {
-  position: sticky;
-  top: 0;
-  height: 100svh;
+  position: relative;
+  height: max(100svh, 560px);
   overflow: hidden;
   background: var(--ground);
   color: var(--words);
@@ -110,6 +108,7 @@ nav [aria-current] {
   height: 100%;
   min-height: 0;
   overflow: visible;
+  cursor: pointer;
 }
 .caption {
   align-self: center;
@@ -148,6 +147,7 @@ h1 {
   font-weight: 800;
 }
 .player ol {
+  touch-action: none;
   flex: 1;
   display: flex;
   gap: 5px;
@@ -322,7 +322,7 @@ dd {
   }
   .caption p {
     margin-top: 12px;
-    font-size: 20px;
+    font-size: min(20px, 4.9vw);
   }
   .player {
     flex-wrap: wrap;

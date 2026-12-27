@@ -1,66 +1,111 @@
+import { pileUp } from '../shared/deck';
 import { place } from './cut';
-import { clock, LONG, onTwos, sceneAt, scenes, type Scene } from './film';
+import { clock, LONG, onTwos, rests, sceneAt, scenes, stopAt, timeAt, type Scene } from './film';
 
 const $ = <T extends Element>(s: string) => document.querySelector<T>(s)!;
 const all = <T extends Element>(s: string) => [...document.querySelectorAll<T>(s)];
-const film = $<HTMLElement>('#film');
 const stage = $<HTMLElement>('.stage');
 const art = $<SVGElement>('.art');
+const caption = $<HTMLElement>('.caption');
 const [title, line] = [$('.caption h1'), $('.caption p')];
 const button = $<HTMLButtonElement>('#play');
 const time = $('.player output');
+const chapters = $<HTMLElement>('.player ol');
 const marks = all<HTMLElement>('.player i');
 const bar = $<HTMLMetaElement>('meta[name=theme-color]');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 let shown: Scene | undefined;
 let pieces: SVGGElement[] = [];
 let last = -1;
+// The moment on screen, in seconds
+let at = rests[0];
+const END = rests[rests.length - 1];
 
 function show(t: number) {
+  at = t;
   const frame = onTwos(t);
-  if (frame === last) return;
-  last = frame;
-  const scene = sceneAt(frame);
-  if (scene !== shown) {
-    shown = scene;
-    art.innerHTML = scene.parts.map((p) => `<g>${p.svg}</g>`).join('');
-    pieces = [...art.querySelectorAll<SVGGElement>(':scope > g')];
-    stage.style.setProperty('--ground', scene.ground);
-    stage.style.setProperty('--words', scene.words);
-    title.textContent = scene.title;
-    line.textContent = scene.line;
-    bar.content = scene.ground;
+  if (frame !== last) {
+    last = frame;
+    const scene = sceneAt(frame);
+    if (scene !== shown) {
+      shown = scene;
+      art.innerHTML = scene.parts.map((p) => `<g>${p.svg}</g>`).join('');
+      pieces = [...art.querySelectorAll<SVGGElement>(':scope > g')];
+      stage.style.setProperty('--ground', scene.ground);
+      stage.style.setProperty('--words', scene.words);
+      title.textContent = scene.title;
+      line.textContent = scene.line;
+      bar.content = scene.ground;
+    }
+    const own = frame - scene.from;
+    scene.parts.forEach((p, i) => {
+      const now = p.until !== undefined && own >= p.until ? null : place(p.keys, own);
+      pieces[i].style.display = now ? '' : 'none';
+      if (now)
+        pieces[i].setAttribute(
+          'transform',
+          `translate(${now.x.toFixed(1)} ${now.y.toFixed(1)}) rotate(${now.r.toFixed(1)}) scale(${now.s.toFixed(3)})`,
+        );
+    });
   }
-  const own = frame - scene.from;
-  scene.parts.forEach((p, i) => {
-    const at = p.until !== undefined && own >= p.until ? null : place(p.keys, own);
-    pieces[i].style.display = at ? '' : 'none';
-    if (at)
-      pieces[i].setAttribute(
-        'transform',
-        `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)}) rotate(${at.r.toFixed(1)}) scale(${at.s.toFixed(3)})`,
-      );
-  });
   marks.forEach((m, i) => {
     const s = scenes[i];
     m.style.scale = `${Math.min(Math.max((t - s.from) / (s.to - s.from), 0), 1)} 1`;
-    m.closest('button')!.toggleAttribute('aria-current', s === scene);
+    m.closest('button')!.toggleAttribute('aria-current', s === shown);
   });
   time.textContent = clock(t);
 }
 
-// Where you are on the page is where you are in the film
-const span = () => film.offsetHeight - innerHeight;
-const now = () => Math.min(Math.max(((scrollY - film.offsetTop) / span()) * LONG, 0), LONG);
-const goTo = (t: number) =>
-  scrollTo({ top: film.offsetTop + (t / LONG) * span() + 1, behavior: 'instant' });
-
 let playing = 0;
-let spot = 0;
+let until = 0;
+// The whole film moves the page along. One scene plays where it is
+let whole = false;
 let before = 0;
-let left = 0;
+// The page follows the film, and the film doesn't answer that
+let led = false;
+
+const links = all<HTMLAnchorElement>('nav a[href^="#"]');
+function move(q: number, deep: number) {
+  let id = '';
+  if (deep > 0)
+    for (const a of links)
+      if (document.getElementById(a.hash.slice(1))!.getBoundingClientRect().top < innerHeight * 0.4)
+        id = a.hash;
+  for (const a of links)
+    if (a.hash === id) a.setAttribute('aria-current', 'true');
+    else a.removeAttribute('aria-current');
+  if (playing || led) return;
+  show(timeAt(q));
+  label();
+}
+
+const film = pileUp({
+  ids: scenes.map(() => ''),
+  ms: 800,
+  fits() {
+    // Every scene's words have to fit where they stand, and leave room for the picture
+    const room = stage.clientHeight - 180;
+    const was = [title.textContent, line.textContent];
+    const ok = scenes.every((s) => {
+      title.textContent = s.title;
+      line.textContent = s.line;
+      const phone = innerWidth <= 860;
+      return caption.scrollHeight <= (phone ? 230 : room) && (!phone || room > 370);
+    });
+    [title.textContent, line.textContent] = was;
+    return ok;
+  },
+  move,
+});
+
 function label() {
-  button.textContent = playing ? 'Pause' : now() >= LONG - 0.1 ? 'Again' : 'Play';
+  button.textContent = playing ? 'Pause' : at >= END - 0.05 ? 'Again' : 'Play';
+}
+function lead() {
+  led = true;
+  if (film.live) film.pull(stopAt(at));
+  requestAnimationFrame(() => (led = false));
 }
 function stop() {
   cancelAnimationFrame(playing);
@@ -68,75 +113,100 @@ function stop() {
   label();
 }
 function run(ms: number) {
-  // Find-in-page, the scrollbar or a screen reader moved the page
-  if (Math.abs(scrollY - left) > 2) return stop();
-  spot += Math.min(ms - before, 100) / 1000;
+  at += Math.min(ms - before, 100) / 1000;
   before = ms;
-  goTo(Math.min(spot, LONG));
-  left = scrollY;
-  if (spot >= LONG) return stop();
+  if (at >= until) {
+    show(until);
+    if (whole) lead();
+    stop();
+    // On a stop the page rests, so the next scroll goes on from there
+    if (film.live) film.rest(Math.round(stopAt(at)));
+    return;
+  }
+  show(at);
+  if (whole) lead();
   playing = requestAnimationFrame(run);
 }
-function play() {
-  spot = now() >= LONG - 0.1 ? 0 : now();
+function play(from: number, to = END) {
+  cancelAnimationFrame(playing);
+  until = to;
+  whole = to === END && from < scenes[scenes.length - 1].from;
+  at = from;
   before = performance.now();
-  left = scrollY;
   playing = requestAnimationFrame(run);
   label();
 }
+// One scene from its start to its finished picture, without moving the page
+function again(k: number) {
+  if (film.live) film.pull(k);
+  else stage.scrollIntoView({ behavior: 'instant' });
+  if (calm.matches) return show(rests[k]);
+  play(scenes[k].from, rests[k]);
+}
 
-button.addEventListener('click', () => (playing ? stop() : play()));
-all<HTMLElement>('[data-from]').forEach((b) =>
+button.addEventListener('click', () => {
+  if (playing) return stop();
+  play(at >= END - 0.05 ? 0 : at);
+});
+all<HTMLElement>('.links [data-from]').forEach((b) =>
   b.addEventListener('click', () => {
-    stop();
-    goTo(Number(b.dataset.from));
-    play();
+    again(scenes.findIndex((s) => s.from === Number(b.dataset.from)));
   }),
 );
-// Anyone who starts to move the page takes over
+art.addEventListener('click', () => again(scenes.indexOf(sceneAt(at))));
+
+// The bar: press a scene to see it, or drag through the film
+let held: { x: number; moved: boolean } | null = null;
+const under = (x: number) => {
+  const { left, width } = chapters.getBoundingClientRect();
+  return Math.min(Math.max((x - left) / width, 0), 1) * LONG;
+};
+chapters.addEventListener('pointerdown', (e) => {
+  if (e.button) return;
+  held = { x: e.clientX, moved: false };
+  chapters.setPointerCapture(e.pointerId);
+});
+chapters.addEventListener('pointermove', (e) => {
+  if (!held || (!held.moved && Math.abs(e.clientX - held.x) < 4)) return;
+  held.moved = true;
+  stop();
+  show(under(e.clientX));
+  label();
+  lead();
+});
+function drop(e: PointerEvent) {
+  if (!held) return;
+  const { moved } = held;
+  held = null;
+  const k = scenes.indexOf(sceneAt(moved ? at : under(e.clientX)));
+  if (e.type === 'pointerup' && !moved) again(k);
+  else if (film.live) film.rest(k);
+  else show(rests[k]);
+}
+chapters.addEventListener('pointerup', drop);
+chapters.addEventListener('pointercancel', drop);
+// Enter and Space on a scene. A mouse click has already been answered above
+chapters.addEventListener('click', (e) => {
+  const mark = (e.target as Element).closest<HTMLElement>('[data-from]');
+  if (e.detail === 0 && mark) again(scenes.findIndex((s) => s.from === Number(mark.dataset.from)));
+});
+
+// Anyone who moves the page takes over
 for (const kind of ['wheel', 'touchstart', 'keydown'] as const)
   addEventListener(
     kind,
     (e) => {
-      if (!playing || (e.target as Element).closest?.('.player')) return;
+      if (!playing || (e.target as Element).closest?.('.player, .art')) return;
       if (e instanceof KeyboardEvent && e.key === 'Tab') return;
       stop();
     },
-    { passive: true },
+    { passive: true, capture: true },
   );
-addEventListener('pointerdown', (e) => {
-  if (playing && e.pointerType === 'mouse' && e.clientX >= document.documentElement.clientWidth)
-    stop();
-});
 addEventListener('click', (e) => {
   if (playing && (e.target as Element).closest('nav a')) stop();
 });
 addEventListener('visibilitychange', () => document.hidden && playing && stop());
 
-const links = all<HTMLAnchorElement>('nav a[href^="#"]');
-function where() {
-  let id = '';
-  for (const a of links)
-    if ($<HTMLElement>(a.hash).getBoundingClientRect().top < innerHeight * 0.4) id = a.hash;
-  for (const a of links)
-    if (a.hash === id) a.setAttribute('aria-current', 'true');
-    else a.removeAttribute('aria-current');
-}
-
-addEventListener(
-  'scroll',
-  () => {
-    if (scrollY <= film.offsetTop + span() + innerHeight) show(now());
-    if (!playing) label();
-    where();
-  },
-  { passive: true },
-);
-
-document.fonts.ready.then(() => {
-  show(now());
-  label();
-  where();
-  if (scrollY < 4 && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-    play();
-});
+show(at);
+label();
+document.fonts.ready.then(() => scrollY < 4 && !document.hidden && again(0));

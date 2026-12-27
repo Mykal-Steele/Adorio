@@ -9,7 +9,16 @@ import {
   smaller,
 } from '../../concepts/shared/facts.ts';
 import { cut, place } from '../../concepts/minute/cut.ts';
-import { clock, FRAME, onTwos, scenes, sceneAt } from '../../concepts/minute/film.ts';
+import {
+  clock,
+  FRAME,
+  onTwos,
+  rests,
+  scenes,
+  sceneAt,
+  stopAt,
+  timeAt,
+} from '../../concepts/minute/film.ts';
 import page from '../../concepts/minute/page.ts';
 
 describe('the film', () => {
@@ -54,6 +63,38 @@ describe('the film', () => {
           if (now) for (const v of Object.values(now)) expect(Number.isFinite(v)).toBe(true);
           expect(p.svg).not.toMatch(/NaN|undefined/);
         }
+  });
+});
+
+describe('the stops of the page', () => {
+  const picture = (s, own) =>
+    s.parts.map((p) => (p.until !== undefined && own >= p.until ? null : place(p.keys, own)));
+  it('should stop once in every scene, when its picture is finished', () => {
+    expect(rests.length).toBe(scenes.length);
+    scenes.forEach((s, i) => {
+      expect(sceneAt(rests[i])).toBe(s);
+      expect(picture(s, rests[i] - s.from)).toEqual(picture(s, s.long - FRAME / 2));
+    });
+  });
+  it('should play the next scene from its start on the way to its stop, and back again', () => {
+    for (let k = 0; k < scenes.length - 1; k++) {
+      expect(timeAt(k)).toBe(rests[k]);
+      let last = -1;
+      for (let q = k; q <= k + 1; q += 0.02) {
+        expect(timeAt(q)).toBeGreaterThan(last);
+        last = timeAt(q);
+      }
+      const mostly = sceneAt(timeAt(k + 0.12));
+      expect(mostly).toBe(scenes[k + 1]);
+    }
+    expect(timeAt(99)).toBe(rests.at(-1));
+    expect(timeAt(-1)).toBe(rests[0]);
+  });
+  it('should know which part of the page any moment of the film belongs to', () => {
+    for (const q of [0, 0.4, 1, 3.7, scenes.length - 1])
+      expect(stopAt(timeAt(q))).toBeCloseTo(q, 6);
+    expect(stopAt(0)).toBe(0);
+    expect(stopAt(60)).toBe(scenes.length - 1);
   });
 });
 
@@ -108,7 +149,7 @@ describe('what the page has to hold before any script runs', () => {
       expect(words).toContain(name);
     for (const note of Object.values(skillNotes)) expect(words).toContain(note);
   });
-  it('should have a button to stop the film', () => {
+  it('should have a button that plays and stops the film', () => {
     expect(page.body).toMatch(/<button[^>]*id="play"/);
   });
   it('should give the ways to reach him', () => {

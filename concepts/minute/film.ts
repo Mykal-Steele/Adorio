@@ -14,6 +14,32 @@ export const scenes: Scene[] = made.map((s) => {
 });
 export const LONG = at;
 
+// The moment each scene is finished and nothing moves any more. The page stops there
+export const rests = scenes.map((s) => {
+  const moves = s.parts.flatMap((p) => [p.until ?? 0, ...p.keys.map((k) => k[0])]);
+  return Math.min(s.from + Math.max(...moves) + FRAME, s.to - FRAME);
+});
+// How much of the way to the next stop still shows the last picture
+const HOLD = 0.08;
+export function timeAt(q: number) {
+  const k = Math.min(Math.max(Math.floor(q), 0), rests.length - 1);
+  const part = q - k;
+  if (part <= 0 || k === rests.length - 1) return rests[k];
+  const cut = scenes[k].to;
+  return part < HOLD
+    ? rests[k] + (part / HOLD) * (cut - rests[k])
+    : cut + ((part - HOLD) / (1 - HOLD)) * (rests[k + 1] - cut);
+}
+export function stopAt(t: number) {
+  const k = rests.findLastIndex((r) => t >= r);
+  if (k < 0) return 0;
+  if (k === rests.length - 1) return k;
+  const cut = scenes[k].to;
+  return t < cut
+    ? k + ((t - rests[k]) / (cut - rests[k])) * HOLD
+    : k + HOLD + ((t - cut) / (rests[k + 1] - cut)) * (1 - HOLD);
+}
+
 export const sceneAt = (t: number) => scenes.findLast((s) => t >= s.from) ?? scenes[0];
 export const onTwos = (t: number) => Math.floor(t / FRAME + 1e-6) * FRAME;
 export function clock(t: number) {
