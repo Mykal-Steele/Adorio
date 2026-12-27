@@ -536,7 +536,7 @@ html[data-hand='finger']:has(.page) {
     gap: 7px;
   }
 }
-@media (max-aspect-ratio: 17/20) and (max-height: 650px) {
+@media (max-aspect-ratio: 17/20) and (max-height: 700px) {
   .others p {
     display: none;
   }
@@ -597,6 +597,18 @@ html[data-hand='finger']:has(.page) {
   }
   .story {
     min-height: 6.9em;
+  }
+}
+@media (max-aspect-ratio: 17/20) and (max-height: 650px) {
+  .jobs {
+    gap: 3px;
+    font-size: 15px;
+  }
+  .page .jobs h3 {
+    font-size: 15px;
+  }
+  .jobs li {
+    line-height: 1.24;
   }
 }
 @media (min-aspect-ratio: 17/20) and (max-height: 480px) {

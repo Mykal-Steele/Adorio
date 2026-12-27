@@ -2,32 +2,32 @@
 
 Newest first. Entries marked **before launch** have to be done before this goes live.
 
-## The box is drawn all the time
+## The first picture is only a dark square (before launch)
 
-- Added: 2026-12-27
-- Where: `src/views/Ant/scene.ts`
-- What was skipped: drawing only when something moves
-- Why: new concepts come first, this one gets it when it's picked
-- Risk: 57,120 draw calls in two seconds at rest, mostly for the walking ant
-- Fix: let the ant sit down after a few quiet seconds and stop drawing until the page moves
+- Added: 2026-12-28
+- Where: `public/ant/still.webp`, `public/ant/still-phone.webp`
+- What was skipped: pictures of the first page, shown until the box is drawn
+- Why: the work stopped for the night
+- Risk: until the drawing is ready the right half of the first page is plain dark
+- Fix: photograph the first page of a build without its words, at 1600x900 and 390x844, and save them there
 
-## The start is stuck for half a second
+## Speed and scroll feel of the new version aren't measured (before launch)
 
-- Added: 2026-12-27
-- Where: `src/views/Ant/scene.ts`, `src/views/Ant/ant.ts`
-- What was skipped: working out the ant's way before the visit
-- Why: new concepts come first, this one gets it when it's picked
-- Risk: about 600 ms in which the page doesn't answer
-- Fix: save the finished way as a file at build time, see the entry about working it out in the browser
+- Added: 2026-12-28
+- Where: `src/views/Ant/scene.ts`, `src/views/Ant/hand.ts`
+- What was skipped: frame times and the trackpad checks on a computer with a real graphics chip
+- Why: the laptop was short on memory, and the Dell draws in software
+- Risk: a page turn can stutter on a weak computer without anyone having seen it
+- Fix: run `turn-speed`, `handover`, `pages`, `throw` and `past` from the research folder's `rig/` against a build
 
-## The way through the box is worked out in the browser on every visit
+## On a phone held sideways the words scroll on their own
 
-- Added: 2026-12-27
-- Where: `src/views/Ant/place.ts` (`plan`), `src/views/Ant/camera.ts` (`createCamera`)
-- What was skipped: working out the trail and the camera's leash once, at build time
-- Why: the box still changes while the concept is being made
-- Risk: about a quarter of a second of blocked page on a laptop before the first picture, and more on a slow phone
-- Fix: write the trail's points, directions and marks to a JSON file in a build step, load that in `plan`, and keep the tests on the code that makes it
+- Added: 2026-12-28
+- Where: `src/views/Ant/ant.module.css` (the 480px rule)
+- What was skipped: a layout that shows all the words at that height
+- Why: hardly anyone reads a portfolio that way, and there's no room for both
+- Risk: some words are only seen after scrolling inside the column
+- Fix: show the first paragraph and the button there, with the rest behind a press
 
 ## The other public pages still have the old look (before launch)
 
@@ -44,5 +44,5 @@ Newest first. Entries marked **before launch** have to be done before this goes 
 - Where: `src/views/Ant/`
 - What was skipped: a real phone, Safari, Firefox, a trackpad, a screen reader, and listening to the sounds in `sound.ts`
 - Why: only Chromium with scripted input was at hand
-- Risk: Safari's moving toolbars change the height the words are laid out for, and a trackpad's long glide can fight with the drift to the next stop (`settle` in `Ant.tsx`)
-- Fix: open it on an iPhone and an Android phone, scroll to the end and back, tap to walk, then do the same with a trackpad
+- Risk: Safari's moving toolbars change the height the words are laid out for, and a trackpad may need more or less of a push than was planned (`WEIGHT` in `hand.ts`)
+- Fix: open it on an iPhone and an Android phone, scroll to the end and back, tap to send the ant somewhere, then do the same with a trackpad
