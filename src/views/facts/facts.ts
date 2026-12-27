@@ -45,7 +45,7 @@ export const projects: (Fact & { id: string })[] = [
   {
     id: 'coding-challenges',
     name: 'Coding Challenges',
-    text: 'Practice problems for the Java class I mentored, checked right in the browser.',
+    text: 'Practice problems for the Java class I mentored. You write the code in the browser and it’s checked right away.',
     href: '/coding',
     goes: 'Opens the problems',
   },
