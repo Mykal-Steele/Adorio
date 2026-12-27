@@ -1,6 +1,6 @@
 // Scrolling from stop to stop. One gesture is one step, however hard it was.
-// Fingers use the browser's own snapping, see `html[data-hand='finger']`. A wheel or a trackpad is
-// read here, because browsers snap those back to where they started.
+// Fingers use the browser's own snapping, see `html[data-hand='finger']`, with help for slow swipes.
+// A wheel or a trackpad is read here, because browsers snap those back to where they started.
 
 const QUIET = 140; // ms without an event: the hand has left the wheel
 const PACE = 560; // ms between steps while it keeps turning
@@ -52,6 +52,20 @@ export function target(y: number, stops: number[], way: number) {
   return stops.findLast((s) => s < y - 2) ?? null;
 }
 
+const PULL = 30; // px a finger moves the page before it means the next stop
+// Where a finger that moved the page from one place to another wants it to stop, or null when the
+// browser knows best
+export function carried(from: number, now: number, stops: number[]) {
+  const way = Math.sign(now - from);
+  const last = stops[stops.length - 1];
+  if (Math.abs(now - from) < PULL) return null;
+  if (from > last + 2) return now < last ? last : null;
+  const next = target(from, stops, way);
+  if (next === null) return null;
+  const ahead = stops.filter((s) => (s - next) * way >= 0);
+  return ahead.reduce((a, b) => (Math.abs(b - now) < Math.abs(a - now) ? b : a));
+}
+
 const out = (t: number) => 1 - (1 - t) ** 3;
 
 export interface Hand {
@@ -71,7 +85,7 @@ export function hand(stops: () => number[], ms = 480): Hand {
     frame = 0;
     aim = null;
   };
-  const to = (y: number, time = ms) => {
+  const to = (y: number, time = ms, then?: () => void) => {
     cancelAnimationFrame(frame);
     aim = y;
     const from = scrollY;
@@ -80,7 +94,10 @@ export function hand(stops: () => number[], ms = 480): Hand {
       const t = Math.min(1, Math.max(0, now - began) / time);
       scrollTo({ top: from + (y - from) * out(t), behavior: 'instant' });
       if (t < 1) frame = requestAnimationFrame(go);
-      else end();
+      else {
+        end();
+        then?.();
+      }
     };
     frame = requestAnimationFrame(go);
   };
@@ -130,9 +147,35 @@ export function hand(stops: () => number[], ms = 480): Hand {
     root.dataset.hand = 'wheel';
     if (step(way)) e.preventDefault();
   };
+  let down = 0;
+  let watch = 0;
   const finger = () => {
     end();
+    cancelAnimationFrame(watch);
     root.dataset.hand = 'finger';
+    down = scrollY;
+  };
+  // Browsers snap a slow swipe back to where it began. When that happens, the page still goes on
+  const lift = (e: TouchEvent) => {
+    if (e.touches.length || root.dataset.hand !== 'finger') return;
+    const goal = carried(down, scrollY, stops());
+    if (goal === null) return;
+    const way = Math.sign(goal - down);
+    let was = scrollY;
+    let back = 0;
+    let still = 0;
+    let left = 90;
+    const look = () => {
+      const gone = (scrollY - was) * way;
+      was = scrollY;
+      if (Math.abs(goal - was) < 2 || !left--) return;
+      if (gone < -0.5) back++;
+      still = Math.abs(gone) < 0.3 ? still + 1 : 0;
+      if (back < 2 && still < 5) return void (watch = requestAnimationFrame(look));
+      root.dataset.hand = 'pull';
+      to(goal, 380, () => (root.dataset.hand = 'finger'));
+    };
+    watch = requestAnimationFrame(look);
   };
   // Let go of the scrollbar between two stops: on to the nearest
   const settle = () => {
@@ -147,6 +190,7 @@ export function hand(stops: () => number[], ms = 480): Hand {
   addEventListener('wheel', wheel, { passive: false });
   addEventListener('keydown', key);
   addEventListener('touchstart', finger, { passive: true });
+  addEventListener('touchend', lift, { passive: true });
   addEventListener('scrollend', settle);
   return {
     to,
@@ -156,6 +200,7 @@ export function hand(stops: () => number[], ms = 480): Hand {
       removeEventListener('wheel', wheel);
       removeEventListener('keydown', key);
       removeEventListener('touchstart', finger);
+      removeEventListener('touchend', lift);
       removeEventListener('scrollend', settle);
     },
   };

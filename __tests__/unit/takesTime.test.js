@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
+import { filled, stops } from '../../concepts/takes/stops.ts';
 import { daysUntil, Gather, nextCheck, moves, since, wide } from '../../concepts/takes/time.ts';
 import { bands } from '../../concepts/takes/bands.ts';
 import page from '../../concepts/takes/page.ts';
@@ -74,8 +75,39 @@ describe('how the page is put together', () => {
   it('should set longer times in wider letters', () => {
     const widths = bands.map((b) => wide(b.seconds));
     for (let i = 1; i < widths.length; i++) expect(widths[i]).toBeGreaterThanOrEqual(widths[i - 1]);
-    expect(widths[0]).toBe(50);
+    // Narrower than this and the letters close up into bars
+    expect(widths[0]).toBe(85);
     expect(widths.at(-1)).toBe(150);
+  });
+  it('should stop at every band, and on a phone at its words first and then at what you can try', () => {
+    const laptop = stops(false);
+    expect(laptop.map((s) => s.id)).toEqual(['projects', ...bands.map((b) => b.id)]);
+    expect(laptop.every((s) => !s.trying)).toBe(true);
+    const phone = stops(true);
+    expect(phone.slice(0, 2)).toEqual([
+      { id: '', band: 0, trying: false },
+      { id: 'projects', band: 0, trying: true },
+    ]);
+    bands.forEach((b, i) =>
+      expect(phone.slice(2 + i * 2, 4 + i * 2)).toEqual([
+        { id: b.id, band: i + 1, trying: false },
+        { id: '', band: i + 1, trying: true },
+      ]),
+    );
+    expect(phone.length).toBe(2 * (bands.length + 1));
+  });
+  it('should fill a band from left to right between two stops, and never two at once', () => {
+    for (const small of [true, false]) {
+      const all = stops(small);
+      all.forEach((s, k) => {
+        expect(filled(small, k, s.band)).toEqual({ here: 1, trying: s.trying ? 1 : 0 });
+        if (!k) return;
+        const half = filled(small, k - 0.5, s.band);
+        expect(s.trying ? half.trying : half.here).toBeCloseTo(0.5, 6);
+        for (let b = s.band + 1; b <= bands.length; b++)
+          expect(filled(small, k, b)).toEqual({ here: 0, trying: 0 });
+      });
+    }
   });
   it('should have every project, job and certificate in the page itself, before any script', () => {
     const words = page.body.replace(/&amp;/g, '&');

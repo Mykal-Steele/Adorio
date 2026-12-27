@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { Reader, target } from '../../concepts/shared/hand.ts';
+import { carried, Reader, target } from '../../concepts/shared/hand.ts';
 
 // Feeds a list of [ms since the last event, delta] and counts the steps
 const steps = (events, reader = new Reader()) => {
@@ -60,4 +60,33 @@ describe('where a step goes', () => {
     expect(target(2600, stops, 1)).toBe(null);
   });
   it('a pixel off still counts as on the stop', () => expect(target(501, stops, 1)).toBe(1000));
+});
+
+describe('where a finger wanted to go when it lets go', () => {
+  // The last way is longer, a whole window to where the reading starts
+  const stops = [0, 365, 730, 1394];
+  it('on to the next stop, also when it was slow and short of halfway', () => {
+    expect(carried(730, 830, stops)).toBe(1394);
+    expect(carried(0, 60, stops)).toBe(365);
+  });
+  it('and back the same way', () => {
+    expect(carried(1394, 1300, stops)).toBe(730);
+    expect(carried(365, 200, stops)).toBe(0);
+  });
+  it('nowhere after a touch that hardly moved the page', () => {
+    expect(carried(365, 365, stops)).toBe(null);
+    expect(carried(365, 385, stops)).toBe(null);
+    expect(carried(365, 350, stops)).toBe(null);
+  });
+  it('to the nearest stop ahead when it was pulled past one', () => {
+    expect(carried(0, 700, stops)).toBe(730);
+    expect(carried(0, 390, stops)).toBe(365);
+  });
+  it('leaves free reading alone', () => {
+    expect(carried(2000, 2300, stops)).toBe(null);
+    expect(carried(2000, 1700, stops)).toBe(null);
+    expect(carried(1394, 1600, stops)).toBe(null);
+  });
+  it('stops at the top of the reading part on the way up', () =>
+    expect(carried(1500, 1340, stops)).toBe(1394));
 });

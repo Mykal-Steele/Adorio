@@ -39,9 +39,9 @@ export const moves = (ms: number) => ({
   cognimax: ms >= think.cognimax ? 1 : 0,
 });
 
-// How wide the letters of a time are, 50 to 150: every ten times longer is a step wider
+// How wide the letters of a time are, 85 to 150: every ten times longer is a step wider
 const most = Math.log10(57_800_000);
 export const wide = (seconds: number) =>
   seconds <= 0.05
-    ? 50
-    : Math.round(50 + 100 * Math.min(1, Math.max(0, (Math.log10(seconds) + 1.3) / (most + 1.3))));
+    ? 85
+    : Math.round(85 + 65 * Math.min(1, Math.max(0, (Math.log10(seconds) + 1.3) / (most + 1.3))));

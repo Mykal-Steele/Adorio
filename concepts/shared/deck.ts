@@ -79,7 +79,11 @@ export function pileUp({
   let end = 0;
   let waiting = false;
   const resting = () => (matchMedia('(hover: none)').matches ? 'finger' : 'wheel');
-  const q = () => Math.min(Math.max((scrollY - top) / step, 0), spots.length - 1);
+  const q = () => {
+    const at = Math.min(Math.max((scrollY - top) / step, 0), spots.length - 1);
+    // Less than a pixel away is there, or a sliver of the next card shows
+    return Math.abs(at - Math.round(at)) * step < 1 ? Math.round(at) : at;
+  };
   const stops = () => {
     const over = first ? first.offsetHeight - innerHeight : 0;
     const before = first ? (over > 2 ? [0, over] : [0]) : [];
@@ -113,9 +117,11 @@ export function pileUp({
       requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'instant' }));
     pinned(true);
     if (!fits()) return pinned(false);
-    step = spots.length > 1 ? spots[1].offsetTop - spots[0].offsetTop : 1;
-    top = deck.offsetTop;
-    end = read.offsetTop;
+    // Not offsetTop, its rounding adds up to several pixels by the last card
+    const y = (el: HTMLElement) => el.getBoundingClientRect().top + scrollY;
+    top = y(deck);
+    end = y(read);
+    step = spots.length > 1 ? (y(spots[spots.length - 1]) - top) / (spots.length - 1) : 1;
     measure?.();
     show();
   }

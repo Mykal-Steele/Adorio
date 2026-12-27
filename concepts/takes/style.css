@@ -1,3 +1,5 @@
+@import '../shared/deck.css';
+
 @font-face {
   font-family: Anybody;
   src: url('/fonts/anybody.woff2') format('woff2');
@@ -181,7 +183,7 @@ h1 span {
 }
 .list a {
   display: grid;
-  grid-template-columns: 9.8em 9.6em 1fr;
+  grid-template-columns: 11em 9.6em 1fr;
   align-items: center;
   gap: 14px;
   min-height: clamp(50px, 7.4vh, 66px);
@@ -217,7 +219,7 @@ h1 span {
   display: block;
   white-space: nowrap;
   line-height: 0.84;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
   font-stretch: calc(var(--w) * 1%);
   font-size: min(24vh, 17vw, calc((100vw - 2 * var(--side)) / var(--n)));
 }
@@ -238,9 +240,12 @@ h1 span {
 @media (min-width: 861px) {
   .beside {
     display: grid;
-    grid-template: 'time stage' auto 'words stage' auto / 5fr 6fr;
+    grid-template: 'time stage' auto 'words stage' auto / minmax(0, 1fr) minmax(0, 1fr);
     gap: 3.4vh 5vw;
     align-content: center;
+  }
+  .beside .time {
+    font-size: min(24vh, 17vw, calc((95vw - 2 * var(--side)) / 2 / var(--n)));
   }
   .beside .both {
     display: contents;
@@ -264,6 +269,9 @@ h1 span {
 }
 .words .links {
   margin: 20px 0 0;
+}
+.again {
+  justify-self: start;
 }
 .stage {
   display: grid;
@@ -541,7 +549,7 @@ h1 span {
 
 .check {
   position: relative;
-  width: min(100%, 62vh, 520px);
+  width: min(100%, 54vh, 520px);
 }
 .check circle {
   fill: none;
@@ -612,7 +620,7 @@ h1 span {
   grid-template-columns: 1fr auto;
 }
 [data-demo='night'] img {
-  max-height: 60vh;
+  max-height: 52vh;
   border: 0;
 }
 
@@ -751,20 +759,20 @@ dd {
   min-height: 92svh;
 }
 
-/* The letters of a time stretch as it comes up the screen */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .band .time {
-      animation: stretch linear both;
-      animation-timeline: view();
-      animation-range: entry 20% entry 100%;
-    }
-    @keyframes stretch {
-      from {
-        font-stretch: 50%;
-      }
-    }
-  }
+/* The next band fills the window from left to right, and its time gets wider as it does */
+.live {
+  scroll-padding-top: 0;
+}
+.live .pin > section {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+}
+.live .pin > .band {
+  clip-path: inset(0 calc((1 - var(--here, 0)) * 100%) 0 0);
+}
+.live .pin .time {
+  font-stretch: calc((85 + (var(--w) - 85) * var(--here, 1)) * 1%);
 }
 @media (hover: hover) {
   .button:hover {
@@ -856,6 +864,9 @@ dd {
   .tap {
     height: 270px;
   }
+  .card.on {
+    transform: translate(-52%, 165%) rotate(-12deg);
+  }
   .box {
     padding: 18px 18px 44px;
   }
@@ -875,6 +886,92 @@ dd {
   }
   .homes li {
     font-size: 15px;
+  }
+}
+/* On a phone the words and the part you can try take turns under the time */
+@media (max-width: 860px) {
+  .live .pin > section {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    align-content: stretch;
+    gap: 14px;
+    padding: calc(var(--bar) + 18px) var(--side) 14px;
+  }
+  .live .pin > .first {
+    grid-template-rows: minmax(0, 1fr);
+    background: #fffbea;
+  }
+  .live .pin .both {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .live .pin :is(.hello, .list, .words, .stage) {
+    grid-area: 1 / 1;
+    order: 0;
+  }
+  .live .pin :is(.list, .stage) {
+    background: var(--paper, #fffbea);
+    clip-path: inset(0 calc(100% - var(--trying, 0) * (100% + 40px)) 0 -40px);
+  }
+  .live .pin .stage {
+    align-content: center;
+    gap: min(22px, 2.4svh);
+  }
+  .live .pin .time {
+    font-size: min(112px, calc((100vw - 2 * var(--side)) / var(--n))) !important;
+  }
+  .live .pin .what {
+    font-size: 20px;
+    margin-top: 10px;
+  }
+  .live h1 {
+    font-size: 20vw;
+  }
+  .live .lead {
+    margin: 18px 0 10px;
+  }
+  .live .hello .links {
+    margin-top: 16px;
+  }
+  .live .list a {
+    min-height: 0;
+    padding: 0;
+    height: calc((100svh - var(--bar) - 36px) / 10);
+    max-height: 62px;
+  }
+  .live .list em {
+    display: none;
+  }
+  .live .list a {
+    grid-template-columns: 8.4em 1fr;
+  }
+  .live .list b {
+    font-size: 20px;
+    grid-row: auto;
+  }
+  .live .stage img {
+    width: auto;
+    justify-self: center;
+    max-height: calc(100svh - 270px);
+  }
+  .live [data-demo='search'] :is(canvas, img) {
+    height: min(21svh, (100svh - 416px) / 2);
+  }
+  .live .fast {
+    grid-template-columns: repeat(auto-fill, minmax(13px, 1fr));
+    gap: 4px;
+    margin-bottom: 14px;
+  }
+  .live .fast i {
+    border-width: 1.5px;
+  }
+  .live .slow {
+    width: 96px;
+  }
+  .live .check {
+    width: min(100%, 100svh - 300px);
+    justify-self: center;
   }
 }
 @media (prefers-reduced-motion: reduce) {

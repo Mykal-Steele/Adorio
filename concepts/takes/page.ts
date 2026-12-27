@@ -44,9 +44,9 @@ const band = (b: Band) => `
     <div class="words">
       <h3>${text(b.name)}</h3>
       ${b.lines.map((l) => `<p>${text(l)}</p>`).join('')}
-      <p class="links">${b.again ? `<button type="button" class="button again">${text(b.again)}</button>` : ''}${(b.links ?? []).map((l) => to(l, 'button line')).join('')}</p>
+      <p class="links">${(b.links ?? []).map((l) => to(l, 'button line')).join('')}</p>
     </div>
-    <div class="stage">${demos[b.demo] ?? ''}${b.photo ? picture(b.photo) : ''}</div>
+    <div class="stage">${demos[b.demo] ?? ''}${b.again ? `<button type="button" class="button again">${text(b.again)}</button>` : ''}${b.photo ? picture(b.photo) : ''}</div>
   </div>
 </section>`;
 
@@ -71,9 +71,10 @@ const body = `
   <p class="here">You’ve been here <output>0:00</output></p>
 </header>
 <main id="top">
+<div class="deck"><div class="pin">
 <section class="first">
   <div class="hello">
-    <h1><span style="--w:50">Oakar</span> <span style="--w:150">Oo</span></h1>
+    <h1><span style="--w:85">Oakar</span> <span style="--w:150">Oo</span></h1>
     <p class="lead">I build backends. Here’s my work, sorted by how long it takes.</p>
     <p>I’m a third-year Computer Science student at KMUTT in Bangkok and a software engineer intern at Issa Compass. I’m looking for my next internship from June 2027, in backend, infra or DevOps.</p>
     <p class="links"><a class="button" href="mailto:me@oakar.dev">me@oakar.dev</a><a class="button line" href="${link('/resume')}">Resume</a><a class="button line" href="https://github.com/Mykal-Steele">GitHub</a></p>
@@ -81,6 +82,8 @@ const body = `
   <ol class="list" id="projects">${order.map(row).join('')}</ol>
 </section>
 ${bands.map(band).join('')}
+</div></div>
+<div class="read">
 <section class="plain work" id="work">
   <h2>Work</h2>
   <p class="scale"><span>August 2025</span><span>December 2026</span></p>
@@ -112,6 +115,7 @@ ${bands.map(band).join('')}
     <p class="links"><a class="button" href="mailto:me@oakar.dev">me@oakar.dev</a><a class="button line" href="${link('/resume')}">Resume</a><a class="button line" href="https://github.com/Mykal-Steele">GitHub</a><a class="button line" href="https://www.linkedin.com/in/oakaroo">LinkedIn</a><a class="button line" href="https://concepts.oakar.dev">${otherVersions('takes')}</a></p>
   </div></div>
 </section>
+</div>
 </main>`;
 
 const page: Page = {

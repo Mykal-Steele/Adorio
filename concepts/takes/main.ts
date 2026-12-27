@@ -1,3 +1,5 @@
+import { pileUp } from '../shared/deck';
+import { filled, stops } from './stops';
 import { daysUntil, Gather, moves, nextCheck, since, think } from './time';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -120,13 +122,15 @@ const demos: Record<string, Demo> = {
     const play = () => {
       card.classList.add('on');
       say('Ready to Scan', 'Tap your NFC card to check in');
-      let step = 0;
+      let asked = false;
       run('tap', (t) => {
-        if (step === 0 && t > 260) say('Processing...', 'Checking card with server', !!step++);
-        if (step === 1 && t > 900) say('CHECKED IN', 'Event #1', !!step++);
-        if (step === 2 && t > 1500) (card.classList.remove('on'), step++);
-        if (t < 5200) return true;
-        say('Ready to Scan', 'Tap your NFC card to check in');
+        if (!asked && t > 260) {
+          asked = true;
+          say('Processing...', 'Checking card with server');
+        }
+        if (t > 640) card.classList.remove('on');
+        if (t < 900) return true;
+        say('CHECKED IN', 'Event #1', true);
         return false;
       });
     };
@@ -207,8 +211,9 @@ const demos: Record<string, Demo> = {
   },
 };
 
-// Sections: play once when they come up, tick every second while they're on screen
+// Each demo plays once when its place comes up, and ticks every second while it's there
 const live = new Set<(t: number) => void>();
+const places = new Map<HTMLElement, (on: boolean) => void>();
 for (const el of all<HTMLElement>('[data-demo]')) {
   const demo = demos[el.dataset.demo!]?.(el);
   if (!demo) continue;
@@ -216,16 +221,16 @@ for (const el of all<HTMLElement>('[data-demo]')) {
   if (second) second(0);
   if (play) one('.again', el)?.addEventListener('click', play);
   let played = false;
-  new IntersectionObserver(
-    ([e]) => {
-      if (second) live[e.isIntersecting ? 'add' : 'delete'](second);
-      if (e.isIntersecting && second) second(performance.now() - start);
-      if (!e.isIntersecting) return void (el.dataset.demo === 'views' && (played = false));
-      if (!played && play) play();
-      played = true;
-    },
-    { threshold: 0.45 },
-  ).observe(el);
+  let was = false;
+  places.set(el, (on) => {
+    if (on === was) return;
+    was = on;
+    if (second) live[on ? 'add' : 'delete'](second);
+    if (on && second) second(performance.now() - start);
+    if (!on) return void (el.dataset.demo === 'views' && (played = false));
+    if (!played && play) play();
+    played = true;
+  });
 }
 
 const here = one('.here output');
@@ -242,22 +247,58 @@ if (days) one('#days').textContent = `${days} ${days === 1 ? 'day' : 'days'}`;
 
 // The menu shows which part you're in
 const links = all<HTMLAnchorElement>('nav a[href^="#"]');
-const parts = links.map((a) => one<HTMLElement>(a.hash));
-const mark = () => {
-  let now = -1;
-  parts.forEach((p, i) => p.getBoundingClientRect().top < innerHeight * 0.5 && (now = i));
-  links.forEach((a, i) =>
-    i === now ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'),
+const parts = all<HTMLElement>('.read > section');
+const cards = all<HTMLElement>('.pin > section');
+const menu = (id: string) =>
+  links.forEach((a) =>
+    a.hash === `#${id}`
+      ? a.setAttribute('aria-current', 'true')
+      : a.removeAttribute('aria-current'),
   );
-};
-let asked = false;
-addEventListener(
-  'scroll',
-  () => {
-    if (asked) return;
-    asked = true;
-    requestAnimationFrame(() => ((asked = false), mark()));
+const small = () => innerWidth <= 860;
+const halves = cards.map((c) => [
+  one<HTMLElement>('.words, .hello', c),
+  one<HTMLElement>('.stage, .list', c),
+]);
+
+const deck = pileUp({
+  ids: () => stops(small()).map((s) => s.id),
+  ms: 560,
+  cards: halves.flat(),
+  shows: (k) => (small() ? k : k >> 1),
+  fits: () => [...cards, ...halves.flat()].every((el) => el.scrollHeight <= el.clientHeight + 1),
+  move(q, deep) {
+    const phone = small();
+    const row = stops(phone);
+    const near = row[Math.round(q)];
+    const still = Math.abs(q - Math.round(q)) < 0.03 && deep < innerHeight / 2;
+    cards.forEach((el, k) => {
+      const { here: come, trying } = filled(phone, calm ? Math.round(q) : q, k);
+      el.style.setProperty('--here', come.toFixed(4));
+      el.style.setProperty('--trying', trying.toFixed(4));
+      const showing = near.band === k && (!phone || near.trying);
+      if (still || !showing) places.get(el)?.(still && showing);
+    });
+    const at = parts.findLast((s) => s.getBoundingClientRect().top < innerHeight * 0.5);
+    menu(
+      !at
+        ? 'projects'
+        : at.id === 'smaller'
+          ? 'projects'
+          : at.id === 'certificates'
+            ? 'skills'
+            : at.id,
+    );
   },
-  { passive: true },
-);
-mark();
+});
+
+// The next bands are already inside the window, so their pictures don't have to wait
+addEventListener('load', () => {
+  for (const img of all<HTMLImageElement>('.pin img')) img.loading = 'eager';
+});
+
+// On a window the bands don't fit in, the page scrolls through them
+for (const [el, show] of places)
+  new IntersectionObserver(([e]) => deck.live || show(e.isIntersecting), {
+    threshold: 0.45,
+  }).observe(el);
