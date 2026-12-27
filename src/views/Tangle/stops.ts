@@ -134,13 +134,12 @@ export const stops: Stop[] = [
     name: 'CogniMax',
     title: 'CogniMax',
     lines: [
-      'A chess engine that guesses what someone at your rating will do next, then plays the move that works on them. On paper it beat Stockfish. Look at the clocks too.',
+      'A chess engine that guesses what someone at your rating will do next, then plays the move that works on them. For a moment it looked stronger than Stockfish. Then I looked at the clocks.',
     ],
     shadow: 'The shadow of a chess knight, with an arrow for its next move.',
     open: 'See how it did',
     slides: [
       pic('cognimax/win-rate', 'Bar chart of win rate, where both engines win nearly every game'),
-      pic('cognimax/moves-to-win', 'Bar chart of the moves each engine needed to win, by rating'),
     ],
     story: [
       {
@@ -148,8 +147,7 @@ export const stops: Stop[] = [
         text: "My summer research at the IC2 Lab at KMUTT. Engines like Stockfish assume you always find the best reply. Most people don't, so games drag on. Both engines beat them nearly every time. I wanted to know who gets it over with.",
       },
       {
-        slide: 1,
-        text: 'Over 4,120 games against a human-like opponent, CogniMax won in a median of 22 moves. Stockfish, looking just as far ahead, needed 27. But mine took about 4.4 seconds a move and Stockfish took 0.03. Give them the same time and Stockfish wins at least as fast.',
+        text: "Mine finished sooner, so it looked like a win. But it had been taking about 4.4 seconds for a move, and Stockfish took 0.03. Give them the same time and Stockfish wins at least as fast. That's the result.",
       },
       {
         text: 'What I learned is to write everything down so anyone can redo it, and to have a clear goal before running anything. I play at around 1100 myself.',
@@ -228,17 +226,13 @@ export const stops: Stop[] = [
     ],
     shadow: 'The shadow of a wallet with a banknote and a baht coin.',
     open: 'See the money',
-    slides: [
-      pic('smartcity-financial/top-up', 'The top-up screen, with a choice of amounts'),
-      pic('smartcity-financial/dashboard', 'The wallet page with a balance and past payments'),
-    ],
+    slides: [pic('smartcity-financial/top-up', 'The top-up screen, with a choice of amounts')],
     story: [
       {
         slide: 0,
         text: 'You could scan a real QR code from the bank and pay for the metro with it. I led the team and wrote most of the wallet and bank code.',
       },
       {
-        slide: 1,
         text: 'If two payments land at the same moment, reading a balance and writing it back can lose one of them. So the database does the adding and subtracting itself. A new user and their wallet are made together or not at all.',
       },
       {
@@ -319,7 +313,7 @@ export const stops: Stop[] = [
     name: 'Say hi',
     title: "That's the whole tangle.",
     lines: [
-      "I'm interning at Issa Compass now, and looking for a software engineering internship from June 2027. Backend, infra or DevOps. I don't mind any country if I can work remote.",
+      "I'm in my third year of computer science at KMUTT in Bangkok, and interning at Issa Compass now. From June 2027 I'm looking for the next internship, in backend, infra or DevOps. I don't mind any country if I can work remote.",
     ],
     shadow: 'The shadow says hi, with a smile under it.',
     links: [
