@@ -31,7 +31,7 @@ export const stories: Story[] = [
   {
     id: 'check-in-box',
     name: 'Check-in box',
-    lead: 'You tap your student card on it and you’re checked in for class. The big circle is the box, the small one is the card.',
+    lead: 'You tap your card on it and you’re checked in for class. The big circle is the box, the small one is the card.',
     notes: [
       'Three of us built it in one week for the KMUTT IoT hackathon in January 2026, and it came 2nd. I wrote everything that runs inside the box.',
       'The hard part was the wires, and then the box itself. Gluing it together took us the whole night.',
@@ -63,7 +63,7 @@ export const stories: Story[] = [
   {
     id: 'smart-city-wallet',
     name: 'Smart City wallet',
-    lead: 'I led the three people who built the money part of a smart city app: PromptPay top-ups, transfers and payments.',
+    lead: 'I led the team of three that built the wallet for a smart city app: PromptPay top-ups, transfers and payments.',
     notes: [
       'My class of more than 50 made the whole app together.',
       'If two payments arrive at the same moment, the database takes them one after the other, so both of them count.',
@@ -84,10 +84,10 @@ export const stories: Story[] = [
   {
     id: 'coding-challenges',
     name: 'Coding Challenges',
-    lead: 'Java practice for the 18 first-years I mentored. The server that runs their code went from about $60 a month to about $6.',
+    lead: 'Java practice for the 18 first-years I mentored. The server that ran their code went from about $60 a month to about $6.',
     notes: [
-      'It used to be on all the time. Now it starts when somebody opens a problem, and turns off after 30 minutes without a run.',
-      'The first person has to wait about 24 seconds until it’s on.',
+      'At first it was on all the time. Then I made it start when somebody opened a problem, and turn off after 30 minutes without a run.',
+      'The first person had to wait about 24 seconds until it was on.',
     ],
     act: 'Start the server',
     links: [{ label: 'Try a problem', href: '/coding' }],
@@ -108,7 +108,7 @@ export const stories: Story[] = [
     lead: 'ChronoChunk is a Discord bot that knew about 183 hours of my lectures. Every answer came with the exact minute or page, so you could check it.',
     notes: [
       'A recording is cut into pieces of about 75 seconds. One search looks for what you mean, another for the exact words you used. A piece that both of them find comes first.',
-      'I patched it for too long before I fixed how it stores things. Next time I’d start there.',
+      'At first I kept patching problems. I should have designed the data handling first.',
     ],
     act: 'Ask it something',
     links: [{ label: 'See the code', href: `${github}Mykal-Steele/ChronoChunk` }],
@@ -116,10 +116,10 @@ export const stories: Story[] = [
   {
     id: 'chess-engine',
     name: 'Chess engine',
-    lead: 'CogniMax is my research project, an engine that guesses what a player at your level will do next and plays for that.',
+    lead: 'CogniMax is my research project, an engine that guesses what a player at a given rating will do next, and picks the move that works best against that.',
     notes: [
-      'In my first tests it won faster than Stockfish, but it also had much more time for each move. With the same time, mine isn’t stronger.',
-      'That’s the result after 4,120 games. I worked on it as a research intern at the IC2 Lab at KMUTT.',
+      'It won in fewer moves than Stockfish, but it also had much more time for each move. With the same time, mine isn’t stronger.',
+      'I ran 4,120 games for it as a research intern at the IC2 Lab at KMUTT.',
     ],
     act: 'Start the clocks',
     links: [{ label: 'See the code', href: `${github}Mykal-Steele/CogniMax` }],
@@ -127,7 +127,7 @@ export const stories: Story[] = [
 ];
 
 export const homes = [
-  { host: 'Render', when: 'Feb 2025', said: 'The first app was a feed for my class.' },
+  { host: 'Render', when: 'Feb 2025', said: 'It only had one app then, a feed for my class.' },
   { host: 'DigitalOcean', when: 'May 2026', said: 'My own server, which I set up myself.' },
   {
     host: 'Azure',

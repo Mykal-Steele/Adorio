@@ -98,20 +98,23 @@ export function startStage(
       const top = HEAD + (stack ? 8 : 22);
       let to = { x: inner, y: top, w: wide - inner * 2, h: high - need - top - (stack ? 16 : 34) };
       if (flat && own === 'small') {
-        // In the free place after the last job
+        // In the free place under the last job
         const w = (wide - inner * 2) * 0.24;
-        to = { x: wide - inner - w, y: high * 0.6, w, h: high * 0.34 };
+        to = { x: wide - inner - w, y: high * 0.8, w, h: high * 0.17 };
       } else if (side === 'small') {
         const h = Math.min(to.h, stack ? (high < 700 ? 58 : 104) : 400);
         const w = (box.w / box.h) * h;
         to = { x: wide - inner - w, y: to.y + (to.h - h) * 0.6, w, h };
       } else if (!over) {
-        const w = (wide - inner * 2) * (flat && i !== SKILLS ? 0.36 : 0.55);
+        const full = i === SKILLS;
+        const w = (wide - inner * 2) * (flat ? (full ? 0.63 : 0.36) : 0.55);
+        // All the skills have to fit in the circles, so there they get every bit of room
+        const y = flat && full ? HEAD - 16 : top;
         to = {
           x: side === 'left' ? inner : wide - inner - w,
-          y: top,
+          y,
           w,
-          h: high - top - (flat ? 16 : 40),
+          h: high - y - (flat ? (full ? 8 : 16) : 40),
         };
       }
       hooks.onPlace(i, over ? high - need : null);

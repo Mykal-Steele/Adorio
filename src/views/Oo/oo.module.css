@@ -640,6 +640,39 @@
   }
 }
 
+/* A small, low window */
+@media (min-aspect-ratio: 17/20) and (min-height: 480px) and (max-height: 640px) and (max-width: 1100px) {
+  .words[data-side='left'],
+  .words[data-side='right'] {
+    padding-block: 60px 12px;
+  }
+  .page .words:has(:is(.small, .papers)) h2 {
+    font-size: 26px;
+  }
+  .small,
+  .words:has(:is(.papers, .jobs)) {
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  .words:has(:is(.small, .papers)) .story {
+    gap: 8px;
+  }
+  .small a {
+    padding-block: 2px;
+    line-height: 1.2;
+  }
+  .papers :is(button, a) {
+    padding: 4px 0;
+  }
+  .words > .over {
+    max-width: none;
+    padding-bottom: 14px;
+  }
+  .jobs {
+    gap: 14px 32px;
+  }
+}
+
 /* A phone on its side */
 @media (min-aspect-ratio: 17/20) and (max-height: 479px) {
   .page {
@@ -668,7 +701,7 @@
     padding: 46px 0 10px var(--inner);
   }
   .stop:not(:first-of-type) .words:has(.about) {
-    left: 58%;
+    left: 65%;
   }
   .words .story:not(:has(.about)),
   .words[data-side='top'] .story {
@@ -731,6 +764,9 @@
   }
   .jobs {
     gap: 10px 24px;
+  }
+  .jobs li[data-on='true'] {
+    grid-column: span 2;
   }
   .jobs h3 {
     font-size: 18px;

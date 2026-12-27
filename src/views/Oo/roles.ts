@@ -232,7 +232,7 @@ const checkin: Make = ({ calm, say, offer, beep, after }) => {
     shape: () => ({ w: 970, h: 700 }),
     face(g, which, r, k) {
       if (which) {
-        // A student card: a face and two lines
+        // A card: a face and two lines
         g.rotate(-0.13);
         g.scale(k, k);
         g.fillStyle = CREAM;
@@ -554,7 +554,7 @@ const server: Make = ({ calm, say, offer, beep, after }) => {
     },
     poke(which) {
       if (which) this.act!();
-      else say('This one is on all month, used or not.');
+      else say('This one stays on all month, even when nobody uses it.');
     },
   };
 };

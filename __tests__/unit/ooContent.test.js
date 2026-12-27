@@ -65,7 +65,7 @@ describe('what the page shows', () => {
 describe('the wallet', () => {
   const wallet = stories.find((t) => t.id === 'smart-city-wallet');
   it('says what he led and built first', () => {
-    expect(wallet.lead).toMatch(/^I led the three/);
+    expect(wallet.lead).toMatch(/^I led the team of three/);
     expect(wallet.lead).toMatch(/PromptPay/);
   });
   it('never shows a payment that got lost', () => {

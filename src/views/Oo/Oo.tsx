@@ -424,8 +424,8 @@ export default function Oo() {
           <div>
             <h2>Where this site runs</h2>
             <p className={s.lead}>
-              It’s called Adorio, and it has moved four times in under two years. One command starts
-              all of it, on any host.
+              This site is called Adorio, and I’ve moved it four times in under two years. One
+              command starts all of it, on any host.
             </p>
           </div>
           <div className={s.try}>
@@ -467,8 +467,8 @@ export default function Oo() {
           <div>
             <h2>What I work with</h2>
             <p className={s.lead}>
-              The big circle is what runs behind a site, the small one is what you see of it. Press
-              a word to read what I did with it.
+              The big circle is backend, the small one is frontend. Press a word to read what I did
+              with it.
             </p>
           </div>
           <p className={s.about} aria-live="polite">
@@ -557,7 +557,7 @@ export default function Oo() {
                 </button>
                 <span>{when}</span>
                 <a href={href} aria-label={`Check ${name}`} {...outside(href!)}>
-                  Check it
+                  Verify
                 </a>
               </li>
             ))}
