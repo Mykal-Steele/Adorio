@@ -29,6 +29,8 @@ export interface Deck {
   // Hold the page at q while something is pulled by hand, and let it rest again
   pull(q: number): void;
   rest(stop: number): void;
+  // The visitor takes over, wherever the page is
+  free(): void;
 }
 
 export function pileUp({
@@ -186,5 +188,9 @@ export function pileUp({
       scrollTo({ top: top + to * step, behavior: 'instant' });
     },
     rest: (stop) => glide(stop, 240),
+    free() {
+      clearTimeout(calm);
+      if (live) root.dataset.hand = resting();
+    },
   };
 }

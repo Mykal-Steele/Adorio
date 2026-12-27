@@ -218,9 +218,12 @@ for (const kind of ['wheel', 'touchstart', 'keydown'] as const)
   addEventListener(
     kind,
     (e) => {
-      if (!playing || (e.target as Element).closest?.('.player, .art')) return;
+      // A press on the picture or the bar means something else, scrolling over them doesn't
+      if (!playing || (e.type !== 'wheel' && (e.target as Element).closest?.('.player, .art')))
+        return;
       if (e instanceof KeyboardEvent && e.key === 'Tab') return;
       stop();
+      film.free();
     },
     { passive: true, capture: true },
   );
