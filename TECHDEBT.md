@@ -2,6 +2,24 @@
 
 Newest first. Entries marked **before launch** have to be done before this goes live.
 
+## You have to buy a packet to see a project
+
+- Added: 2026-12-27
+- Where: `src/views/Vending/`
+- What was skipped: a version where scrolling alone shows all the work
+- Why: new concepts come first, this one gets it when it's picked
+- Risk: a visitor who only scrolls sees one machine and leaves without seeing a project
+- Fix: put a normal column of text beside the machine with one section per project, its photos and links in the text, and let the camera go to that packet while you scroll. Buying, tearing and shaking stay as extras on the picture. Skills, work and certificates get sections too. Home, Back and a named Next stay in one fixed place
+
+## The street is drawn again on every frame
+
+- Added: 2026-12-27
+- Where: `src/views/Vending/scene.ts`
+- What was skipped: drawing only when something moves
+- Why: new concepts come first, this one gets it when it's picked
+- Risk: 53,361 draw calls in two seconds with nobody touching it, so phones get hot and older laptops stutter
+- Fix: let the rain stop after a few quiet seconds, then skip the draw until the page scrolls or the pointer moves
+
 ## The old home page is still in the code
 
 - Added: 2026-12-27
