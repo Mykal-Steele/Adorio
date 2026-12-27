@@ -33,13 +33,14 @@ const mix = (hex: string, to: number, share: number) => {
 const kinds = 4;
 const drawn = new Map<string, HTMLCanvasElement>();
 
-// A small sheet for one thread at one size: the print, the first leg, then four slightly different crosses
+// A small sheet for one thread at one size: the print, the first leg, then four slightly different crosses, and
+// how it looks on the back of the cloth
 export function sheet(thread: Thread, px: number) {
   const name = `${thread} ${px}`;
   const old = drawn.get(name);
   if (old) return old;
   const canvas = document.createElement('canvas');
-  canvas.width = px * (kinds + 2);
+  canvas.width = px * (kinds + 3);
   canvas.height = px;
   const pen = canvas.getContext('2d')!;
   const colour = threads[thread];
@@ -101,6 +102,19 @@ export function sheet(thread: Thread, px: number) {
     leg(px * (i + 2), -1, shift);
     pen.restore();
   }
+  for (const x of [0.28, 0.72]) {
+    const at = px * (kinds + 2 + x);
+    const bar = (width: number, style: string, dx: number) => {
+      pen.lineWidth = width;
+      pen.strokeStyle = style;
+      pen.beginPath();
+      pen.moveTo(at + dx, px * 0.2);
+      pen.lineTo(at + dx, px * 0.84);
+      pen.stroke();
+    };
+    bar(px * 0.28, mix(colour, 0, 0.3), 0);
+    bar(px * 0.2, colour, -px * 0.02);
+  }
   drawn.set(name, canvas);
   return canvas;
 }
@@ -108,5 +122,6 @@ export function sheet(thread: Thread, px: number) {
 export const parts = {
   print: 0,
   half: 1,
+  wrong: kinds + 2,
   cross: (x: number, y: number) => 2 + ((x * 7 + y * 13) % kinds),
 };

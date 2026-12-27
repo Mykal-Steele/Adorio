@@ -1,8 +1,10 @@
+import { pileUp } from '../shared/deck';
 import { pose, type Pose } from './cat';
 import { Game } from './demos';
 import { known, together, words, type Pattern } from './letters';
 import { lines, type Line, type Row } from './lines';
 import { bands, pictures, sounds, views } from './pictures';
+import { cards, rowShare, sewn, stage as part, stops, strip } from './pull';
 import { calm, Cloth } from './sew';
 
 const all = <T extends HTMLElement>(q: string, el: ParentNode = document) => [
@@ -11,6 +13,7 @@ const all = <T extends HTMLElement>(q: string, el: ParentNode = document) => [
 const one = <T extends HTMLElement>(q: string, el: ParentNode = document) =>
   el.querySelector<T>(q)!;
 
+const root = document.documentElement;
 const cloths = new Map<HTMLElement, Cloth>();
 
 // Cloth is drawn a screen ahead, sewn when it comes up, and put away when it's far behind
@@ -18,6 +21,8 @@ const near = new IntersectionObserver(
   (seen) => {
     for (const { target, isIntersecting } of seen) {
       const cloth = cloths.get(target as HTMLElement)!;
+      // In the pile the page's own place says what's needed
+      if (root.matches('.live') && target.closest('.pin')) continue;
       if (!isIntersecting) cloth.drop();
       else if (cloth.empty) cloth.draw();
     }
@@ -29,6 +34,7 @@ const here = new IntersectionObserver(
   (seen) => {
     for (const { target, isIntersecting } of seen) {
       if (!isIntersecting) continue;
+      if (root.matches('.live') && target.closest('.pin')) continue;
       here.unobserve(target);
       start.get(target)?.();
       start.delete(target);
@@ -86,17 +92,22 @@ const edges = all('.edge').map((el) => {
   };
   const cloth = lay(el, fill());
   cloth.already();
-  return { cloth, fill };
+  return { el, cloth, fill };
 });
 
 // A project: its line, what can be changed in it, and the drawing underneath
+// How high the sewn rows are on a phone
+const high = (rows: number, wide: number) =>
+  `calc(${rows} * (12 * min((100vw - 48px) / ${wide}, 6.4px) + 6px))`;
 const write = (rows: Cloth[], to: Row[], thread: string) => {
   const verse = one('.verse', rows[0].el.closest('section')!);
   const wide = Number((verse.dataset.wide ??= verse.style.getPropertyValue('--wide')));
   const most = Math.max(wide, ...to.map((r) => words(r.text).w));
   // What's under the line stays where it is, also when the new one is shorter
-  verse.style.minHeight = `${verse.offsetHeight}px`;
+  if (!root.matches('.live')) verse.style.minHeight = `${verse.offsetHeight}px`;
   verse.style.setProperty('--wide', String(most));
+  verse.style.setProperty('--rows', String(to.length));
+  one('.front', verse.closest('section')!).style.setProperty('--high', high(to.length, most));
   rows.forEach((cloth, i) => {
     const li = cloth.el.closest('li')!;
     const row = to[i];
@@ -220,8 +231,10 @@ for (const line of lines) {
       buttons.forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)));
       const { rows: to = line.rows, says } = line.choices![i];
       if (to !== before) write(rows, to, line.thread);
-      cloth?.turn(drawings[i], 700);
       one('.says', section).textContent = says;
+      // Longer words leave the drawing less room
+      if (cloth && !cloth.empty) cloth.draw();
+      cloth?.turn(drawings[i], 700);
     }),
   );
 }
@@ -267,21 +280,163 @@ addEventListener(
   { passive: true },
 );
 
-// The thread down the edge, and the part of the menu you're in
+// The thread down the edge is sewn as far as you are, and the menu marks the part you're in
 const thread = one('.edgeline');
 const menu = all<HTMLAnchorElement>('nav a[href^="#"]');
 const parts = menu.map((a) => one(a.hash));
 let asked = false;
 const place = () => {
   asked = false;
-  thread.style.setProperty('--y', `${-scrollY}px`);
+  thread.style.setProperty(
+    '--far',
+    (scrollY / Math.max(1, root.scrollHeight - innerHeight)).toFixed(4),
+  );
   let now = -1;
   parts.forEach((p, i) => p.getBoundingClientRect().top < innerHeight * 0.5 && (now = i));
+  // In the pile every stop is a project
+  if (root.matches('.live') && now < 1) now = scrollY > 2 ? 0 : -1;
   menu.forEach((a, i) =>
     i === now ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'),
   );
 };
 addEventListener('scroll', () => (asked ||= !!requestAnimationFrame(place)), { passive: true });
+
+// The pile. Where the page is says how far the strip has gone and how much of each line is sewn
+const narrow = matchMedia('(max-width: 760px)');
+const pin = one('.pin');
+const pile = all('.pin > section').map((el, card) => ({
+  el,
+  card,
+  front: el.querySelector<HTMLElement>('.front'),
+  back: el.querySelector<HTMLElement>('.back'),
+  cloths: [...cloths].filter(([at]) => el.contains(at)).map(([, c]) => c),
+  rows: rowsOf.get(one('.verse', el))!,
+  drawing: cloths.get(el.querySelector<HTMLElement>('.picture')!),
+}));
+
+// The same words from behind, mirrored
+for (const { el, cloths: mine } of pile) {
+  const behind = el.querySelector<HTMLElement>('.wrong');
+  if (!behind) continue;
+  const line = lines.find((l) => l.id === el.id)!;
+  const seen = words(line.rows.map((r) => r.text).join(' '), line.thread);
+  const pattern = {
+    ...seen,
+    stitches: seen.stitches.map(([x, y, t]): [number, number, string] => [seen.w - 1 - x, y, t]),
+  };
+  behind.style.cssText = `--w:${pattern.w};--h:${pattern.h}`;
+  const cloth = new Cloth(behind, pattern, 1, true);
+  cloth.already();
+  cloths.set(behind, cloth);
+  mine.push(cloth);
+}
+
+const over = (el: HTMLElement, on: boolean, held = false) => {
+  el.classList.toggle('over', on);
+  one('.front', el).inert = on && root.matches('.live');
+  one('.back', el).inert = !on && root.matches('.live');
+  if (held)
+    one<HTMLElement>(`.${on ? 'back' : 'front'} [data-turn]`, el).focus({ preventScroll: true });
+};
+for (const { el } of pile) {
+  for (const b of all('[data-turn]', el))
+    b.addEventListener('click', () => over(el, !el.classList.contains('over'), true));
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && el.classList.contains('over')) over(el, false, true);
+  });
+}
+
+// The letters of this font reach 3 px out of their line
+const holds = (el: HTMLElement) =>
+  el.scrollHeight <= el.clientHeight + 4 && el.scrollWidth <= el.clientWidth + 1;
+let drawnAt = '';
+// What the keyboard can reach on every card, and which half of it that is on a phone
+const reach = pile.flatMap(({ el, card }) =>
+  all(card ? '.try, .quick, .back' : '.hello, .list', el).map((part) => ({
+    part,
+    card,
+    second: part.matches('.try, .list'),
+  })),
+);
+const deck = pileUp({
+  ids: () => stops(narrow.matches).map((s) => s.ids),
+  ms: 1000,
+  cards: reach.map(({ part }) => part),
+  shows(k) {
+    const { card, second } = reach[k];
+    const list = stops(narrow.matches);
+    const now = Math.round(deck.q);
+    const first = list.findIndex((s) => s.card === card);
+    if (narrow.matches && second) return first + 1;
+    return list[now].card === card ? now : first;
+  },
+  fits() {
+    for (const { el, front } of pile) {
+      if (!front) continue;
+      const verse = one('.verse', el).style;
+      const [rows, wide] = ['--rows', '--wide'].map((k) => Number(verse.getPropertyValue(k)));
+      front.style.setProperty('--high', high(rows, wide));
+      front.style.setProperty('--what', `${one('.what', el).offsetHeight + 14}px`);
+    }
+    // The stitches may hang over their row, only the words count
+    root.classList.add('fitting');
+    const ok =
+      all('.pin .face, .pin .first').every(holds) &&
+      all('.pin .try, .pin .verse, .pin .tale').every(holds) &&
+      all('.pin .hoop').every((el) => el.clientHeight > 60);
+    root.classList.remove('fitting');
+    if (!ok) {
+      drawnAt = '';
+      for (const { el, front } of pile) {
+        el.classList.remove('gone');
+        if (front) over(el, false);
+        front && (front.inert = false);
+        const back = el.querySelector<HTMLElement>('.back');
+        if (back) back.inert = false;
+      }
+    }
+    return ok;
+  },
+  measure() {
+    const size = `${innerWidth} ${innerHeight}`;
+    if (size === drawnAt) return;
+    drawnAt = size;
+    for (const { el, cloth, fill } of edges) if (el.closest('.pin')) cloth.already(fill());
+    for (const { cloths: mine } of pile) for (const c of mine) if (!c.empty) c.draw();
+  },
+  move(q) {
+    const phone = narrow.matches;
+    const at = calm ? Math.round(q) : q;
+    const gone = strip(phone, at);
+    pin.style.setProperty('--s', gone.toFixed(5));
+    for (const { el, card, cloths: mine, rows, drawing } of pile) {
+      const off = Math.abs(card - gone);
+      el.classList.toggle('gone', off >= 1);
+      if (off >= 2) {
+        for (const c of mine) c.drop();
+        continue;
+      }
+      for (const c of mine) if (c.empty) c.draw();
+      if (off >= 1 && el.classList.contains('over')) over(el, false);
+      const share = sewn(phone, at, card);
+      const used = rows.filter((c) => !c.el.closest('.spare'));
+      used.forEach((c, i) => c.upto(rowShare(share, i, used.length)));
+      drawing?.upto(share);
+      const t = part(phone, at, card);
+      el.style.setProperty('--t', t.toFixed(3));
+      el.classList.toggle('second', t > 0.5);
+    }
+    place();
+  },
+});
+for (const { el, front } of pile) if (front) over(el, false);
+// The name sews itself when the page opens
+if (root.matches('.live') && scrollY < 3 && !calm) {
+  const { rows } = pile[0];
+  rows.forEach((c) => c.upto(0));
+  rows.forEach((c, i) => setTimeout(() => c.sew(700), 120 + i * 420));
+}
+
 place();
 
 let width = innerWidth;

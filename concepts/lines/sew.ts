@@ -39,6 +39,8 @@ export class Cloth {
     readonly el: HTMLElement,
     pattern: Pattern,
     private room = 1,
+    // The back of the cloth, where a cross is two short upright stitches
+    private wrong = false,
   ) {
     this.now = pattern;
     this.canvas.setAttribute('aria-hidden', 'true');
@@ -88,7 +90,8 @@ export class Cloth {
     for (const s of this.now.blank ?? []) this.place(s, parts.print);
     for (const s of this.now.stitches)
       if (!this.sewn.has(`${s[0]},${s[1]}`)) this.place(s, parts.print);
-    for (const s of this.sewn.values()) this.place(s, parts.cross(s[0], s[1]));
+    for (const s of this.sewn.values())
+      this.place(s, this.wrong ? parts.wrong : parts.cross(s[0], s[1]));
   }
 
   get empty() {
@@ -109,6 +112,44 @@ export class Cloth {
   // Sews the pattern that's printed on the cloth
   sew(ms = 900) {
     return this.turn(this.now, ms);
+  }
+
+  // Sews or unpicks up to this share of the pattern, for a needle that follows the visitor's hand
+  upto(share: number) {
+    if (busy.has(this)) {
+      if (share === 1) return;
+      this.finish();
+    }
+    const all = this.now.stitches;
+    const n = Math.round(share * all.length);
+    const drawn = !this.empty;
+    for (let i = this.sewn.size; i < n; i++) {
+      const s = all[i];
+      this.sewn.set(`${s[0]},${s[1]}`, s);
+      if (!drawn) continue;
+      this.wipe(s);
+      this.place(s, parts.cross(s[0], s[1]));
+    }
+    for (let i = this.sewn.size - 1; i >= n; i--) {
+      const s = all[i];
+      this.sewn.delete(`${s[0]},${s[1]}`);
+      if (!drawn) continue;
+      this.wipe(s);
+      this.place(s, parts.print);
+    }
+    if (!drawn || calm || n === 0 || n === all.length) {
+      this.needle?.remove();
+      this.needle = undefined;
+      return;
+    }
+    if (!this.needle) this.el.append((this.needle = needle()));
+    this.point(all[n]);
+  }
+
+  private point([x, y, thread]: Stitch) {
+    const cell = this.el.clientWidth / this.size.w;
+    this.needle!.style.transform = `translate(${(x + 0.8) * cell}px,${y * cell}px)`;
+    this.needle!.style.color = `var(--${thread})`;
   }
 
   // Pulls out what's different and sews the rest. In 0 ms it's a change from one frame to the next.
@@ -138,6 +179,8 @@ export class Cloth {
       sew.length ? ms : 0,
     ];
     this.from = 0;
+    this.needle?.remove();
+    this.needle = undefined;
     if (sew.length > 12) this.el.append((this.needle = needle()));
     busy.add(this);
     frame ||= requestAnimationFrame(loop);
@@ -171,12 +214,7 @@ export class Cloth {
     if (next && gone === 1) {
       this.wipe(next);
       this.place(next, parts.half);
-      if (this.needle) {
-        const { w } = this.size;
-        const cell = this.el.clientWidth / w;
-        this.needle.style.transform = `translate(${(next[0] + 0.8) * cell}px,${next[1] * cell}px)`;
-        this.needle.style.color = `var(--${next[2]})`;
-      }
+      if (this.needle) this.point(next);
     }
     if (part < 1 || gone < 1) return true;
     this.end();

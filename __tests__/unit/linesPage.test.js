@@ -207,7 +207,7 @@ describe('a whole portfolio', () => {
       expect(top).toContain(word);
   });
   it('should have his full name as ordinary text on the first screen, not only sewn', () => {
-    const [, first] = page.body.match(/<section class="first">([\s\S]*?)<\/section>/);
+    const [, first] = page.body.match(/<section class="first"[^>]*>([\s\S]*?)<\/section>/);
     expect(first.replace(/<h1[\s\S]*?<\/h1>/, '')).toContain('Oakar Oo');
   });
   it('should give every skill its own letter', () => {

@@ -1,5 +1,5 @@
 import { portfolioData } from '../../src/views/Portfolio/data/portfolio';
-import { certificates, community, jobs, projects, skillNotes, smaller } from '../shared/facts';
+import { certificates, community, jobs, skillNotes, smaller } from '../shared/facts';
 import { link, otherVersions, text, type Page } from '../shared/page';
 import { cat } from './cat';
 import { words } from './letters';
@@ -27,7 +27,7 @@ const picture = (id: string) => {
   if (!all) return '';
   const w = Math.max(...all.map((p) => p.w));
   const h = Math.max(...all.map((p) => p.h));
-  return `<div class="picture" data-picture="${id}" style="--w:${w};--h:${h}"></div>`;
+  return `<div class="hoop" style="--w:${w};--h:${h}"><div class="picture" data-picture="${id}" style="--w:${w};--h:${h}"></div></div>`;
 };
 
 const choices = (l: Line) =>
@@ -49,26 +49,29 @@ const project = (l: Line, i: number) => {
   const every = [l.rows, ...(l.choices ?? []).map((c) => c.rows ?? [])];
   const most = Math.max(...every.map((r) => r.length));
   const wide = widest(every.flat().map((r) => r.text));
-  const says = l.choices?.[0].says ?? '';
-  const seen = pictures[l.id] || l.photo;
-  const flat = l.photo && l.photo.wide > l.photo.high;
   const photo = l.photo
-    ? `<img class="photo ${flat ? 'flat' : 'tall'}" src="${l.photo.src}" alt="${text(l.photo.alt)}" width="${l.photo.wide}" height="${l.photo.high}" loading="lazy" decoding="async">`
+    ? `<img class="photo ${l.photo.wide > l.photo.high ? 'flat' : 'tall'}" src="${l.photo.src}" alt="${text(l.photo.alt)}" width="${l.photo.wide}" height="${l.photo.high}" loading="lazy" decoding="async">`
     : '';
+  const turn = (label: string, more = '') =>
+    `<button type="button" class="button turn-over${more}" data-turn><i></i>${label}</button>`;
   return `
-<section class="line${i % 2 ? ' other' : ''}" id="${l.id}" style="--ink:var(--${l.thread})">
-  ${edge(l.id)}
-  <header><h2>${text(l.name)}</h2><p class="what">${text(l.what)}</p></header>
-  <ul class="verse" style="--wide:${wide}">${Array.from({ length: most }, (_, n) => row(l.rows[n], l.thread)).join('')}</ul>
-  <div class="under${seen ? '' : ' alone'}">
-    <div class="try">${choices(l)}${field(l)}${pictures[l.id] ? picture(l.id) : ''}<p class="says" aria-live="polite">${text(says)}</p>${flat ? photo : ''}</div>
-    <div class="tale">${l.tale.map((t) => `<p>${text(t)}</p>`).join('')}
-      <p class="made">${text(l.made)}</p>
-      <p class="links">${l.links.map((x) => button(x.label, x.href)).join('')}</p>
-      ${flat ? '' : photo}
-    </div>
+<section class="line${pictures[l.id] ? '' : ' alone'}" id="${l.id}" data-card="${l.id}" style="--k:${i + 1};--ink:var(--${l.thread})"><div class="turn">
+  <div class="face front">
+    ${edge(l.id)}
+    <header><h2>${text(l.name)}</h2><p class="what">${text(l.what)}</p></header>
+    <ul class="verse" style="--wide:${wide};--rows:${l.rows.length}">${Array.from({ length: most }, (_, n) => row(l.rows[n], l.thread)).join('')}</ul>
+    <div class="try">${choices(l)}${field(l)}${picture(l.id)}<p class="says" aria-live="polite">${text(l.choices?.[0].says ?? '')}</p></div>
+    <p class="quick">${turn('Story on the back')}${button(l.links[0].label, l.links[0].href)}</p>
   </div>
-</section>`;
+  <div class="face back">
+    <div class="wrong" aria-hidden="true"></div>
+    <div class="tale"><h3 class="again">${text(l.name)}</h3>${l.tale.map((t) => `<p>${text(t)}</p>`).join('')}
+      <p class="made">${text(l.made)}</p>
+      <p class="links">${turn('Back to the line', ' home')}${l.links.map((x) => button(x.label, x.href)).join('')}</p>
+    </div>
+    ${photo}
+  </div>
+</div></section>`;
 };
 
 const message = (m: Message) =>
@@ -81,7 +84,6 @@ const groups: Record<string, [string, string]> = {
   'Tools & Infra': ['Tools and hosting', 'violet'],
 };
 const skills = [...portfolioData.skills].sort((a, b) => a.name.localeCompare(b.name));
-const now = lines.map((l) => projects.find((p) => p.id === l.id)!);
 
 const body = `
 <script>document.documentElement.classList.add('js')</script>
@@ -91,7 +93,8 @@ const body = `
   <nav aria-label="Main"><a href="#projects">Projects</a><a href="#work">Work</a><a href="#skills">Skills</a><a href="#contact">Contact</a><a href="${link('/resume')}">Resume</a></nav>
 </header>
 <main id="top">
-<section class="first">
+<div class="deck"><div class="pin">
+<section class="first" data-card="top" style="--k:0">
   <h1 class="verse" style="--both:${words('Oakar Oo').w};--one:${words('Oakar').w}">${sew('Oakar', 'red')} ${sew('Oo', 'red')}</h1>
   <div class="hello">
     <p class="lead">I’m Oakar Oo, and I build backends. You can’t see that kind of work, so here’s one line from each project and what it does.</p>
@@ -100,12 +103,11 @@ const body = `
       <p class="links">${button('Resume', '/resume')}${button('me@oakar.dev', 'mailto:me@oakar.dev')}${button('GitHub', 'https://github.com/Mykal-Steele')}</p>
     </div>
   </div>
-</section>
-<section class="list" id="projects">
-  <h2>Ten projects</h2>
-  <ol>${now.map((p, i) => `<li><a class="button wide" href="#${p.id}"><i style="--thread:var(--${lines[i].thread})"></i><span><b>${text(p.name)}</b> ${text(p.text)}</span></a></li>`).join('')}</ol>
+  <ol class="list" id="projects">${lines.map((l) => `<li><a class="button wide" href="#${l.id}"><i style="--thread:var(--${l.thread})"></i>${text(l.name)}</a></li>`).join('')}</ol>
 </section>
 ${lines.map(project).join('')}
+</div></div>
+<div class="read">
 <section class="messages" id="messages">
   ${edge('messages')}
   <header><h2>Commit messages</h2><p class="what">Each time you save your work in Git you write a line about it. These are mine, spelled the way I left them.</p></header>
@@ -151,6 +153,7 @@ ${lines.map(project).join('')}
     </div>
   </div>
 </section>
+</div>
 </main>`;
 
 const page: Page = {
