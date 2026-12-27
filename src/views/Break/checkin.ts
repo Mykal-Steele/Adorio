@@ -536,6 +536,7 @@ export function createCheckin(bench: Bench): Machine {
       mesh: hitBox(2, 0.4, 1.15, card.group, 0.15),
       name: () => (card.id === 'blue' ? 'Tap your card' : 'Tap a card it’s never seen'),
       press: () => send(card),
+      touch: 'any' as const,
       hover: (on: boolean) => {
         if (!card.held && !card.read) card.at.go(card.home[0], on ? 0.2 : 0.03, card.home[2]);
       },
@@ -565,6 +566,7 @@ export function createCheckin(bench: Bench): Machine {
       mesh: hitBox(0.9, 0.9, 0.9, plug),
       name: () => (reader.online() ? 'Pull it out' : 'Plug it back in'),
       press: () => network(!reader.online()),
+      touch: 'any',
       drag: (at) => {
         plugHeld = true;
         const { x, z } = local(at);
@@ -586,6 +588,11 @@ export function createCheckin(bench: Bench): Machine {
           plugTurn.to = 1.35;
         }
       },
+    },
+    {
+      mesh: hitBox(1.1, 0.4, 0.8, socket, 0, 0.15, 0),
+      name: () => (reader.online() ? 'Pull it out' : 'Plug it back in'),
+      press: () => network(!reader.online()),
     },
     {
       mesh: hitBox(0.6, 0.4, 0.6, buzzer),

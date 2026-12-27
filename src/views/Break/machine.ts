@@ -14,6 +14,10 @@ export interface Hit {
   // Where the pointer is, on a flat plane at the height it was picked up
   drag?: (at: THREE.Vector3) => void;
   drop?: () => void;
+  // Which way a finger may pull it. Everything else a finger does scrolls the page.
+  touch?: 'any' | 'side';
+  // It already says what it is, so there's no label at the pointer
+  quiet?: boolean;
 }
 
 export interface Machine {

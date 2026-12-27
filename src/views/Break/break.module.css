@@ -15,7 +15,7 @@
   );
   color: var(--ink);
   font-family: var(--font-text), system-ui, sans-serif;
-  font-size: 18px;
+  font-size: max(18px, 1.1vw);
   line-height: 1.5;
   overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
@@ -119,20 +119,21 @@
 /* His name in the same letters and the same place, until the cut-out ones stand there */
 .name {
   position: absolute;
-  top: 10svh;
+  top: 2.7svh;
   left: 0;
   right: 0;
   margin: 0;
   text-align: center;
   font-family: var(--font-cut), sans-serif;
   font-weight: 400;
-  font-size: min(26.4svh, 22.3vw);
+  font-size: min(28.2svh, 23.8vw);
   line-height: 1;
 }
 .page[data-drawn] .name {
   opacity: 0;
+  pointer-events: none;
   user-select: none;
-  transition: opacity 0.25s 0.2s;
+  transition: opacity 0.2s 0.15s;
 }
 .page[data-flat] .name {
   position: static;
@@ -218,7 +219,8 @@
   min-height: 74svh;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  /* About the middle, and it stays there when a story opens below */
+  padding-top: max(0px, 37svh - 235px);
 }
 .stop h2 + p {
   margin-top: 16px;
@@ -399,14 +401,14 @@
 .sound {
   position: fixed;
   z-index: 3;
-  right: var(--edge);
-  bottom: 16px;
+  left: calc(var(--edge) + 112px);
+  top: 14px;
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--ink);
   background: #2a0d06;
   border: 0;
-  padding: 8px 13px;
+  padding: 9px 15px;
   cursor: pointer;
 }
 .page :focus-visible {
@@ -441,7 +443,7 @@
     width: auto;
   }
   .hero .spot {
-    height: 58svh;
+    height: 55svh;
     margin: 44px calc(var(--edge) * -0.8) 0;
   }
   .end {
@@ -461,10 +463,14 @@
   }
   .hero h2 ~ p,
   .hero .under {
+    order: 2;
+  }
+  .hero h2 ~ .free {
     order: 1;
+    margin-bottom: 8px;
   }
   .name {
-    top: 82px;
+    top: 73px;
     text-align: left;
     left: 28px;
     font-size: 35.5vw;
@@ -513,6 +519,14 @@
   .stop .words {
     min-height: 0;
   }
+  /* What's in the drawer, right under the drawer */
+  .group {
+    order: 1;
+  }
+  .page .told {
+    margin-top: 10px;
+    min-height: 6em;
+  }
   .links {
     column-gap: 17px;
   }
@@ -534,8 +548,9 @@
     padding: 9px 12px;
     position: absolute;
     z-index: 2;
-    top: calc(30svh + 8px);
-    bottom: auto;
+    top: calc(28svh + 8px);
+    left: auto;
+    right: var(--edge);
   }
 }
 @media (prefers-reduced-motion: reduce) {

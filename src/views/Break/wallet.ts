@@ -16,7 +16,7 @@ import {
   THICK,
 } from './kit';
 import type { Bench, Machine } from './machine';
-import { button, coin, hitBox, Throw } from './parts';
+import { button, carried, coin, hitBox, Throw } from './parts';
 import { sendTwo } from './rules';
 
 // A wallet with ten coins in it. Two payments leave at the same moment, both read the same
@@ -185,8 +185,12 @@ export function createWallet(bench: Bench): Machine {
     const land = new THREE.Vector3(-0.42 + (n % 3) * 0.42, 0.52, -0.2 + Math.floor(n / 3) * 0.4)
       .applyEuler(shop.at.rotation)
       .add(shop.at.position);
+    lies.set(from.mesh, land.clone());
     from.throw.go(land, 1.5, calm ? 0.01 : 0.62, () => sound.coin());
   }
+
+  // Back to where it was: its place in the wallet, or the shop it was paid to
+  const lies = new Map<THREE.Object3D, THREE.Vector3>();
 
   const slam = (i: number) => {
     const note = notes[i];
@@ -307,10 +311,39 @@ export function createWallet(bench: Bench): Machine {
         mesh: hitBox(gw + 0.7, 1.4, 0.7, gate, 0, 0.4, 0),
         name: () => (queued ? 'Take it away' : 'Put it in front of the wallet'),
         press: () => turns(!queued),
+        touch: 'any',
+        drag(at) {
+          if (busy) return;
+          const [x, y, z] = carried(g, at, 0.3);
+          gateAt.go(x, y, z);
+          gateLie.to = Math.hypot(x - gateUp[0], z - gateUp[2]) < 1.3 ? 0 : -Math.PI / 2;
+        },
+        drop() {
+          if (busy) return;
+          const { x, z } = gateAt.at;
+          const there = Math.hypot(x - gateUp[0], z - gateUp[2]) < 1.3;
+          if (there !== queued) return turns(there);
+          gateAt.go(...(queued ? gateUp : gateAway));
+          gateLie.to = queued ? 0 : -Math.PI / 2;
+        },
       },
       ...money.map((m) => ({
         mesh: m.mesh,
-        name: () => null,
+        name: () => (busy ? null : 'Take one'),
+        touch: 'any' as const,
+        drag(at: THREE.Vector3) {
+          if (!m.throw.flying && !busy) m.mesh.position.set(...carried(g, at, 0.7));
+        },
+        drop() {
+          if (m.throw.flying || busy) return;
+          const shop = shops.find((one) => m.mesh.position.distanceTo(one.at.position) < 1.4);
+          say(
+            shop
+              ? 'That’s cash. In here it only counts when the wallet knows about it.'
+              : 'Put it back, that’s somebody’s lunch.',
+          );
+          m.throw.go(m.in ? m.spot : (lies.get(m.mesh) ?? m.spot), 0.9, 0.45, () => sound.coin());
+        },
         press: () => {
           if (m.throw.flying) return;
           sound.coin();

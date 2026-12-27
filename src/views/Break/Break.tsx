@@ -26,6 +26,17 @@ function Story({
   read: (part: number) => void;
 }) {
   const list = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLButtonElement>(null);
+  const was = useRef(open);
+  // A story that opens under the edge of the screen comes up to where it can be read
+  useEffect(() => {
+    if (open === was.current) return;
+    was.current = open;
+    const button = head.current;
+    if (!open || !button || button.offsetWidth === 0) return;
+    const { top } = button.getBoundingClientRect();
+    if (top > innerHeight * 0.55) scrollBy({ top: top - 84 });
+  }, [open]);
   useEffect(() => {
     if (!open || !list.current) return;
     const parts = [...list.current.children];
@@ -41,7 +52,7 @@ function Story({
 
   return (
     <>
-      <button type="button" className={s.more} aria-expanded={open} onClick={toggle}>
+      <button type="button" className={s.more} aria-expanded={open} onClick={toggle} ref={head}>
         {open ? 'Close it' : stop.more}
       </button>
       <div className={s.story} hidden={!open}>
@@ -194,6 +205,49 @@ export default function Break() {
 
   useEffect(() => () => sound.current?.dispose(), []);
 
+  // The browser keeps the place you left, but in the middle of a glide that's a place you never
+  // stopped at. So every jump writes down where you were going, and Back goes there.
+  useEffect(() => {
+    let goal: number | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const go = (top: number) => {
+      goal = top;
+      scrollTo({ top });
+    };
+    const target = () => {
+      const el = document.getElementById(location.hash.slice(1));
+      return el ? el.getBoundingClientRect().top + scrollY - 40 : 0;
+    };
+    const click = (e: MouseEvent) => {
+      const link = (e.target as HTMLElement).closest?.('a');
+      if (!link?.getAttribute('href')?.startsWith('#') || e.metaKey || e.ctrlKey) return;
+      history.replaceState({ ...history.state, top: goal ?? scrollY }, '');
+      const to = document.getElementById(link.hash.slice(1));
+      goal = to ? to.getBoundingClientRect().top + scrollY - 40 : null;
+    };
+    const back = (e: PopStateEvent) => {
+      const top = (e.state as { top?: number } | null)?.top ?? target();
+      goal = top;
+      clearTimeout(timer);
+      // After the browser's own idea of where to go
+      timer = setTimeout(() => go(top), 30);
+    };
+    const free = () => (goal = null);
+    document.addEventListener('click', click, true);
+    addEventListener('popstate', back);
+    addEventListener('scrollend', free);
+    addEventListener('wheel', free, { passive: true });
+    addEventListener('touchstart', free, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('click', click, true);
+      removeEventListener('popstate', back);
+      removeEventListener('scrollend', free);
+      removeEventListener('wheel', free);
+      removeEventListener('touchstart', free);
+    };
+  }, []);
+
   useEffect(() => {
     if (!menu) return;
     const shut = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false);
@@ -246,20 +300,20 @@ export default function Break() {
           <button type="button" aria-expanded={menu} onClick={() => setMenu(!menu)}>
             Projects
           </button>
+          <div className={s.menu} hidden={!menu}>
+            {[home, ...stops].map((stop) => (
+              <a key={stop.id} href={`#${stop.id}`} onClick={jump}>
+                {stop.name}
+              </a>
+            ))}
+            <a href="#more" onClick={jump}>
+              Smaller things
+            </a>
+          </div>
           <a href="#skills">Skills</a>
           <a href="/resume">Resume</a>
           <a href="#say-hi">Say hi</a>
         </nav>
-        <div className={s.menu} hidden={!menu}>
-          {[home, ...stops].map((stop) => (
-            <a key={stop.id} href={`#${stop.id}`} onClick={jump}>
-              {stop.name}
-            </a>
-          ))}
-          <a href="#more" onClick={jump}>
-            Smaller things
-          </a>
-        </div>
       </header>
 
       <main>
@@ -363,9 +417,11 @@ export default function Break() {
           <div className={s.words}>
             <h2>{bye}</h2>
             <p>
-              I’m Oakar. I’m in my third year of Computer Science at KMUTT in Bangkok, and a
-              software engineering intern at Issa Compass. From June 2027 I’m looking for my next
-              internship: backend, infra or DevOps. Any country is fine if it’s remote.
+              I’m Oakar, a software engineering intern at Issa Compass. I’m in my third year of
+              Computer Science at KMUTT in Bangkok, and I study business online. Before that I
+              mentored 18 first-years in Java and did research at the IC2 Lab. From June 2027 I’m
+              looking for my next internship: backend, infra or DevOps. Any country is fine if it’s
+              remote.
             </p>
             <p className={s.links}>
               <a href="mailto:me@oakar.dev">me@oakar.dev</a>

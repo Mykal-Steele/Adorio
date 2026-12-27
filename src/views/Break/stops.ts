@@ -40,7 +40,7 @@ export const home: Stop = {
       text: 'In November 2026 my Azure access ended, and Azure was where this site lived. I’d set up a free spare somewhere else, just in case. The spare ran the whole site. It ended up mattering more than I planned.',
     },
     {
-      text: 'The switch is a small program at Cloudflare. It knocks on every server each 5 minutes. Two knocks without an answer and that server’s out, two good ones and it’s back in. Then it emails me.',
+      text: 'The switch is a small program at Cloudflare. It knocks on every server every 5 minutes. Two knocks without an answer and that server’s out, two good ones and it’s back in. Then it emails me.',
     },
     {
       text: 'One thing it won’t do is send your post again when a server goes quiet halfway. The first try may already be saved, and nobody wants to say everything twice.',
@@ -61,7 +61,7 @@ export const stops: Stop[] = [
     id: 'nfc-attendance',
     name: 'NFC Attendance',
     title: 'One tap, one person',
-    lead: 'Three of us built this check-in box in a hackathon week, and it came 2nd. Tap the card. Then try to be two people.',
+    lead: 'NFC Attendance is a check-in box three of us built in a hackathon week. It came 2nd. Tap the card. Then try to be two people.',
     first: 'The blue card is a student card. It’s never seen the red one.',
     more: 'The real box',
     story: [
@@ -109,7 +109,7 @@ export const stops: Stop[] = [
     id: 'smartcity-financial',
     name: 'Smart City wallet',
     title: '100 − 10 − 10 = 90',
-    lead: 'A class of more than 50 built a smart city, and I led the three people who handled its money. Send two payments at the same moment.',
+    lead: 'A class of more than 50 built a smart city, and I led the three people who made its wallet. Send two payments at the same moment.',
     first: 'One wallet, ฿100 in it, two people about to pay.',
     more: 'Where the ฿10 went',
     story: [
@@ -139,7 +139,7 @@ export const stops: Stop[] = [
     id: 'coding-challenges',
     name: 'Coding Challenges',
     title: 'The $60 nap',
-    lead: 'My Java students ran their code on a machine I set up. For a while it sat there doing nothing for about $60 a month. Hold it awake and see.',
+    lead: 'Coding Challenges is where my Java students ran their code, on a machine I set up. For a while it sat there doing nothing for about $60 a month. Hold it awake and see.',
     first: 'It’s asleep. That’s the good part.',
     more: 'How it learned to sleep',
     story: [
@@ -180,7 +180,7 @@ export const stops: Stop[] = [
         text: 'Now a rule needs a real message from a real person, and you can take it back later.',
       },
       {
-        text: 'Its actual job is our classes. I built it on about 183 hours of lectures, and every answer says which minute or page it came from, so you can check. A normal chatbot can just make things up.',
+        text: 'Its actual job was our classes. I built it on about 183 hours of lectures, and every answer said which minute or page it came from, so you could check. A normal chatbot can just make things up.',
         picture: picture(
           'chronochunk/simulation',
           2000,
@@ -213,10 +213,7 @@ export const stops: Stop[] = [
         text: 'What I kept from it: write down the question and the goal before you run anything, and make sure someone else can run it again.',
       },
     ],
-    links: [
-      { label: 'Read the report', href: '/cogni-report.html' },
-      { label: 'See the code', href: `${github}Mykal-Steele/CogniMax` },
-    ],
+    links: [{ label: 'See the code', href: `${github}Mykal-Steele/CogniMax` }],
   },
 ];
 
@@ -244,19 +241,19 @@ export const bits: Bit[] = [
   {
     id: 'social',
     name: 'Social',
-    text: 'A feed for my class. The photos used to jump to another column every time it loaded more.',
+    text: 'A feed for my class. New photos used to push the old ones into another column every time it loaded more.',
     href: '/social',
   },
   {
     id: 'hosting',
     name: 'Hosting',
-    text: 'Drop a file in, get a link out. It counts who looked.',
+    text: 'Drop a file in, get a link out. It counts who looked. You need an account for it.',
     href: '/hosting',
   },
   {
     id: 'rhythm-dots',
     name: 'Rhythm Dots',
-    text: 'Hit the dots in time with the music. One miss and it’s over.',
+    text: 'A rhythm game. Miss once and it’s over. You need an account to play.',
     href: '/rygame',
   },
   {

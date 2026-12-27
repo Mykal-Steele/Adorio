@@ -8,6 +8,10 @@ export interface Hosts {
 export const serving = (hosts: Hosts): keyof Hosts | null =>
   hosts.main ? 'main' : hosts.spare ? 'spare' : null;
 
+// Moving the switch by hand works as long as somebody's home on that side
+export const route = (up: Hosts, sent: keyof Hosts | null): keyof Hosts | null =>
+  sent && up[sent] ? sent : serving(up);
+
 // Two payments that start at the same moment. Without a queue both read the same balance,
 // both subtract from it, and the second one writes over the first.
 export function sendTwo(balance: number, amount: number, queued: boolean) {
@@ -80,6 +84,7 @@ export interface Damage extends Hosts {
   awake: number;
   lol: number;
   fair: number;
+  mended: boolean;
 }
 
 export const noDamage = (): Damage => ({
@@ -92,6 +97,7 @@ export const noDamage = (): Damage => ({
   awake: 0,
   lol: 0,
   fair: 0,
+  mended: false,
 });
 
 export function readDamage(saved: string | null): Damage {
@@ -120,5 +126,6 @@ export function farewell(d: Damage): string {
   if (d.lol > 0) return 'You got “lol” banned. It took me a whole release to undo that.';
   if (d.fair > 0) return 'You gave both engines the same clock. So did I, in the end.';
   if (d.taps > 1) return `You tapped in ${d.taps} times. Still one of you.`;
+  if (d.mended) return 'You broke it, and then you fixed it. That’s most of my job.';
   return 'You didn’t break a single thing. Suspicious.';
 }

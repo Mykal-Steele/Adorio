@@ -5,6 +5,7 @@ import {
   farewell,
   noDamage,
   readDamage,
+  route,
   sendTwo,
   serving,
   winner,
@@ -20,6 +21,19 @@ describe('which host serves the site', () => {
   });
   test('nothing serves when both cables are cut', () => {
     expect(serving({ main: false, spare: false })).toBeNull();
+  });
+});
+
+describe('the switch, when somebody moves it by hand', () => {
+  const both = { main: true, spare: true };
+  test('it sends everyone where it was moved to', () => {
+    expect(route(both, 'spare')).toBe('spare');
+    expect(route(both, null)).toBe('main');
+  });
+  test('it never leaves anyone at a host that is down', () => {
+    expect(route({ main: true, spare: false }, 'spare')).toBe('main');
+    expect(route({ main: false, spare: true }, 'main')).toBe('spare');
+    expect(route({ main: false, spare: false }, 'main')).toBeNull();
   });
 });
 
@@ -146,5 +160,16 @@ describe('damage kept between visits', () => {
     expect(readDamage('{oops')).toEqual(noDamage());
     expect(readDamage('[]')).toEqual(noDamage());
     expect(readDamage('{"cuts":"many","main":"no"}')).toEqual(noDamage());
+  });
+});
+
+describe('after fixing everything', () => {
+  test('the goodbye does not say nothing was broken', () => {
+    expect(farewell({ ...noDamage(), mended: true })).not.toBe(farewell(noDamage()));
+    expect(farewell({ ...noDamage(), mended: true })).toContain('fixed');
+  });
+  test('breaking something again counts more than the fix', () => {
+    const cut = { ...noDamage(), cuts: 1 };
+    expect(farewell({ ...cut, mended: true })).toBe(farewell(cut));
   });
 });

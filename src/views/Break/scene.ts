@@ -177,8 +177,10 @@ export function startTable(
   const pointer = new THREE.Vector2();
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const grabbed = new THREE.Vector3();
+  const pulled = new THREE.Vector3();
   let over: Hit | null = null;
-  let down: { hit: Hit; x: number; y: number; dragging: boolean } | null = null;
+  // A finger's pull counts once it's clear that it isn't a scroll
+  let down: { hit: Hit; x: number; y: number; dragging: boolean; free: boolean } | null = null;
 
   function find(x: number, y: number): Hit | null {
     pointer.set((x / wide) * 2 - 1, -(y / high) * 2 + 1);
@@ -200,17 +202,17 @@ export function startTable(
   }
   const mine = (e: Event) => {
     const el = e.target as HTMLElement;
-    return !el.closest('a, button, p, h1, h2, h3, li, img, nav, input');
+    return !el.closest('a, button, p, h1, h2, h3, img, nav, input');
   };
   function point(e: PointerEvent) {
     if (down) {
-      if (!down.dragging && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6)
+      if (down.free && !down.dragging && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6)
         down.dragging = !!down.hit.drag;
       if (down.dragging) {
         pointer.set((e.clientX / wide) * 2 - 1, -(e.clientY / high) * 2 + 1);
         ray.setFromCamera(pointer, camera);
-        const where = ray.ray.intersectPlane(plane, new THREE.Vector3());
-        if (where) down.hit.drag?.(where);
+        if (ray.ray.intersectPlane(plane, pulled)) down.hit.drag?.(pulled);
+        document.documentElement.style.cursor = 'grabbing';
         hooks.onTag(null, 0, 0);
       }
       return;
@@ -224,33 +226,55 @@ export function startTable(
     }
     const name = now?.name() ?? null;
     document.documentElement.style.cursor = name ? (now?.drag ? 'grab' : 'pointer') : '';
-    hooks.onTag(name, e.clientX, e.clientY);
+    hooks.onTag(now?.quiet ? null : name, e.clientX, e.clientY);
   }
+  const leave = () => {
+    if (!over || down) return;
+    over.hover?.(false);
+    over = null;
+    document.documentElement.style.cursor = '';
+    hooks.onTag(null, 0, 0);
+  };
+  const touched = (e: TouchEvent) => {
+    if (!down || e.touches.length > 1) return;
+    const { touch } = down.hit;
+    if (!touch) return;
+    const x = Math.abs(e.touches[0].clientX - down.x);
+    const y = Math.abs(e.touches[0].clientY - down.y);
+    if (touch === 'any' || x > y * 1.3) down.free = true;
+    if (down.free) e.preventDefault();
+  };
+  // Pulling at something shouldn't paint the words blue
+  const select = (e: MouseEvent) => mine(e) && e.preventDefault();
   function press(e: PointerEvent) {
     sound.wake();
     if (!mine(e) || e.button !== 0) return;
     const hit = find(e.clientX, e.clientY);
     if (!hit) return;
-    down = { hit, x: e.clientX, y: e.clientY, dragging: false };
+    const free = e.pointerType === 'mouse';
+    down = { hit, x: e.clientX, y: e.clientY, dragging: false, free };
     plane.set(new THREE.Vector3(0, 1, 0), -grabbed.y);
-    if (e.pointerType === 'mouse') e.preventDefault();
     if (hit.release) hit.press?.();
   }
   function lift(e: PointerEvent) {
     if (!down) return;
     const { hit, dragging, x, y } = down;
     down = null;
+    if (e.pointerType === 'mouse') document.documentElement.style.cursor = '';
     if (hit.release) hit.release();
     else if (dragging) hit.drop?.();
     else if (e.type === 'pointerup' && Math.hypot(e.clientX - x, e.clientY - y) < 12) {
       hit.press?.();
-      if (e.pointerType === 'mouse') hooks.onTag(hit.name(), e.clientX, e.clientY);
+      if (e.pointerType === 'mouse' && !hit.quiet) hooks.onTag(hit.name(), e.clientX, e.clientY);
     }
   }
   addEventListener('pointermove', point);
   addEventListener('pointerdown', press);
   addEventListener('pointerup', lift);
   addEventListener('pointercancel', lift);
+  addEventListener('touchmove', touched, { passive: false });
+  addEventListener('mousedown', select);
+  addEventListener('scroll', leave, { passive: true });
 
   let frame = 0;
   let last = 0;
@@ -308,6 +332,22 @@ export function startTable(
       if (gone) return;
       build(id);
     }
+    // Everything goes to the graphics card now, so a jump down the page doesn't wait for it
+    for (const { machine } of placed) {
+      await renderer.compileAsync(machine.group, camera, scene);
+      if (gone) return;
+      const maps = new Set<THREE.Texture>();
+      machine.group.traverse((o) => {
+        const { material } = o as THREE.Mesh;
+        for (const m of [material].flat() as THREE.MeshStandardMaterial[])
+          if (m?.map) maps.add(m.map);
+      });
+      for (const map of maps) {
+        renderer.initTexture(map);
+        await new Promise((r) => setTimeout(r, 8));
+        if (gone) return;
+      }
+    }
   });
 
   return {
@@ -323,6 +363,9 @@ export function startTable(
       removeEventListener('pointerdown', press);
       removeEventListener('pointerup', lift);
       removeEventListener('pointercancel', lift);
+      removeEventListener('touchmove', touched);
+      removeEventListener('mousedown', select);
+      removeEventListener('scroll', leave);
       canvas.removeEventListener('webglcontextlost', lost);
       document.documentElement.style.cursor = '';
       scene.traverse((o) => {

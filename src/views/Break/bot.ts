@@ -152,7 +152,7 @@ export function createBot(bench: Bench): Machine {
       c.fillRect(0, 0, W, H);
       c.textAlign = 'center';
       c.fillStyle = '#35353a';
-      c.font = `${asked ? 82 : 100}px ${type.pencil}`;
+      c.font = `${asked ? 82 : 86}px ${type.pencil}`;
       c.fillText(asked ? 'who said so?' : `never say “${word}”`, W / 2, 108);
       if (asked) {
         c.fillStyle = '#c4151c';

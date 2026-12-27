@@ -15,7 +15,7 @@ import {
   THICK,
 } from './kit';
 import type { Bench, Machine } from './machine';
-import { coin, hitBox, Throw } from './parts';
+import { carried, coin, hitBox, Throw } from './parts';
 import { noDamage } from './rules';
 
 // Night. A tray with whatever you broke on the way down, and the light switch.
@@ -153,7 +153,7 @@ export function createEnd(bench: Bench): Machine {
   }
   function fix() {
     if (!anything()) return;
-    Object.assign(damage, noDamage());
+    Object.assign(damage, noDamage(), { mended: true });
     mend();
     sound.tape();
     saved();
@@ -179,7 +179,17 @@ export function createEnd(bench: Bench): Machine {
       },
       ...pieces.map((p) => ({
         mesh: hitBox(0.9, 0.35, 0.7, p.thing, 0, 0.1, 0),
-        name: () => null,
+        name: () => (p.here ? 'Pick it up' : null),
+        touch: 'any' as const,
+        drag(at: THREE.Vector3) {
+          if (p.here && !p.fall.flying) p.thing.position.set(...carried(tray, at, 0.6));
+        },
+        // Anywhere in the tray is fine. Next to it isn't, it belongs in there.
+        drop() {
+          const { x, z } = p.thing.position;
+          if (Math.abs(x) < W / 2 - 0.4 && Math.abs(z) < D / 2 - 0.3) p.at.set(x, 0.09, z);
+          p.fall.go(p.at, 0.3, 0.25, () => sound.tok(0.7));
+        },
         press: () => {
           if (p.here && !p.fall.flying) p.fall.go(p.at, 0.5, 0.35, () => sound.tok(0.7));
         },

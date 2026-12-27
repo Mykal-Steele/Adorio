@@ -16,6 +16,13 @@ export function hitBox(w: number, h: number, d: number, to: THREE.Object3D, x = 
 // it's lifted off the table, it has to come this much closer for every bit it goes up.
 export const LEAN = Math.tan(THREE.MathUtils.degToRad(47));
 
+// Where something hangs when it's picked up at this point and lifted this high
+const spot = new THREE.Vector3();
+export function carried(from: THREE.Object3D, at: THREE.Vector3, up: number) {
+  const { x, z } = from.worldToLocal(spot.copy(at));
+  return [x, up, z + up * LEAN] as const;
+}
+
 export const steer = (value: number, least: number, most: number) =>
   Math.min(most, Math.max(least, value));
 

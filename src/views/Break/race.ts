@@ -34,26 +34,28 @@ export function createRace(bench: Bench): Machine {
   let steps = [0, 0];
   let done = false;
 
-  // The track, two lanes of a chess board
+  // The track: two lanes of a chess board with a row between them, so neither king hides the other
+  const rows = 3;
   const L = narrow ? 4.5 : 6.8;
   const squares = narrow ? 9 : 12;
   const side = L / squares;
-  const tz = narrow ? 0.7 : 0.8;
+  const tz = narrow ? 0.85 : 0.95;
   const track = group(g, 0, 0, tz);
-  crate(kit, track, L + 0.3, 0.22, side * 2 + 0.3);
-  const { map } = paint(1024, Math.round((1024 * 2) / squares), (c, w, h) => {
+  crate(kit, track, L + 0.3, 0.22, side * rows + 0.3);
+  const { map } = paint(1024, Math.round((1024 * rows) / squares), (c, w, h) => {
     c.fillStyle = '#f4f2ec';
     c.fillRect(0, 0, w, h);
     c.fillStyle = '#4a4a50';
     const s = w / squares;
-    for (let i = 0; i < squares; i++) c.fillRect(i * s, (i % 2) * (h / 2), s, h / 2);
+    for (let i = 0; i < squares; i++)
+      for (let row = i % 2; row < rows; row += 2) c.fillRect(i * s, row * s, s, s);
     // Felt pen, so it's not even
     c.globalAlpha = 0.18;
     c.fillStyle = '#fff';
     for (let i = 0; i < w; i += 7) c.fillRect(i, 0, 2, h);
   });
   const field = add(
-    new THREE.PlaneGeometry(L, side * 2),
+    new THREE.PlaneGeometry(L, side * rows),
     new THREE.MeshStandardMaterial({ map, roughness: 0.6 }),
     track,
     0,
@@ -66,7 +68,7 @@ export function createRace(bench: Bench): Machine {
 
   // The finish
   const gate = group(track, L / 2 - side * 0.5, top, 0);
-  add(rod(0.035, 1.5, 10), kit.black, gate, side * 0.5, 0.75, -side - 0.06);
+  add(rod(0.035, 1.1, 10), kit.black, gate, side * 0.5, 0.55, -side * 1.5 - 0.06);
   const cloth = paint(256, 128, (c, w, h) => {
     for (let i = 0; i < 8; i++)
       for (let j = 0; j < 4; j++) {
@@ -79,14 +81,14 @@ export function createRace(bench: Bench): Machine {
     new THREE.MeshStandardMaterial({ map: cloth.map, side: THREE.DoubleSide, roughness: 0.8 }),
     gate,
     side * 0.5 - 0.47,
-    1.24,
-    -side - 0.06,
+    0.85,
+    -side * 1.5 - 0.06,
   );
   banner.rotation.set(-0.12, 0.12, 0);
 
   // Two kings
   const king = (material: THREE.Material, lane: number) => {
-    const at = group(track, 0, top, lane * side * 0.5);
+    const at = group(track, 0, top, lane * side);
     const line: [number, number][] = [
       [0, 0],
       [0.23, 0],
@@ -111,7 +113,7 @@ export function createRace(bench: Bench): Machine {
     );
     add(box(0.05, 0.2, 0.05), material, body, 0, 0.91, 0);
     add(box(0.15, 0.05, 0.05), material, body, 0, 0.92, 0);
-    body.scale.setScalar(narrow ? 1.15 : 1.4);
+    body.scale.setScalar(narrow ? 1.05 : 1.2);
     return { at, tip: new Spring(0, 130, 9) };
   };
   const mine = king(new THREE.MeshStandardMaterial({ color: '#f8f6f0', roughness: 0.3 }), 1);
@@ -188,7 +190,7 @@ export function createRace(bench: Bench): Machine {
       },
     };
   };
-  const bz = -1.4;
+  const bz = narrow ? -1.6 : -1.8;
   const clocks = [
     timer(narrow ? -1.5 : -2.6, bz, 'mine', () => '4.4 s'),
     timer(narrow ? 0.2 : -0.75, bz, 'Stockfish', () => (fair ? '4.4 s' : '0.03 s')),
@@ -198,7 +200,7 @@ export function createRace(bench: Bench): Machine {
   clocks.forEach((c) => c.write());
 
   // The result I was proud of
-  const pride = group(g, narrow ? 1.75 : 1.95, 0, narrow ? -1.3 : -1.4);
+  const pride = group(g, narrow ? 1.75 : 1.8, 0, narrow ? -1.6 : -1.9);
   const pw = narrow ? 1.35 : 2.35;
   const card = group(pride);
   panel(kit, card, rect(pw, 1.35, 0, 0.67)).position.z = -THICK;
@@ -215,9 +217,9 @@ export function createRace(bench: Bench): Machine {
   let speed = 0;
 
   const go = button(kit, g, { w: narrow ? 1.35 : 1.6, d: 0.7, label: 'race', size: 0.4 });
-  go.group.position.set(narrow ? -1.2 : -1.6, 0, narrow ? 2.5 : 2.4);
+  go.group.position.set(narrow ? -1.2 : -1.6, 0, narrow ? 2.75 : 2.75);
   const same = button(kit, g, { w: narrow ? 1.9 : 2.2, d: 0.7, label: 'same clock', size: 0.38 });
-  same.group.position.set(narrow ? 0.95 : 0.95, 0, narrow ? 2.5 : 2.4);
+  same.group.position.set(narrow ? 0.95 : 0.95, 0, narrow ? 2.75 : 2.75);
 
   const buttons = () => offer('Race', fair ? 'Take its time away' : 'Give both the same clock');
 
@@ -288,7 +290,7 @@ export function createRace(bench: Bench): Machine {
 
   return {
     group: root,
-    size: narrow ? [5.2, 6.4, 1.9] : [7.4, 5.8, 1.9],
+    size: narrow ? [5.2, 7, 1.9] : [7.4, 6.6, 1.9],
     hits: [
       { mesh: go.mesh, name: () => 'Race', press: race },
       {

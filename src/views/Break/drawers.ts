@@ -105,6 +105,9 @@ export function createDrawers(bench: Bench): Machine {
     say(slot.name);
   }
 
+  // Pulled by hand: how far it was out, and where the hand took it
+  let grip: { out: number; z: number } | null = null;
+
   return {
     group: g,
     size: narrow ? [W + 0.2, D + 1.2, H] : [W + 0.3, D + 1.3, H],
@@ -116,7 +119,23 @@ export function createDrawers(bench: Bench): Machine {
       return {
         mesh,
         name: () => (slot.name ? `Open ${slot.name}` : 'Nothing in it yet'),
+        quiet: true,
         press: () => pull(i),
+        drag(at) {
+          const { z } = g.worldToLocal(at);
+          grip ??= { out: slot.out.value, z };
+          const most = slot.name ? 1 : 0.25;
+          slot.out.to = Math.min(most, Math.max(0, grip.out + (z - grip.z) / 0.86));
+        },
+        drop() {
+          const far = slot.out.to;
+          grip = null;
+          if (far > (i === open ? 0.7 : 0.25)) pull(i);
+          else {
+            slot.out.to = 0;
+            if (i === open) open = -1;
+          }
+        },
         hover: (on: boolean) => {
           if (i !== open) slot.out.to = on ? 0.09 : 0;
         },

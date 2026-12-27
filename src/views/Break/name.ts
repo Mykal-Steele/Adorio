@@ -16,7 +16,8 @@ import {
 } from './kit';
 import { LETTERS } from './letters';
 import type { Bench, Machine } from './machine';
-import { serving } from './rules';
+import { carried } from './parts';
+import { route, serving, type Hosts } from './rules';
 
 // His name, held up by the cable that brings you the site. Cut it and the letters fall over.
 
@@ -38,6 +39,18 @@ interface Letter {
   speed: number;
   held: boolean;
   push: Spring;
+  // Where it stands: its middle, half its width, and the line it's in
+  x: number;
+  half: number;
+  row: number;
+}
+
+function hitBox(w: number, h: number, d: number, to: THREE.Object3D, at: number[]) {
+  const mesh = new THREE.Mesh(box(w, h, d));
+  mesh.visible = false;
+  mesh.position.set(at[0], at[1], at[2]);
+  to.add(mesh);
+  return mesh;
 }
 
 export function createName(bench: Bench): Machine {
@@ -68,7 +81,16 @@ export function createName(bench: Bench): Machine {
       geometry.translate(0, 19 * k, -deep);
       const hinge = group(g, x, y, front[row]);
       add(geometry, [kit.skin, kit.plain], hinge);
-      letters.push({ hinge, angle: 0, speed: 0, held: true, push: new Spring(0, 260, 13) });
+      letters.push({
+        hinge,
+        angle: 0,
+        speed: 0,
+        held: true,
+        push: new Spring(0, 260, 13),
+        x: x + (w * k) / 2,
+        half: (w * k) / 2,
+        row,
+      });
       x += w * k;
     }
     // What they're hinged on
@@ -115,7 +137,16 @@ export function createName(bench: Bench): Machine {
       blade.position.set(Math.cos((i * Math.PI) / 2) * 0.12, 0, Math.sin((i * Math.PI) / 2) * 0.12);
       blade.rotation.set(0.4, (-i * Math.PI) / 2, 0);
     }
-    return { at, light, fan, turn: new Spring(0, 8, 5), glow: new Spring(0, 80, 14) };
+    const hit = hitBox(w, h + 0.2, 1.4, at, [0, h / 2, 0]);
+    return {
+      at,
+      hit,
+      light,
+      fan,
+      turn: new Spring(0, 8, 5),
+      glow: new Spring(0, 80, 14),
+      jolt: new Spring(0, 240, 8),
+    };
   };
   const main = host(-X, bw, bh, 'main server', 'Google, Singapore');
   const spare = host(X, bw * 0.94, bh * 0.86, 'the spare', 'Northflank, free');
@@ -144,8 +175,9 @@ export function createName(bench: Bench): Machine {
   const swing = new Spring(-1, 120, 8);
 
   // The dead one, tipped over at the side
-  if (!narrow) {
-    const dead = group(g, 6.55, 0.62, -1.15);
+  const dead = narrow ? null : group(g, 6.55, 0.62, -1.15);
+  const rock = new Spring(0, 90, 5);
+  if (dead) {
     const shell = crate(kit, dead, 1.5, 1.2, 1.1);
     shell.rotation.set(0, 0, Math.PI / 2);
     shell.position.set(0.6, 0, 0);
@@ -237,15 +269,32 @@ export function createName(bench: Bench): Machine {
     const p = cables[which].point(0.5, new THREE.Vector3());
     return [p.x + (narrow ? 0.12 : 0.2), 0.13, p.z + 0.62 * scissors.scale.x] as const;
   };
+  // Where they lie when nobody's holding them
+  const rest = (): readonly [number, number, number] => {
+    if (damage.main) return seat('main');
+    if (damage.spare) return seat('spare');
+    const [x, , depth] = seat('spare');
+    return [x * 0.4, 0.1, depth + (narrow ? -0.35 : 0.5)] as const;
+  };
   const place = new Spring3(new THREE.Vector3(...seat('main')), 60, 13);
   scissors.rotation.set(-Math.PI / 2, 0, Math.PI / 2 + 0.32);
 
   // The tape
-  const roll = group(g, narrow ? 2.55 : -0.1, 0.13, zone.position.z + (narrow ? 1.55 : 1.75));
+  const shelf = [narrow ? 2.55 : -0.1, 0.13, zone.position.z + (narrow ? 1.55 : 1.75)] as const;
+  const roll = group(g);
+  const rollAt = new Spring3(new THREE.Vector3(...shelf), 130, 15);
   tapeRoll(kit, roll, narrow ? 0.34 : 0.42);
   const rollUp = new Spring(0, 200, 11);
 
-  let live: 'main' | 'spare' | null = null;
+  let live: keyof Hosts | null = null;
+  // Which ones are running, and where the switch was moved by hand
+  const running: Hosts = { main: true, spare: true };
+  let sent: keyof Hosts | null = null;
+  const up = (): Hosts => ({
+    main: damage.main && running.main,
+    spare: damage.spare && running.spare,
+  });
+  const side = (which: keyof Hosts) => (which === 'main' ? -1 : 1);
 
   const drop = () => {
     letters.forEach((l, i) => {
@@ -259,6 +308,7 @@ export function createName(bench: Bench): Machine {
   const raise = () => {
     letters.forEach((l, i) => {
       wait(() => {
+        if (l.held || !live) return;
         l.held = true;
         sound.servo(i);
       }, i * 60);
@@ -273,7 +323,7 @@ export function createName(bench: Bench): Machine {
   };
 
   function settle(cut: boolean, first = false) {
-    const want = serving(damage);
+    const want = route(up(), sent);
     if (want === live) return;
     const was = live;
     live = want;
@@ -285,7 +335,7 @@ export function createName(bench: Bench): Machine {
     wait(
       () => {
         if (live !== want) return;
-        swing.to = want === 'main' ? -1 : 1;
+        swing.to = side(want);
         sound.relay();
         wait(raise, 260);
         document.title = 'Oakar Oo | Backend Developer';
@@ -294,9 +344,12 @@ export function createName(bench: Bench): Machine {
     );
   }
 
-  function snip() {
-    const which = damage.main ? 'main' : damage.spare ? 'spare' : null;
-    if (!which) return;
+  // Two quick presses would cut both before you've seen the first one saved
+  let cutting = false;
+  let holding = false;
+  function snip(which = serving(damage)) {
+    if (!which || !damage[which] || cutting) return;
+    cutting = true;
     damage[which] = false;
     damage.cuts++;
     jaw.to = -0.02;
@@ -305,7 +358,10 @@ export function createName(bench: Bench): Machine {
       cables[which].cut(12, calm);
       settle(true);
     }, 80);
-    if (serving(damage)) {
+    const left = serving(damage);
+    if (left === 'main')
+      say('That was the spare. Nobody was on it, so nobody noticed. Careful with the other one.');
+    else if (left) {
       say('Main server’s gone…');
       wait(() => {
         if (serving(damage) === 'spare')
@@ -318,27 +374,111 @@ export function createName(bench: Bench): Machine {
       say('Okay, now it’s down. There were only two.');
     }
     saved();
-    buttons();
+    wait(
+      () => {
+        cutting = false;
+        buttons();
+      },
+      left === 'spare' ? 2200 : 600,
+    );
     wait(() => {
-      jaw.to = 0.36;
-      if (serving(damage) === 'spare') place.go(...seat('spare'));
-      else {
-        const [x, , depth] = seat('spare');
-        place.go(x * 0.4, 0.1, depth + 0.5);
-        jaw.to = 0.06;
-      }
+      jaw.to = left || holding ? 0.36 : 0.06;
+      if (!holding) place.go(...rest());
     }, 520);
   }
 
+  // One goes down for a moment and comes back, and the switch does the rest
+  function kick(which: keyof Hosts) {
+    const host = which === 'main' ? main : spare;
+    host.jolt.speed += 2.4;
+    sound.clack(0.8);
+    shake(0.15);
+    if (!damage[which]) return say('Nobody can reach that one. Its cable’s cut.');
+    if (!running[which] || sent) return;
+    if (live !== which) return say('Nobody’s on the spare right now. It’s just waiting.');
+    running[which] = false;
+    const other = up()[which === 'main' ? 'spare' : 'main'];
+    if (!other) {
+      damage.down++;
+      saved();
+    }
+    settle(true);
+    say(
+      other
+        ? 'You knocked the main server over. The switch moved everyone to the spare.'
+        : 'That was the only one left. Give it a second.',
+    );
+    wait(
+      () => {
+        running[which] = true;
+        settle(false);
+        if (live === which)
+          say(
+            other ? 'It’s up again, so everyone’s back on it.' : 'It’s up again. So is the site.',
+          );
+      },
+      other ? 4200 : 2600,
+    );
+  }
+
+  function turn() {
+    if (sent || !running.main || !running.spare) return;
+    if (!live) {
+      arm.rotation.y += 0.2;
+      sound.tok(0.6);
+      return say('Both cables are cut. There’s nobody to switch to.');
+    }
+    const other = live === 'main' ? 'spare' : 'main';
+    if (!up()[other]) {
+      swing.to = side(other);
+      sound.relay();
+      wait(() => {
+        if (live) swing.to = side(live);
+        sound.relay();
+      }, 520);
+      return say('Nobody’s home on that side, so it went straight back.');
+    }
+    sent = other;
+    settle(false);
+    say(
+      `You moved everyone to ${other === 'spare' ? 'the spare' : 'the main server'}. Nobody noticed.`,
+    );
+    wait(() => {
+      sent = null;
+      settle(false);
+      if (live === 'main') say('The main server’s fine, so the switch moved everyone back.');
+    }, 3600);
+  }
+
+  // A letter pushed over by hand
+  let told = false;
+  function topple(l: Letter) {
+    if (!l.held) return;
+    l.held = false;
+    l.speed = 2.6;
+    sound.tok(0.8);
+    wait(() => {
+      if (l.held || !live) return;
+      l.held = true;
+      sound.servo(letters.indexOf(l));
+    }, 1700);
+    if (letters.every((one) => !one.held))
+      say('All of it’s down, and you’re still reading. Those are only letters.');
+    else if (!told) {
+      told = true;
+      say('It gets up again. It only stays down when both servers are gone.');
+    }
+  }
+
   function tape() {
-    if (damage.main && damage.spare) return;
+    if (damage.main && damage.spare) return say('Nothing to tape yet.');
     rollUp.speed = 5;
     sound.tape();
     cables.main.mend(calm);
     cables.spare.mend(calm);
     damage.main = damage.spare = true;
     say('Taped. You’re back on the main server, and nobody has to know.');
-    place.go(...seat('main'));
+    if (!holding) place.go(...rest());
     jaw.to = 0.36;
     settle(false);
     saved();
@@ -350,7 +490,8 @@ export function createName(bench: Bench): Machine {
   if (!damage.spare) cables.spare.cut(12, true);
   settle(false, true);
   swing.set(live === 'spare' ? 1 : -1);
-  if (live === 'spare') place.set(...seat('spare'));
+  place.set(...rest());
+  if (!live) jaw.set(0.06);
   if (!live) {
     letters.forEach((l) => {
       l.held = false;
@@ -359,38 +500,49 @@ export function createName(bench: Bench): Machine {
     document.title = 'Down. Oakar Oo';
     say('Still down. You left it like this.');
   } else if (!damage.main) say('Still running on the spare. You cut the other one last time.');
+  else if (!damage.spare) say('You cut the spare last time, so this one’s all I have.');
   else if (damage.cuts) say('You again. I’d just taped that.');
   else say('This page reaches you through the orange cable.');
   buttons();
 
-  const hitBox = (w: number, h: number, d: number, to: THREE.Object3D, at: number[]) => {
-    const mesh = new THREE.Mesh(box(w, h, d));
-    mesh.visible = false;
-    mesh.position.set(at[0], at[1], at[2]);
-    to.add(mesh);
-    return mesh;
-  };
+  let away = false;
+  let grip: [number, number] | null = null;
   const hits: Machine['hits'] = [
     {
       mesh: hitBox(2.6, 1, 0.5, scissors, [0.1, 0, 0]),
       name: () => (serving(damage) ? 'Cut it' : 'Nothing left to cut'),
-      press: snip,
+      press: () => snip(),
       hover: (on) => (nudge.to = on ? 0.09 : 0),
+      touch: 'any',
+      drag(at) {
+        const [x, y, z] = carried(g, at, 0.45);
+        grip ??= [place.at.x - x, place.at.z - z];
+        holding = true;
+        place.go(x + grip[0], y, z + grip[1]);
+        for (const which of ['main', 'spare'] as const) {
+          const [cx, , cz] = seat(which);
+          const close = Math.hypot(x + grip[0] - cx, z + grip[1] - cz) < 0.75;
+          if (away && close && damage[which]) snip(which);
+        }
+        const [hx, , hz] = rest();
+        if (Math.hypot(x + grip[0] - hx, z + grip[1] - hz) > 1.15) away = true;
+      },
+      drop() {
+        holding = away = false;
+        grip = null;
+        place.go(...rest());
+        jaw.to = serving(damage) ? 0.36 : 0.06;
+      },
     },
     {
       mesh: hitBox(span + 0.3, 0.7, 1.5, g, [-(outer + inner) / 2, 0.3, z + 0.5]),
       name: () => (damage.main ? 'Cut it' : 'Tape it up'),
-      press: () => (damage.main ? snip() : tape()),
+      press: () => (damage.main ? snip('main') : tape()),
     },
     {
       mesh: hitBox(span + 0.3, 0.7, 1.5, g, [(outer + inner) / 2, 0.3, z + 0.5]),
-      name: () =>
-        damage.main ? 'The spare. Cut the other one first' : damage.spare ? 'Cut it' : 'Tape it up',
-      press: () => {
-        if (damage.main) nudge.speed = 2;
-        else if (damage.spare) snip();
-        else tape();
-      },
+      name: () => (damage.spare ? 'Cut the spare' : 'Tape it up'),
+      press: () => (damage.spare ? snip('spare') : tape()),
     },
     {
       mesh: hitBox(1, 0.6, 1, roll, [0, 0, 0]),
@@ -400,19 +552,56 @@ export function createName(bench: Bench): Machine {
         if (damage.main && damage.spare) sound.tok(0.5);
         tape();
       },
+      touch: 'any',
+      drag: (at) => rollAt.go(...carried(g, at, 0.4)),
+      drop() {
+        const cut = (['main', 'spare'] as const).some((which) => {
+          const p = cables[which].point(0.5, new THREE.Vector3());
+          return !damage[which] && Math.hypot(rollAt.at.x - p.x, rollAt.at.z - p.z) < 1.5;
+        });
+        if (cut) tape();
+        rollAt.go(...shelf);
+      },
+    },
+    { mesh: main.hit, name: () => 'Kick it', press: () => kick('main') },
+    { mesh: spare.hit, name: () => 'Kick it', press: () => kick('spare') },
+    {
+      mesh: hitBox(ww, 1, 1.6, worker, [0, 0.6, 0.2]),
+      name: () => 'Move the switch',
+      press: turn,
+      drag: turn,
     },
     ...letters.map((l) => ({
       mesh: l.hinge.children[0],
-      name: () => null,
+      name: () => (live ? 'Push it over' : null),
+      touch: 'side' as const,
       press: () => {
-        l.push.speed = l.held ? 7 : 3;
-        sound.tok(0.8);
+        if (l.held) topple(l);
+        else l.push.speed = 3;
+      },
+      // Along the whole name, like a hand over a fence
+      drag: (at: THREE.Vector3) => {
+        const { x, z } = g.worldToLocal(at);
+        const row = front.length > 1 && Math.abs(z - front[1]) < Math.abs(z - front[0]) ? 1 : 0;
+        const under = letters.find((one) => one.row === row && Math.abs(x - one.x) < one.half);
+        if (under && live) topple(under);
       },
       hover: (on: boolean) => {
         if (on && l.held) l.push.speed += 1.6;
       },
     })),
   ];
+
+  if (dead)
+    hits.push({
+      mesh: hitBox(2, 1.3, 1.6, dead, [0.1, 0, 0]),
+      name: () => 'Kick it',
+      press: () => {
+        rock.speed = 3;
+        sound.tok(0.6);
+        say('Nobody’s home. My Azure access ended in November 2026.');
+      },
+    });
 
   const step = (dt: number) => {
     cables.main.step();
@@ -423,16 +612,19 @@ export function createName(bench: Bench): Machine {
     const open = jaw.step(dt);
     blades[0].rotation.z = -open;
     blades[1].rotation.z = open;
-    roll.position.y = Math.max(0, rollUp.step(dt)) * 0.6;
+    roll.position.copy(rollAt.step(dt));
+    roll.position.y += Math.max(0, rollUp.step(dt)) * 0.6 - 0.13;
+    if (dead) dead.rotation.z = Math.max(0, rock.step(dt)) * 0.2;
     arm.rotation.y = -swing.step(dt) * 1.05;
     for (const [h, which] of [
       [main, 'main'],
       [spare, 'spare'],
     ] as const) {
-      const on = live === which && damage[which] ? 1 : 0;
+      const on = live === which && up()[which] ? 1 : 0;
       h.glow.to = on * 2.4;
       h.light.emissiveIntensity = Math.max(0, h.glow.step(dt));
-      h.turn.to = damage[which] ? (on ? 1 : 0.35) : 0;
+      h.turn.to = up()[which] ? (on ? 1 : 0.35) : 0;
+      h.at.rotation.z = h.jolt.step(dt) * 0.4;
       if (!calm) h.fan.rotation.y += h.turn.step(dt) * dt * 16;
     }
     const n = Math.max(1, Math.ceil(dt / 0.01));
