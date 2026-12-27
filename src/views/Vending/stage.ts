@@ -903,11 +903,14 @@ export function startStage(
   let gone = false;
   let slow = 0;
   let count = 0;
+  let compiled = false;
   let idle = 0;
 
   function tick(now: number) {
     frame = 0;
-    if (gone || document.hidden) return;
+    if (gone || document.hidden || !compiled) return;
+    // The drawing takes over from the still picture while the page rests, never in the middle of a turn
+    if (!count && (jump || where() % 1)) return;
     const passed = last ? (now - last) / 1000 : 0;
     last = now;
     busy = false;
@@ -1306,12 +1309,17 @@ export function startStage(
   sizes.observe(canvas);
   // The first packet is made before the still picture goes away, so the first push is as smooth as the rest
   thing(goodsAt(Math.max(1, Math.round(where())))[0] ?? small[0]);
-  void renderer.compileAsync(scene, camera).then(wake);
+  const start = () => {
+    compiled = true;
+    wake();
+  };
+  renderer.compileAsync(scene, camera).then(start, start);
 
   return {
     wake,
     // Goes to a stop straight from here, without everything in between
     jump(to: number) {
+      if (!count) return;
       const kind = stops[to].kind;
       jump = {
         to,

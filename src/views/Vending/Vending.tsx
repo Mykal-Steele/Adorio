@@ -186,7 +186,10 @@ export default function Vending() {
           canvas.current,
           main,
           {
-            onFirstFrame: () => setMode('live'),
+            onFirstFrame: () => {
+              main.dataset.soft = String(along(scrollY, tops.current) < 0.5);
+              setMode('live');
+            },
             onLost: () => {
               stage.current?.dispose();
               stage.current = null;

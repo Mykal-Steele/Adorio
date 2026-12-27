@@ -74,7 +74,7 @@ export function Reading() {
           <a href="/resume">Resume</a>
           <a href="https://github.com/Mykal-Steele">GitHub</a>
           <a href="https://www.linkedin.com/in/oakaroo">LinkedIn</a>
-          <a href="https://concepts.oakar.dev">Other versions (v2.0)</a>
+          <a href="https://concepts.oakar.dev">Other versions (v2.1)</a>
         </p>
       </section>
     </div>
