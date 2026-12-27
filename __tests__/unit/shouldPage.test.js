@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
 import { art } from '../../concepts/should/art.ts';
-import { edge, verdict } from '../../concepts/should/edge.ts';
+import { layers, risen, verdicts } from '../../concepts/should/edge.ts';
 import page from '../../concepts/should/page.ts';
 import { tests } from '../../concepts/should/tests.ts';
 import {
@@ -20,40 +20,48 @@ const plain = (html) =>
     .replace(/&amp;/g, '&')
     .replace(/\s+/g, ' ');
 
-describe('the edge between failing and passing', () => {
-  it('should start all red and be all green well before the part leaves', () => {
-    expect(edge(0)).toBe(1);
-    expect(edge(0.7)).toBe(0);
-    expect(edge(1)).toBe(0);
-  });
-  it('should hold still for a moment first, so the failing side can be read', () => {
-    expect(edge(0.08)).toBe(1);
-  });
-  it('should only go up while the page goes down', () => {
-    let last = 1;
-    for (let p = 0; p <= 1; p += 0.01) {
-      expect(edge(p)).toBeLessThanOrEqual(last);
-      last = edge(p);
+const deck = layers(tests);
+
+describe('the pile of red and green sides', () => {
+  it('should show each test red first and green next, in the order of the page', () => {
+    expect(deck.length).toBe(projects.length * 2 + 1);
+    for (const p of projects) {
+      const i = deck.findIndex((l) => l.id === p.id);
+      expect(deck[i].side).toBe('fails');
+      expect(deck[i + 1]).toEqual({ id: p.id, side: 'passes' });
     }
   });
-  it('should stay in the picture for any place on the page', () => {
-    for (const p of [-3, -0.1, 1.2, 40]) {
-      expect(edge(p)).toBeGreaterThanOrEqual(0);
-      expect(edge(p)).toBeLessThanOrEqual(1);
+  it('should have exactly one whole side on top at every stop', () => {
+    deck.forEach((_, stop) => {
+      const up = deck.map((_, k) => risen(stop, k));
+      expect(up.every((u) => u === 0 || u === 1)).toBe(true);
+      expect(up.lastIndexOf(1)).toBe(stop);
+    });
+  });
+  it('should move one edge at a time, and only up while the page goes down', () => {
+    let last = deck.map(() => 0);
+    for (let q = 0; q <= deck.length - 1; q += 0.05) {
+      const up = deck.map((_, k) => risen(q, k));
+      expect(up.filter((u) => u > 0 && u < 1).length).toBeLessThanOrEqual(1);
+      up.forEach((u, k) => expect(u).toBeGreaterThanOrEqual(last[k]));
+      last = up;
     }
+  });
+  it('should follow the hand all the way, with nothing held back', () => {
+    for (let q = 0.1; q < 1; q += 0.1) expect(risen(q, 1)).toBeCloseTo(q, 5);
   });
 });
 
 describe('the verdict in the row of marks', () => {
-  it('should fail until the green side covers most of the part', () => {
-    expect(verdict('passes', 0)).toBe('fails');
-    expect(verdict('passes', 1)).toBe('passes');
+  it('should turn to passed once the green side is up, and back when you go back', () => {
+    const [first] = projects;
+    const at = deck.findIndex((l) => l.id === first.id);
+    expect(verdicts(deck, at)[first.id]).toBe('fails');
+    expect(verdicts(deck, at + 1)[first.id]).toBe('passes');
+    expect(verdicts(deck, deck.length - 1)[first.id]).toBe('passes');
   });
-  it('should never pass a test that fails, however far you scroll', () => {
-    for (const p of [0, 0.5, 1]) expect(verdict('fails', p)).toBe('fails');
-  });
-  it('should leave a test that has not run yet alone', () => {
-    for (const p of [0, 0.5, 1]) expect(verdict('waits', p)).toBe('waits');
+  it('should never pass the test that fails', () => {
+    deck.forEach((_, q) => expect(verdicts(deck, q).stockfish).toBe('fails'));
   });
 });
 

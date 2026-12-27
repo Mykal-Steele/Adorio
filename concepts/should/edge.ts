@@ -1,15 +1,33 @@
+import type { Test } from './tests';
+
 export type Ends = 'passes' | 'fails' | 'waits';
-
-// How much of the part is still red, from how far you've scrolled through it.
-// It holds a moment, goes up, and leaves time to read the green side.
-const hold = 0.12;
-const done = 0.62;
-export function edge(p: number) {
-  const x = Math.min(Math.max((p - hold) / (done - hold), 0), 1);
-  return 1 - x * x * (3 - 2 * x);
+export interface Layer {
+  id: string;
+  side: 'fails' | 'passes';
 }
 
-export function verdict(ends: Ends, p: number): Ends {
-  if (ends !== 'passes') return ends;
-  return edge(p) < 0.4 ? 'passes' : 'fails';
-}
+// The sides lie on top of each other, one stop each: red, then green, then the next one's red
+export const layers = (tests: Pick<Test, 'id' | 'ends'>[]): Layer[] =>
+  tests
+    .filter((t) => t.ends !== 'waits')
+    .flatMap((t) =>
+      t.ends === 'passes'
+        ? [
+            { id: t.id, side: 'fails' as const },
+            { id: t.id, side: 'passes' as const },
+          ]
+        : [{ id: t.id, side: 'fails' as const }],
+    );
+
+// How far side k has come up over the ones before it, with the page at stop q
+export const risen = (q: number, k: number) => Math.min(Math.max(q - k + 1, 0), 1);
+
+// What the row of marks says about each test
+export const verdicts = (pile: Layer[], q: number) => {
+  const out: Record<string, Ends> = {};
+  pile.forEach((l, k) => {
+    if (!(l.id in out)) out[l.id] = 'fails';
+    if (l.side === 'passes' && risen(q, k) > 0.6) out[l.id] = 'passes';
+  });
+  return out;
+};

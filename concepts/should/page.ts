@@ -30,10 +30,9 @@ const side = (t: Test, which: 'without' | 'with') => {
     ${picture(art[t.id][which]!)}
   </div>`;
 };
-const edge = '<div class="edge" aria-hidden="true"><span>Fails</span><span>Passes</span></div>';
 const part = (t: Test) =>
   t.ends === 'passes'
-    ? `<section class="test flips" id="${t.id}"><div class="stage">${side(t, 'without')}${side(t, 'with')}${edge}</div></section>`
+    ? `<section class="test flips" id="${t.id}"><div class="stage">${side(t, 'without')}${side(t, 'with')}</div></section>`
     : `<section class="test" id="${t.id}"><div class="stage">${side(t, 'without')}<p class="stays">Fails</p></div></section>`;
 
 const said = { passes: 'Passes', fails: 'Fails', waits: 'Not run yet' };
@@ -54,11 +53,13 @@ const body = `
   </div>
   <ol class="index" id="projects">${projects.map((p) => `<li><a href="#${p.id}">${text(p.name)}</a></li>`).join('')}</ol>
 </section>
-${tests
+<div class="deck"><div class="pin">${tests
   .filter((t) => t.ends !== 'waits')
   .map(part)
-  .join('')}
-<section class="lists" id="smaller"><h2>Smaller things</h2>
+  .join(
+    '',
+  )}<button class="edge" type="button" aria-label="Turn the test over"><span>Fails</span><span>Passes</span></button></div></div>
+<div class="read"><section class="lists" id="smaller"><h2>Smaller things</h2>
   <ul class="cards">${smaller.map((s) => `<li><h3>${text(s.name)}</h3><p>${text(s.text)}</p>${to(s.goes!, s.href!, 'under')}</li>`).join('')}</ul></section>
 <section class="lists" id="work"><h2>Work</h2>
   <ol class="jobs">${[...jobs, ...community].map((j) => `<li><p class="when">${text(j.when!)}</p><h3>${text(j.name)}</h3><p>${text(j.text)}</p></li>`).join('')}</ol></section>
@@ -72,7 +73,7 @@ ${tests
     <p>${text(next.without.text)}</p>
     <p class="links">${to('me@oakar.dev', 'mailto:me@oakar.dev', 'button full')}${to('Resume', '/resume', 'button')}${to('GitHub', 'https://github.com/Mykal-Steele', 'button')}${to('LinkedIn', 'https://www.linkedin.com/in/oakaroo', 'button')}${to('Other versions', 'https://concepts.oakar.dev', 'button')}</p></div>
   ${picture(art.contact.without)}
-</div></div></section>
+</div></div></section></div>
 </main>`;
 
 const page: Page = {
