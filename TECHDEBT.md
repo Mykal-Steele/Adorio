@@ -2,6 +2,24 @@
 
 Newest first. Entries marked **before launch** have to be done before this goes live.
 
+## The box is drawn all the time
+
+- Added: 2026-12-27
+- Where: `src/views/Ant/scene.ts`
+- What was skipped: drawing only when something moves
+- Why: new concepts come first, this one gets it when it's picked
+- Risk: 57,120 draw calls in two seconds at rest, mostly for the walking ant
+- Fix: let the ant sit down after a few quiet seconds and stop drawing until the page moves
+
+## The start is stuck for half a second
+
+- Added: 2026-12-27
+- Where: `src/views/Ant/scene.ts`, `src/views/Ant/ant.ts`
+- What was skipped: working out the ant's way before the visit
+- Why: new concepts come first, this one gets it when it's picked
+- Risk: about 600 ms in which the page doesn't answer
+- Fix: save the finished way as a file at build time, see the entry about working it out in the browser
+
 ## The way through the box is worked out in the browser on every visit
 
 - Added: 2026-12-27
