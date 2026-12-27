@@ -207,7 +207,7 @@ const bet: Toy = (pen, t, { taps }) => {
     out: back ? 0 : pop(s, 0.3, 0.6),
     // Next to its bet, when you came down on it
     you: { x: start.x + (to.x - start.x) * u, y: start.y + (to.y - start.y) * u },
-    words: !last ? 'Your move' : seen.at(-1) ? 'Saw it coming' : 'Didn’t see that',
+    words: !last ? 'Your move' : seen.at(-1) ? 'Right guess' : 'Wrong guess',
     count: last ? `It got ${seen.filter(Boolean).length} of ${seen.length}` : '',
   });
 };
@@ -285,7 +285,7 @@ export const acts: Record<string, Act> = {
     ],
   },
   'wallet-queue': { hint: 'Press a few times, fast.', draw: together, keys: [[400, 250]] },
-  server: { hint: 'Press to wake it.', draw: lazy, keys: [[400, 400]] },
+  server: { hint: 'Press to turn the server on.', draw: lazy, keys: [[400, 400]] },
   'server-idle': { hint: '', follows: true, draw: bored },
   'server-odd': {
     hint: 'Press the odd ones.',
@@ -301,7 +301,7 @@ export const acts: Record<string, Act> = {
   'bot-rule': { hint: '' },
   chess: { hint: 'Press to start both clocks again.' },
   'chess-guess': {
-    hint: 'Pick a black dot. It has already guessed which one.',
+    hint: 'Pick a black dot, and see if it guessed right.',
     draw: bet,
     keys: goals.map(({ x, y }) => [x, y]),
   },

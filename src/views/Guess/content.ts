@@ -62,11 +62,11 @@ export const works: Work[] = [
     id: 'check-in-box',
     tools: 'ESP32, Express, Prisma, PostgreSQL, React',
     word: 'Check-in box',
-    caption: 'Tap your student card to check in to class. 2nd at a KMUTT hackathon.',
+    caption: 'You tap your card on it to check in to class. It came 2nd at a KMUTT hackathon.',
     board: 'box',
     story: [
       {
-        text: 'You tap your student card, it beeps twice, and you’re checked in to the class. Three of us built it in one hackathon week.',
+        text: 'You tap your card, it beeps twice, and you’re checked in to the class. Three of us built it in one hackathon week.',
         board: 'box-photo',
       },
       {
@@ -91,15 +91,15 @@ export const works: Work[] = [
     id: 'city-wallet',
     tools: 'Hono, Prisma, PostgreSQL, React',
     word: 'City wallet',
-    caption: 'The money part of a smart city app. I led the three people on it.',
+    caption: 'The wallet in a smart city app. I led the team of three.',
     board: 'wallet',
     story: [
       {
-        text: 'My class of more than 50 built a smart city app together, and I led the three people who did the money. Everyone gets a wallet. You top it up, send money to other people, and pay for things like the metro.',
+        text: 'My class of more than 50 built a smart city app together, and I led the team of three that built the wallet. Everyone gets a wallet. You top it up, send money to other people, and pay for things like the metro.',
         board: 'wallet',
       },
       {
-        text: 'You top up with a real PromptPay QR code from SCB, a Thai bank. That was the hard part. I read their developer docs from 0 to 100 and wrote a lot of tests just to understand the flow.',
+        text: 'You top up with a real PromptPay QR code from SCB, a Thai bank. That was the hard part. I read their developer docs and wrote a lot of tests just to understand the flow from 0 to 100.',
         board: 'wallet-photo',
       },
       {
@@ -113,11 +113,12 @@ export const works: Work[] = [
     id: 'code-runner',
     tools: 'Express, Azure, Piston, Next.js',
     word: 'Code runner',
-    caption: 'It checked my students’ Java. I got it from $60 a month to $6.',
+    caption:
+      'It checked my students’ Java code. I got the server from about $60 a month down to about $6.',
     board: 'server',
     story: [
       {
-        text: 'I mentored 18 first-years in Java, and I wanted their code checked right away instead of waiting for me. So I made Coding Challenges, 16 problems about what the class had just learned.',
+        text: 'I mentored 18 first-years in Java, and I wanted their code checked right away instead of waiting for me. So I made Coding Challenges. It has 16 problems, and five of them follow the Java course.',
         board: 'server-odd',
       },
       {
@@ -139,11 +140,11 @@ export const works: Work[] = [
     board: 'bot',
     story: [
       {
-        text: 'ChronoChunk answers questions about our classes. I gave it about 183 hours of lectures, and every answer says which minute or page it came from, so you can check it.',
+        text: 'ChronoChunk answers questions about our classes. I gave it about 183 hours of lectures, and built it to say which minute or page each answer came from, so you can check it.',
         board: 'bot-source',
       },
       {
-        text: 'Every night it also learned from the day’s chats how to behave. One night it made up its own rules, and one of them banned “lol”, “bro” and “lmao”. After that it answered my friends like a formal letter.',
+        text: 'Every night it also learned from the day’s chats how to behave. One night it made up its own rules, and two of them banned “lol”, “bro” and “lmao”. After that it answered my friends like a formal letter.',
         board: 'bot',
       },
       {
@@ -157,15 +158,15 @@ export const works: Work[] = [
     id: 'chess-engine',
     tools: 'Python, PyTorch, pandas',
     word: 'Chess engine',
-    caption: 'CogniMax guesses the move you’ll play next, and plays against that.',
+    caption: 'CogniMax guesses the other player’s next move, and plays against that.',
     board: 'chess',
     story: [
       {
-        text: 'CogniMax doesn’t look for the best move. It guesses how a player like you will answer, and plays what works against that.',
+        text: 'CogniMax guesses how a player at a given rating will answer, and plays what works against that.',
         board: 'chess-guess',
       },
       {
-        text: 'Over 4,120 games it looked better than Stockfish, the engine everyone measures theirs against. But mine had used about 4.4 seconds a move and Stockfish 0.03. When both get the same time, mine doesn’t win any sooner.',
+        text: 'Over 4,120 games it looked better than Stockfish. But mine had used about 4.4 seconds a move and Stockfish 0.03. When both get the same time, mine doesn’t win any sooner.',
         board: 'chess',
       },
       {

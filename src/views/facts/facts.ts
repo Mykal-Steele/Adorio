@@ -17,14 +17,14 @@ export const projects: (Fact & { id: string })[] = [
   {
     id: 'nfc-attendance',
     name: 'NFC Attendance',
-    text: 'A box you tap your student card on to check in. 2nd place at a KMUTT hackathon.',
+    text: 'A box you tap your card on to check in to class. 2nd place at a KMUTT hackathon.',
     href: `${github}kmutt-iot-hackathon-group-8/backend`,
     goes: 'Code on GitHub',
   },
   {
     id: 'smartcity-financial',
     name: 'Smart City wallet',
-    text: 'Wallets, transfers and PromptPay top-ups for a class project of more than 50 people. I led the three on it.',
+    text: 'Wallets, transfers and PromptPay top-ups for a class project of more than 50 people. I led the team of three.',
     href: `${github}CSC290-2025/backend`,
     goes: 'Code on GitHub',
   },
@@ -187,7 +187,7 @@ export const certificates: Fact[] = portfolioData.certificates.map((c) => ({
   text: said[c.id] ?? c.summary,
   when: c.issued,
   href: c.verifyUrl,
-  goes: 'Check it',
+  goes: 'Verify',
 }));
 
 export const community: Fact[] = [

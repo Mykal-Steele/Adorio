@@ -270,8 +270,9 @@ export default function Guess() {
             <header className={s.intro} data-row="">
               <h1>I’m Oakar&nbsp;Oo. I&nbsp;build&nbsp;backends.</h1>
               <p>
-                Third-year Computer Science at KMUTT in Bangkok, and a software engineer intern at
-                Issa&nbsp;Compass. I’m looking for my next internship from June&nbsp;2027.
+                I’m a third-year Computer Science student at KMUTT in Bangkok, and a software
+                engineer intern at Issa&nbsp;Compass. I’m looking for my next internship from
+                June&nbsp;2027.
               </p>
               <p className={s.quick}>
                 {places.map(([name, to]) => (
@@ -343,7 +344,7 @@ export default function Guess() {
 
             <section className={s.skills} id="skills">
               <h2>What I work with</h2>
-              <p>Pick one, and the board says what I’ve done with it.</p>
+              <p>Pick one to see what I’ve done with it.</p>
               {skills.map(({ title, list }) => (
                 <div key={title} data-row="">
                   <h3>{title}</h3>
