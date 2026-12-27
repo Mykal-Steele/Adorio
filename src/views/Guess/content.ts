@@ -355,5 +355,5 @@ for (const { name, board } of papers) labels[board] = [board === 'meetup' ? 'Com
 export const profiles = [
   { id: 'github', label: 'GitHub', href: `${github}Mykal-Steele` },
   { id: 'linkedin', label: 'LinkedIn', href: 'https://www.linkedin.com/in/oakaroo' },
-  { id: 'versions', label: 'Other versions (v1.1)', href: 'https://concepts.oakar.dev' },
+  { id: 'versions', label: 'Other versions (v1.2)', href: 'https://concepts.oakar.dev' },
 ];
