@@ -121,10 +121,10 @@ export const rooms: Room[] = [
     name: 'Class bot',
     lead: 'ChronoChunk is a Discord bot for my classes, built on about 183 hours of our lectures. I built it to answer with the exact minute or page, so you can check it.',
     notes: [
-      'It also wrote its own rules from our chats. One night it banned “lol”, “bro” and “lmao” in our server.',
-      'Now every rule has to come from a message somebody really sent.',
+      'My friends mostly use it to sum up a busy channel. The hard part was how much there is to read, and old topics kept coming back into answers.',
+      'Now everything’s in one SQLite database, and a question reads only the parts it needs.',
     ],
-    act: 'Say lol',
+    act: 'Ask it',
     photo: {
       label: 'See a real answer',
       src: '/projects/chronochunk/simulation.webp',
@@ -238,3 +238,10 @@ export const profiles = [
 ];
 
 export const mail = 'me@oakar.dev';
+
+// The pieces on the class bot's board, and the one that answers the question
+export const asked = {
+  pieces: ['Lecture 3', 'Slide 12', '41:20'],
+  answer: 1,
+  says: 'It found that on slide 12.',
+};
