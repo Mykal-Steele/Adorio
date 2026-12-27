@@ -4,8 +4,8 @@ import { add, box, group, paint, Pile, rnd, rod, std, type Draw } from './kit';
 import { cut, holes, plastic, wood } from './look';
 import {
   DEEP,
+  door,
   FLOOR,
-  HOLE,
   LEFT,
   LID,
   lid as onLid,
@@ -13,25 +13,23 @@ import {
   RIGHT,
   SLOPE,
   THICK,
+  TOP,
   WIDE,
   type Part,
   type Wire,
 } from './place';
 
 const HALF = WIDE / 2;
-const top = FLOOR + THICK / 2;
 
-// The lid: pencil lines round the hole for the screen, and the printed sheet that's glued over
-// the card reader. It's read from the low end.
+// The lid: pencil lines round the hole for the screen, and the printed sheet that's glued on
 function lettering() {
   const K = 2048 / LID.long;
   return paint(2048, Math.round(LID.deep * K), (g, w, h) => {
     g.fillStyle = '#ffffff';
     g.fillRect(0, 0, w, h);
     g.save();
+    // From here x goes down the slope and y to the front, in centimetres
     g.translate(w / 2, h / 2);
-    g.rotate(-Math.PI / 2);
-    // From here x goes to the reader's right and y down the slope, in centimetres
     g.scale(K, K);
     const line = (x: number, y: number, u: number, v: number, wide = 0.035) => {
       for (let i = 0; i < 2; i++) {
@@ -45,37 +43,39 @@ function lettering() {
     };
     // The sheet isn't quite straight, and the glue shows through along its edges
     g.save();
-    g.translate(0, 7.6);
+    g.translate(0.4, 5.7);
     g.rotate(-0.012);
     g.shadowColor = 'rgba(40,28,18,0.55)';
     g.shadowBlur = 0.22 * K;
     g.shadowOffsetY = 0.07 * K;
     g.fillStyle = '#ffffff';
-    g.fillRect(-10.1, -3.9, 20.2, 7.8);
+    g.fillRect(-11.4, -4.3, 22.8, 8.6);
     g.shadowColor = 'transparent';
     g.strokeStyle = 'rgba(196,176,132,0.28)';
     g.lineWidth = 0.5;
-    g.strokeRect(-9.7, -3.5, 19.4, 7);
+    g.strokeRect(-11, -3.9, 22, 7.8);
     const name = 'Oakar Oo';
-    const size = 5;
+    const size = 6.2;
     g.font = `800 ${size}px ${type.text}`;
-    const fits = Math.min(1, 18.2 / g.measureText(name).width);
+    // Seen from the front it's lower than it's written, so it's written taller
+    g.scale(1, 1.18);
+    const fits = Math.min(1, 20.6 / g.measureText(name).width);
     g.fillStyle = '#15161a';
     g.textAlign = 'center';
     g.save();
-    g.scale(fits, fits);
-    g.fillText(name, 0, 0.9 / fits);
+    g.scale(fits, 1);
+    g.fillText(name, 0, 1.05);
     g.restore();
-    g.font = `600 1.35px ${type.text}`;
-    g.fillText('Tap your card here', 0, 2.95);
+    g.font = `600 1.45px ${type.text}`;
+    g.fillText('Tap your card here', 0, 3);
     g.restore();
     g.textAlign = 'left';
     // Guides for the screen's hole, and what was written next to it
     const s = parts.screen.size;
-    const [cx, cy] = [2, -4];
+    const [cx, cy] = [-3.4, -4];
     for (const k of [-1, 1]) {
-      const a = s.z / 2 + 0.18;
-      const b = s.x / 2 + 0.18;
+      const a = s.x / 2 + 0.18;
+      const b = s.z / 2 + 0.18;
       line(cx - a - 0.9, cy + k * b, cx + a + 0.9, cy + k * b);
       line(cx + k * a, cy - b - 0.9, cx + k * a, cy + b + 0.9);
     }
@@ -89,8 +89,8 @@ function lettering() {
       g.fillText(text, 0, 0);
       g.restore();
     };
-    hand('slanted', -9.4, -8.6, 1.5, -0.05);
-    hand('c² = a² + b²', 3.4, -10, 1, 0.03);
+    hand('slanted', 6.2, -7, 2, -0.05);
+    hand('c² = a² + b²', 5.2, -4.4, 1.3, 0.03);
     g.restore();
   });
 }
@@ -101,6 +101,7 @@ export function createBox(scene: THREE.Scene, wires: Wire[]) {
   const black = std({ color: '#17181b', roughness: 0.42 });
   const steel = std({ color: '#c3c6c9', metalness: 0.85, roughness: 0.34 });
   const gold = std({ color: '#d9a441', metalness: 0.8, roughness: 0.35 });
+  const still = new Pile();
 
   // Sheets
   const sheet = (p: Part, m: THREE.Material[]) => {
@@ -111,14 +112,15 @@ export function createBox(scene: THREE.Scene, wires: Wire[]) {
   const at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const byX = plastic('x');
   const byZ = plastic('z');
-  sheet({ mid: at(0, THICK / 2, 0), size: at(WIDE, THICK, DEEP) }, [
-    edge.z,
-    edge.z,
-    byX,
-    byX,
-    edge.x,
-    edge.x,
-  ]);
+  for (const y of [THICK / 2, FLOOR])
+    sheet({ mid: at(0, y, 0), size: at(WIDE, THICK, DEEP) }, [
+      edge.z,
+      edge.z,
+      byX,
+      byX,
+      edge.x,
+      edge.x,
+    ]);
   for (const [x, high] of [
     [-HALF, LEFT],
     [HALF, RIGHT],
@@ -131,28 +133,7 @@ export function createBox(scene: THREE.Scene, wires: Wire[]) {
       edge.y,
       edge.y,
     ]);
-
-  // The floor upstairs, with the hole for the cable
-  {
-    const s = new THREE.Shape();
-    const d = DEEP / 2;
-    s.moveTo(-HALF, -d);
-    s.lineTo(HALF, -d);
-    s.lineTo(HALF, d);
-    s.lineTo(-HALF, d);
-    s.closePath();
-    const hole = new THREE.Path();
-    hole.absarc(HOLE.x, -HOLE.z, HOLE.wide, 0, Math.PI * 2);
-    s.holes.push(hole);
-    const g = new THREE.ExtrudeGeometry(s, {
-      depth: THICK,
-      bevelEnabled: false,
-      curveSegments: 40,
-    });
-    g.rotateX(-Math.PI / 2);
-    add(g, [byX, byX], root, 0, FLOOR - THICK / 2, 0);
-    add(box(WIDE, THICK, 0.02), edge.x, root, 0, FLOOR, d + 0.005);
-  }
+  sheet(door, [edge.z, edge.z, edge.x, edge.x, byX, byX]);
   // The back
   {
     const s = new THREE.Shape();
@@ -164,45 +145,22 @@ export function createBox(scene: THREE.Scene, wires: Wire[]) {
     const g = new THREE.ExtrudeGeometry(s, { depth: THICK, bevelEnabled: false });
     add(g, [byX, byX], root, 0, 0, -DEEP / 2 - THICK / 2);
   }
-  // The uneven strip downstairs
-  {
-    const s = new THREE.Shape();
-    const { size, mid } = parts.low;
-    s.moveTo(-size.x / 2, 0);
-    s.lineTo(size.x / 2, 0);
-    s.lineTo(size.x / 2, size.y);
-    s.lineTo(1, size.y - 0.12);
-    s.lineTo(-2.5, size.y);
-    s.lineTo(-size.x / 2, size.y);
-    s.closePath();
-    const g = new THREE.ExtrudeGeometry(s, { depth: THICK, bevelEnabled: false });
-    add(g, [byX, byX], root, 0, THICK, mid.z - THICK / 2);
-  }
 
   // The lid. Its own right is down the slope, its own up is off the surface.
   const lid = group(root);
   lid.position.copy(onLid(0, 0, 0));
   lid.rotation.z = -SLOPE;
-  const name = lettering();
   add(
     box(LID.long, THICK, LID.deep),
-    [edge.z, edge.z, plastic('z', name.map), byZ, edge.lid, edge.lid],
+    [edge.z, edge.z, plastic('z', lettering().map), byZ, edge.lid, edge.lid],
     lid,
   );
-  // Things that are read from the low end: right is to the back, down is down the slope
-  const reader = group(lid);
-  reader.rotation.y = Math.PI / 2;
-  const flatIn = (p: Part) => {
-    // A part's place in that frame
-    const own = lid.worldToLocal(p.mid.clone());
-    return { x: -own.z, y: own.y, z: own.x };
-  };
   lid.updateMatrixWorld(true);
+  const own = (p: Part) => lid.worldToLocal(p.mid.clone());
 
   // What's on the screen is drawn by the stop that uses it
   const draw: { screen: Draw } = { screen() {} };
   const screen = paint(960, 720, (g, w, h) => draw.screen(g, w, h));
-  let glass!: THREE.Mesh;
   const shine = new THREE.MeshStandardMaterial({
     color: '#050607',
     roughness: 0.16,
@@ -210,70 +168,73 @@ export function createBox(scene: THREE.Scene, wires: Wire[]) {
     emissiveMap: screen.map,
     emissiveIntensity: 1,
   });
-  {
-    const p = flatIn(parts.screen);
-    const { x: tall, z: wide } = parts.screen.size;
-    add(box(wide, 0.3, tall), std({ color: '#0b0c0d', roughness: 0.3 }), reader, p.x, p.y, p.z);
-    glass = add(
-      new THREE.PlaneGeometry(wide - 0.7, tall - 0.45),
-      shine,
-      reader,
-      p.x,
-      p.y + 0.156,
-      p.z,
-    );
-    glass.rotation.x = -Math.PI / 2;
-    glass.castShadow = false;
-    for (let i = 0; i < 5; i++)
-      add(
-        box(0.05, 0.02, 0.28),
-        gold,
-        reader,
-        p.x - wide / 2 + 0.12,
-        p.y + 0.15,
-        p.z + tall / 2 - 0.4 - i * 0.12,
-      );
-  }
-  const buzzer = (() => {
-    const p = flatIn(parts.buzzer);
-    const b = add(rod(0.75, 0.6, 40), black, reader, p.x, p.y, p.z);
-    const dot = add(new THREE.CircleGeometry(0.13, 20), std({ color: '#000000' }), b, 0, 0.302, 0);
-    dot.rotation.x = -Math.PI / 2;
-    return b;
-  })();
+  const { x: wide, z: tall } = parts.screen.size;
+  const face = own(parts.screen);
+  add(box(wide, 0.3, tall), std({ color: '#0b0c0d', roughness: 0.3 }), lid).position.copy(face);
+  const glass = add(new THREE.PlaneGeometry(wide - 0.7, tall - 0.45), shine, lid);
+  glass.position.copy(face).setY(face.y + 0.156);
+  glass.rotation.x = -Math.PI / 2;
+  glass.castShadow = false;
+  const buzzer = add(rod(0.75, 0.6, 40), black, lid);
+  buzzer.position.copy(own(parts.buzzer));
+  const dot = add(
+    new THREE.CircleGeometry(0.13, 20),
+    std({ color: '#000000' }),
+    buzzer,
+    0,
+    0.302,
+    0,
+  );
+  dot.rotation.x = -Math.PI / 2;
 
-  // Under the lid
-  const still = new Pile();
-  const put = (p: Part, m: THREE.Material, size = p.size) => {
-    const mesh = add(box(size.x, size.y, size.z), m, root, p.mid.x, p.mid.y, p.mid.z);
+  const put = (p: Part, m: THREE.Material | THREE.Material[]) => {
+    const mesh = add(box(p.size.x, p.size.y, p.size.z), m, root, p.mid.x, p.mid.y, p.mid.z);
     if (p.turn) mesh.rotation.set(p.turn.x, p.turn.y, p.turn.z);
     return mesh;
   };
-  put(parts.board, std({ map: redBoard(), roughness: 0.42 }));
-  const slot = put(parts.slot, steel);
-  put(parts.plug, black);
-  put(parts.reader, std({ map: coil(), roughness: 0.4 }));
+  // A board whose rows run to the right
+  const lying = (p: Part, m: THREE.Material | THREE.Material[]) => {
+    const { mid, size } = p;
+    const mesh = add(box(size.z, size.y, size.x), m, root, mid.x, mid.y, mid.z);
+    mesh.rotation.y = Math.PI / 2;
+    return mesh;
+  };
+
+  // On the back wall
+  const reader = put(parts.reader, std({ map: coil(), roughness: 0.4 }));
+  const memory = put(parts.memory, std({ map: redBoard(), roughness: 0.42 }));
 
   // Upstairs
-  put(parts.long, holes(parts.long.size.x, parts.long.size.z, 'abcdefghij'));
-  put(parts.small, holes(parts.small.size.x, parts.small.size.z, 'abcdefghi'));
-  put(parts.chip, std({ map: chip(), roughness: 0.38 }));
-  put(parts.can, [
+  const { long, mini, board, chip: big, can, plugs, foot } = parts;
+  lying(long, holes(long.size.z, long.size.x, 'abcdefghij'));
+  lying(mini, holes(mini.size.z, mini.size.x, 'abcdefghi'));
+  put(board, holes(board.size.x, board.size.z, 'abcdefghi'));
+  const server = lying(big, std({ map: chip(), roughness: 0.38 }));
+  put(can, [
     steel,
     steel,
     std({ map: canTop(), metalness: 0.55, roughness: 0.4 }),
     steel,
     steel,
     steel,
-  ] as never);
-  for (const legs of [parts.legsLeft, parts.legsRight])
+  ]);
+  for (const z of [-1, 1])
     for (let i = 0; i < 19; i++) {
-      const z = legs.mid.z - legs.size.z / 2 + 0.13 + (i * (legs.size.z - 0.26)) / 18;
-      still.put(black, box(0.25, 0.26, 0.24), legs.mid.x, top + 1.78, z);
-      still.put(gold, box(0.065, 1.2, 0.065), legs.mid.x, top + 1.3, z);
+      const x = big.mid.x - big.size.x / 2 + 0.2 + (i * (big.size.x - 0.4)) / 18;
+      still.put(gold, box(0.07, 0.5, 0.07), x, TOP + 0.9, big.mid.z + z * (big.size.z / 2 + 0.02));
     }
 
-  // Downstairs
+  // The wires of the skills go into one plug on the shelf and one on the table
+  put(plugs, black);
+  put(foot, black);
+  const strands = wires.map((w) => {
+    const m = std({ color: w.colour, roughness: 0.36 });
+    const line = new THREE.CatmullRomCurve3(w.points, false, 'centripetal');
+    const mesh = add(new THREE.TubeGeometry(line, w.points.length * 2, w.thick, 8), m, root);
+    return { ...w, mesh, material: m };
+  });
+
+  // What the box ran on during the hackathon, on the table
   {
     const { mid, size } = parts.bank;
     const bank = group(root, mid.x, mid.y, mid.z);
@@ -298,86 +259,62 @@ export function createBox(scene: THREE.Scene, wires: Wire[]) {
       });
       add(new THREE.SphereGeometry(0.1, 12, 8), m, bank, -0.9 + i * 0.42, size.y / 2, 3.6);
     }
-    const g = group(root, parts.usb.mid.x, parts.usb.mid.y, parts.usb.mid.z);
-    add(
-      new THREE.CapsuleGeometry(0.47, 1.9, 6, 16).rotateZ(Math.PI / 2).scale(1, 1, 1.7),
-      black,
-      g,
-      -0.4,
-    );
-    add(box(1.3, 0.45, 1.2), steel, g, 1.35);
-    const label = add(
-      new THREE.CircleGeometry(0.42, 32),
-      std({ map: round(), roughness: 0.6 }),
-      g,
-      -0.7,
-      0.475,
-    );
-    label.rotation.x = -Math.PI / 2;
   }
-
-  // Wires, each with a little black sleeve at both ends
-  const strands = wires.map((w) => {
-    const m = std({ color: w.colour, roughness: 0.36 });
-    const curve = new THREE.CatmullRomCurve3(w.points, false, 'centripetal');
-    const mesh = add(new THREE.TubeGeometry(curve, w.points.length * 2, w.thick, 8), m, root);
-    if (w.name !== 'power')
-      for (const k of [0, 1]) {
-        const way = curve.getTangentAt(k);
-        const sleeve = box(0.25, 1.25, 0.25);
-        sleeve.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(at(0, 1, 0), way));
-        const p = curve.getPointAt(k ? 0.985 : 0.015);
-        still.put(black, sleeve, p.x, p.y, p.z);
-      }
-    return { ...w, mesh, material: m };
-  });
+  // A leftover sheet, leaning back
+  put(parts.easel, [edge.z, edge.z, byX, byX, edge.x, edge.x]);
   still.done(root);
 
   // Hot glue along the seams
-  {
-    const glue = new THREE.MeshPhysicalMaterial({
-      color: '#fbfaf5',
-      roughness: 0.14,
-      transparent: true,
-      opacity: 0.55,
-      clearcoat: 1,
-    });
-    const blobs: THREE.Matrix4[] = [];
-    const q = new THREE.Quaternion();
-    const seam = (a: THREE.Vector3, b: THREE.Vector3) => {
-      const way = b.clone().sub(a);
-      const n = Math.round(way.length() / 0.9);
-      q.setFromUnitVectors(at(0, 1, 0), way.clone().normalize());
-      for (let i = 0; i < n; i++) {
-        const s = rnd(0.13, 0.27);
-        const p = a.clone().addScaledVector(way, (i + rnd(-0.3, 0.3)) / n);
-        p.add(at(rnd(-0.07, 0.07), rnd(-0.07, 0.07), rnd(-0.05, 0.07)));
-        blobs.push(new THREE.Matrix4().compose(p, q, at(s, rnd(0.35, 0.8), s * rnd(0.7, 1.1))));
-      }
-    };
-    const f = DEEP / 2;
-    for (const [x, high] of [
-      [-HALF, LEFT],
-      [HALF, RIGHT],
-    ]) {
-      seam(at(x, 0.2, f), at(x, high - 0.4, f));
-      seam(at(x * 0.982, 0.5, -f + 0.3), at(x * 0.982, high - 0.6, -f + 0.3));
-      seam(at(x * 0.982, top, -f), at(x * 0.982, top, f));
-      seam(at(x * 0.982, THICK, -f), at(x * 0.982, THICK, f));
+  const glue = new THREE.MeshPhysicalMaterial({
+    color: '#fbfaf5',
+    roughness: 0.14,
+    transparent: true,
+    opacity: 0.55,
+    clearcoat: 1,
+  });
+  const blobs: THREE.Matrix4[] = [];
+  const q = new THREE.Quaternion();
+  const seam = (a: THREE.Vector3, b: THREE.Vector3) => {
+    const way = b.clone().sub(a);
+    const n = Math.round(way.length() / 0.9);
+    q.setFromUnitVectors(at(0, 1, 0), way.clone().normalize());
+    for (let i = 0; i < n; i++) {
+      const s = rnd(0.13, 0.27);
+      const p = a.clone().addScaledVector(way, (i + rnd(-0.3, 0.3)) / n);
+      p.add(at(rnd(-0.07, 0.07), rnd(-0.07, 0.07), rnd(-0.05, 0.07)));
+      blobs.push(new THREE.Matrix4().compose(p, q, at(s, rnd(0.35, 0.8), s * rnd(0.7, 1.1))));
     }
-    seam(at(-HALF, top, -f + 0.25), at(HALF, top, -f + 0.25));
-    seam(at(-HALF, THICK, -f + 0.25), at(HALF, THICK, -f + 0.25));
-    seam(at(-HALF, FLOOR, f), at(HALF, FLOOR, f));
-    seam(onLid(LID.long / 2 - 0.4, -0.2, -f), onLid(LID.long / 2 - 0.4, -0.2, f));
-    const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), glue, blobs.length);
-    blobs.forEach((m, i) => mesh.setMatrixAt(i, m));
-    root.add(mesh);
+  };
+  const f = DEEP / 2;
+  for (const [x, high] of [
+    [-HALF, LEFT],
+    [HALF, RIGHT],
+  ]) {
+    seam(at(x, 0.2, f + 0.2), at(x, high - 0.4, f));
+    seam(at(x * 0.982, TOP, -f + 0.3), at(x * 0.982, high - 0.6, -f + 0.3));
+    seam(at(x * 0.982, TOP, -f), at(x * 0.982, TOP, f));
   }
+  seam(at(-HALF, TOP, -f + 0.25), at(HALF, TOP, -f + 0.25));
+  seam(at(-HALF + 0.9, FLOOR + 0.1, f + 0.22), at(HALF - 0.9, FLOOR + 0.1, f + 0.22));
+  const drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), glue, blobs.length);
+  blobs.forEach((m, i) => drops.setMatrixAt(i, m));
+  root.add(drops);
 
   const table = add(new THREE.PlaneGeometry(260, 260), wood(), scene);
   table.rotation.x = -Math.PI / 2;
 
-  return { root, lid, screen, draw, glass: { mesh: glass }, buzzer, slot, strands };
+  return {
+    root,
+    lid,
+    screen,
+    draw,
+    glass: { mesh: glass },
+    buzzer,
+    reader,
+    memory,
+    chip: server,
+    strands,
+  };
 }
 
 function redBoard() {
@@ -452,15 +389,5 @@ function canTop() {
     g.fillText('ESP32', w / 2, h * 0.44);
     g.font = '500 30px sans-serif';
     g.fillText('WROOM-32', w / 2, h * 0.52);
-  }).map;
-}
-function round() {
-  return paint(128, 128, (g, w, h) => {
-    g.fillStyle = '#f4f3ef';
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = '#2a2b2e';
-    g.textAlign = 'center';
-    g.font = '700 44px sans-serif';
-    g.fillText('QC', w / 2, h / 2 + 16);
   }).map;
 }

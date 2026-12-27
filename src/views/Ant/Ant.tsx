@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import {
   homes,
   mail,
@@ -14,10 +14,12 @@ import {
   type Room,
 } from './content';
 import { fontsReady } from './fonts';
-import { along, onward } from './path';
+import { hand, type Hand } from './hand';
 import { stopNames as stops } from './place';
 import type { Running } from './scene';
 import { createSound, type Sound } from './sound';
+import { roomFor } from './view';
+import { along } from './way';
 import s from './ant.module.css';
 
 const site = 'https://github.com/Mykal-Steele/Adorio';
@@ -33,8 +35,9 @@ const menu = [
   { name: 'Contact', to: 'contact', has: ['contact'] },
 ];
 
-// Without 3D the page is still a page: everything in one column, in the same order
-type Mode = 'wait' | 'live' | 'flat';
+// 'still' until the box is drawn, 'flat' where it can't be: then it's one column, in the same order
+type Mode = 'still' | 'live' | 'flat';
+const every = skills.flatMap((g) => g.list);
 
 export default function Ant() {
   const root = useRef<HTMLElement>(null);
@@ -42,9 +45,10 @@ export default function Ant() {
   const veil = useRef<HTMLDivElement>(null);
   const running = useRef<Running | null>(null);
   const sound = useRef<Sound | null>(null);
-  const [mode, setMode] = useState<Mode>('wait');
+  const push = useRef<Hand | null>(null);
+  const tops = useRef<number[]>([]);
+  const [mode, setMode] = useState<Mode>('still');
   const [spot, setSpot] = useState(4);
-  const [free, setFree] = useState(false);
   const [said, setSaid] = useState<string[]>(rooms.map(() => ''));
   const [offers, setOffers] = useState(rooms.map((r) => r.act));
   const [skill, setSkill] = useState(skills[0].list[0].id);
@@ -59,110 +63,132 @@ export default function Ant() {
     frame.current?.showModal();
   }, []);
 
+  const pickJob = useCallback((i: number) => {
+    setJob(i);
+    running.current?.job(i);
+  }, []);
+
+  // To a stop from the menu: the next one turns like a page, one further away is just there
+  const go = useCallback((id: string) => {
+    const i = stops.indexOf(id);
+    const y = tops.current[i];
+    if (y === undefined) return;
+    if (location.hash !== `#${id}`) history.pushState(null, '', `#${id}`);
+    if (push.current && Math.abs(along(scrollY, tops.current) - i) <= 1) return push.current.to(y);
+    scrollTo({ top: y, behavior: 'instant' });
+    push.current?.to(y, 1);
+  }, []);
+  const follow = (e: MouseEvent) => {
+    const id = (e.target as Element)
+      .closest('a')
+      ?.getAttribute('href')
+      ?.match(/^#(.+)/)?.[1];
+    if (!id || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    sound.current?.wake();
+    go(id);
+  };
+
+  // The page: where the stops are, how the window is shared, and one push for each stop
   useEffect(() => {
     let gone = false;
     const main = root.current!;
     const sections = [...main.querySelectorAll<HTMLElement>('section')];
     const words = sections.map((el) => el.querySelector<HTMLElement>('[data-words]')!);
     const noise = (sound.current = createSound());
-    let tops: number[] = [];
-    const measure = () => (tops = sections.map((el) => el.offsetTop));
+    let room = roomFor(innerWidth, innerHeight, []);
+    const measure = () => {
+      tops.current = sections.map((el) => el.offsetTop);
+      const needs = words.map((el) => {
+        const last = el.lastElementChild as HTMLElement;
+        const first = el.firstElementChild as HTMLElement;
+        return last.offsetTop + last.offsetHeight - first.offsetTop;
+      });
+      room = roomFor(main.clientWidth, sections[0].offsetHeight, needs);
+      words.forEach((el, i) => el.style.setProperty('--at', `${room.words(i).toFixed(0)}px`));
+      running.current?.measure();
+    };
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     measure();
     const sizes = new ResizeObserver(measure);
     sizes.observe(main);
-    void Promise.all([import('./scene'), fontsReady()])
+    void Promise.all([import('./scene'), fontsReady().catch(() => {})])
       .then(([{ startBox }]) => {
         if (gone || !canvas.current) return;
         measure();
         running.current = startBox(
           canvas.current,
           veil.current!,
-          () => along(scrollY, tops),
           {
             names: others.map((o) => o.name),
             tapes,
+            skills: every.map((k) => k.name),
             photos: papers.map(({ photo }) => photo),
           },
           {
-            onFirstFrame: () => setMode('live'),
-            onLost: () => setMode('flat'),
+            where: () => along(scrollY, tops.current),
+            room: () => room,
+            onFirstFrame: () => {
+              main.dataset.soft = String(along(scrollY, tops.current) < 0.5);
+              setMode('live');
+            },
+            onLost: () => {
+              running.current?.dispose();
+              running.current = null;
+              setMode('flat');
+            },
             onSay: (i, text) => setSaid((all) => all.map((old, k) => (k === i ? text : old))),
             onOffer: (i, name) => setOffers((all) => all.map((old, k) => (k === i ? name : old))),
-            onHome: (i) => setSpot(i),
+            onHome: setSpot,
             onPaper: (i) => show(papers[i].photo),
-            onFree: setFree,
-            heights: () =>
-              words.map((el) => {
-                const last = el.lastElementChild as HTMLElement;
-                const first = el.firstElementChild as HTMLElement;
-                return last.offsetTop + last.offsetHeight - first.offsetTop;
-              }),
-            onPlace: (i, at) => words[i].style.setProperty('--at', `${at.toFixed(0)}px`),
+            onSkill: (i) => setSkill(every[i].id),
+            onJob: pickJob,
+            onOpen: (i) => {
+              const { href } = others[i];
+              if (href.startsWith('http')) open(href, '_blank', 'noopener');
+              else location.href = href;
+            },
             onLook: (list) =>
               list.forEach((on, i) => {
-                const { style } = words[i];
-                style.opacity = on.toFixed(2);
-                style.pointerEvents = on > 0.6 ? 'auto' : 'none';
+                words[i].style.setProperty('--on', on.toFixed(2));
+                words[i].dataset.on = String(on > 0.6);
               }),
           },
           { calm, sound: noise },
         );
+        running.current.light(0);
+        running.current.job(0);
+        if (process.env.NODE_ENV !== 'production')
+          (window as unknown as { ant: Running }).ant = running.current;
       })
       .catch(() => setMode('flat'));
 
-    // There's nothing to read halfway, so after a while it walks on to the next stop
-    let idle: ReturnType<typeof setTimeout>;
-    let fingers = 0;
-    let from = scrollY;
-    let down = true;
-    const settle = () => {
-      clearTimeout(idle);
-      if (calm) return;
-      if (scrollY !== from) down = scrollY > from;
-      from = scrollY;
-      idle = setTimeout(() => {
-        const top = tops[onward(scrollY, tops, down)];
-        if (fingers || !running.current || Math.abs(scrollY - top) < 2) return;
-        scrollTo({ top, behavior: 'smooth' });
-      }, 900);
-    };
-    const finger = (e: TouchEvent) => {
-      fingers = e.touches.length;
-      settle();
-    };
-    const mark = () => setHere(Math.round(along(scrollY, tops)));
+    push.current = hand(() => tops.current, 900);
+    const mark = () => setHere(Math.round(along(scrollY, tops.current)));
     mark();
     addEventListener('scroll', mark, { passive: true });
-    addEventListener('scroll', settle, { passive: true });
-    addEventListener('touchstart', finger, { passive: true });
-    addEventListener('touchend', finger, { passive: true });
-    addEventListener('touchcancel', finger, { passive: true });
 
     // Tabbing to something further along takes you there
     const focus = (e: FocusEvent) => {
       const el = e.target as HTMLElement;
       const i = sections.findIndex((section) => section.contains(el));
       if (i < 0 || !el.matches(':focus-visible')) return;
-      if (Math.abs(along(scrollY, tops) - i) > 0.3) scrollTo({ top: tops[i], behavior: 'instant' });
+      if (Math.abs(along(scrollY, tops.current) - i) > 0.3) push.current?.to(tops.current[i], 1);
     };
     main.addEventListener('focusin', focus);
     return () => {
       gone = true;
       sizes.disconnect();
-      clearTimeout(idle);
       removeEventListener('scroll', mark);
-      removeEventListener('scroll', settle);
-      removeEventListener('touchstart', finger);
-      removeEventListener('touchend', finger);
-      removeEventListener('touchcancel', finger);
       main.removeEventListener('focusin', focus);
+      push.current?.stop();
+      push.current = null;
       running.current?.dispose();
       running.current = null;
       noise.end();
     };
-  }, [show]);
+  }, [show, pickJob]);
 
   const put = useCallback((i: number) => {
     sound.current?.wake();
@@ -170,14 +196,13 @@ export default function Ant() {
     else setSpot(i);
   }, []);
 
-  const every = skills.flatMap((g) => g.list);
   const story = every.find((k) => k.id === skill)!;
   useEffect(() => {
     running.current?.light(every.findIndex((k) => k.id === skill));
   });
 
   return (
-    <main ref={root} className={s.page} data-mode={mode} data-free={free}>
+    <main ref={root} className={s.page} data-mode={mode} onClick={follow}>
       <div className={s.stage} aria-hidden="true">
         <canvas ref={canvas} />
         <div ref={veil} className={s.veil} />
@@ -218,6 +243,7 @@ export default function Ant() {
       </header>
 
       <section id="top" className={s.stop}>
+        <div className={s.poster} aria-hidden="true" />
         <div className={s.words} data-words>
           <h1>
             <span className={s.sr}>Oakar Oo, </span>
@@ -227,7 +253,15 @@ export default function Ant() {
             I’m a third-year student looking for an internship from June 2027. Three of us built the
             check-in box here in a week. My other projects are inside it.
           </p>
-          <p>Scroll to go through it, or click anywhere to walk there.</p>
+          <div className={s.start}>
+            <a href={`#${rooms[0].id}`} className={s.act}>
+              See the projects
+            </a>
+            <a href={`mailto:${mail}`}>{mail}</a>
+            <a href="https://github.com/Mykal-Steele" {...outside('https://')}>
+              GitHub
+            </a>
+          </div>
         </div>
       </section>
 
@@ -294,24 +328,26 @@ export default function Ant() {
           <p className={s.story} aria-live="polite">
             <b>{story.name}.</b> {story.story}
           </p>
-          {skills.map((g) => (
-            <div key={g.title} className={s.group}>
-              <h3>{g.title}</h3>
-              <ul>
-                {g.list.map((k) => (
-                  <li key={k.id}>
-                    <button
-                      type="button"
-                      aria-pressed={skill === k.id}
-                      onClick={() => setSkill(k.id)}
-                    >
-                      {k.name}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          <div className={s.groups}>
+            {skills.map((g) => (
+              <div key={g.title} className={s.group}>
+                <h3>{g.title}</h3>
+                <ul>
+                  {g.list.map((k) => (
+                    <li key={k.id}>
+                      <button
+                        type="button"
+                        aria-pressed={skill === k.id}
+                        onClick={() => setSkill(k.id)}
+                      >
+                        {k.name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -343,14 +379,7 @@ export default function Ant() {
             {work.map(({ name, when, text }, i) => (
               <li key={name} data-on={job === i}>
                 <h3>
-                  <button
-                    type="button"
-                    aria-expanded={job === i}
-                    onClick={() => {
-                      setJob(i);
-                      running.current?.job(i);
-                    }}
-                  >
+                  <button type="button" aria-expanded={job === i} onClick={() => pickJob(i)}>
                     {name}
                   </button>
                 </h3>
@@ -409,12 +438,6 @@ export default function Ant() {
           </ul>
         </div>
       </section>
-
-      {free && (
-        <button type="button" className={s.back} onClick={() => running.current?.back()}>
-          Back to {menu.find((m) => m.has.includes(stops[here]))?.name.toLowerCase() ?? 'the start'}
-        </button>
-      )}
 
       {/* Pressing next to the picture closes it, like Escape does */}
       <dialog

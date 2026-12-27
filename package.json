@@ -80,6 +80,7 @@
     "resend": "^6.12.2",
     "simple-icons": "^16.35.0",
     "socket.io-client": "^4.8.1",
+    "three": "^0.188.0",
     "unique-names-generator": "^4.7.1",
     "zod": "^4.3.6"
   },
@@ -104,6 +105,7 @@
     "@types/node": "^22.0.0",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
+    "@types/three": "^0.188.0",
     "autoprefixer": "^10.4.20",
     "axe-core": "^4.11.3",
     "concurrently": "^9.2.1",

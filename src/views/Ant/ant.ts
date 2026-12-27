@@ -1,7 +1,12 @@
 import * as THREE from 'three';
 import { add, group, std } from './kit';
 import type { World } from './solid';
-import type { Spot } from './walk';
+
+export interface Stance {
+  at: THREE.Vector3;
+  up: THREE.Vector3;
+  head: THREE.Vector3;
+}
 
 const a = new THREE.Vector3();
 const b = new THREE.Vector3();
@@ -20,7 +25,8 @@ function stretch(mesh: THREE.Mesh, from: THREE.Vector3, to: THREE.Vector3, thick
 
 // About a centimetre and a half long. Its feet stay where they are until they have to move,
 // three at a time, so they never slide.
-export function createAnt(scene: THREE.Scene, world: World, size = 1) {
+export function createAnt(scene: THREE.Scene, size = 1) {
+  let world!: World;
   const skin = std({ color: '#c24a12', roughness: 0.27 });
   const dark = std({ color: '#6b1d08', roughness: 0.3 });
   const eye = std({ color: '#120604', roughness: 0.1 });
@@ -142,7 +148,8 @@ export function createAnt(scene: THREE.Scene, world: World, size = 1) {
     return out;
   };
 
-  function set(s: Spot, dt: number, still = false) {
+  function set(s: Stance, on: World, dt: number, still = false) {
+    world = on;
     const moved = still ? 0 : now.at.distanceTo(s.at);
     const jump = still || moved > 2.5;
     b.copy(s.at).sub(now.at);
@@ -214,5 +221,9 @@ export function createAnt(scene: THREE.Scene, world: World, size = 1) {
     spot.quaternion.copy(q.setFromRotationMatrix(frame));
   }
 
-  return { set, now, body };
+  const show = (on: boolean) => {
+    body.visible = spot.visible = on;
+    for (const leg of legs) for (const part of [leg.upper, leg.lower, leg.knee]) part.visible = on;
+  };
+  return { set, show, now, body };
 }

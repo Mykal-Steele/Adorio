@@ -63,26 +63,23 @@
   width: 100%;
   height: 100%;
   opacity: 0;
-  transition: opacity 0.6s;
+  user-select: none;
 }
 .page[data-mode='live'] .stage canvas {
   opacity: 1;
 }
 /* The words sit on the dark side of the picture */
-.stage::after {
+.stage::after,
+.poster::after {
   content: '';
   position: absolute;
   inset: 0;
   background: linear-gradient(
     90deg,
-    rgb(22 9 6 / 0.96) 30%,
-    rgb(22 9 6 / 0.84) 39%,
-    transparent 56%
+    rgb(22 9 6 / 0.98) 38.5%,
+    rgb(22 9 6 / 0.85) 41%,
+    transparent 47%
   );
-  transition: opacity 0.4s;
-}
-.page[data-free='true'] .stage::after {
-  opacity: 0;
 }
 .veil {
   position: absolute;
@@ -90,6 +87,28 @@
   inset: 0;
   opacity: 0;
   background: var(--night);
+}
+/* The first page as a picture, until the box is drawn. The drawing is there in full from its
+   first frame, and the picture fades out over it. */
+.poster {
+  position: absolute;
+  inset: 0;
+  background: var(--night) url('/ant/still.webp') center / cover no-repeat;
+}
+.page[data-mode='live'] .poster {
+  display: none;
+}
+.page[data-mode='live'][data-soft='true'] .poster {
+  display: block;
+  position: fixed;
+  z-index: 1;
+  height: 100svh;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.35s,
+    visibility 0s 0.35s;
 }
 
 .top {
@@ -126,28 +145,52 @@
   color: var(--night);
 }
 
+/* One window for each stop */
 .stop {
-  height: 200svh;
-}
-.stop:last-of-type {
+  position: relative;
   height: 100svh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+html[data-hand]:has(.page) {
+  scroll-behavior: auto;
+}
+html[data-hand='finger']:has(.page) {
+  scroll-snap-type: y mandatory;
 }
 .words {
-  position: fixed;
+  position: absolute;
   z-index: 2;
   left: var(--edge);
   top: 74px;
   bottom: 26px;
-  width: min(36vw, 560px);
+  width: min(34vw, 600px);
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: safe center;
   gap: 16px;
-  opacity: 0;
+}
+/* With the box, the words stay where they are and only the picture moves */
+.page[data-mode='live'] .words {
+  position: fixed;
+  bottom: auto;
+  height: calc(100svh - 100px);
+  opacity: var(--on, 0);
   pointer-events: none;
 }
-.stop:first-of-type .words {
-  opacity: 1;
+.page[data-mode='live'] .words[data-on='true'] :is(a, button, p, h1, h2, h3) {
+  pointer-events: auto;
+}
+.page[data-mode='live'] .words[data-on='false'] {
+  visibility: hidden;
+}
+.start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+  margin-top: 6px;
+  font-weight: 600;
 }
 .lead {
   font-size: 21px;
@@ -155,11 +198,13 @@
 }
 .try {
   display: grid;
-  gap: 10px;
-  justify-items: start;
+  grid-template-columns: auto 1fr;
+  gap: 4px 18px;
+  align-items: center;
 }
 .act {
   padding: 13px 20px !important;
+  text-decoration: none;
   border-radius: 8px;
   background: var(--sun) !important;
   color: var(--night) !important;
@@ -170,7 +215,6 @@
   transform: scale(0.97);
 }
 .said {
-  min-height: 2.9em;
   font-weight: 600;
   color: var(--sun);
 }
@@ -212,6 +256,16 @@
 }
 .story {
   min-height: 7.3em;
+}
+.try .said {
+  min-height: 4.2em;
+  font-size: 16px;
+  line-height: 1.4;
+  align-content: center;
+}
+.groups {
+  display: grid;
+  gap: 14px;
 }
 .group {
   display: grid;
@@ -281,18 +335,6 @@
   grid-column: 1 / -1;
 }
 
-.back {
-  position: fixed;
-  z-index: 3;
-  left: var(--edge);
-  bottom: 30px;
-  padding: 13px 20px !important;
-  border-radius: 8px;
-  background: var(--sun) !important;
-  color: var(--night) !important;
-  font-weight: 700 !important;
-}
-
 .frame {
   margin: auto;
   padding: 14px;
@@ -341,11 +383,10 @@
   .group button:hover:not([aria-pressed='true']) {
     background: #45210f;
   }
-  .act:hover,
-  .back:hover {
+  .act:hover {
     background: #ffd971 !important;
   }
-  .page a:not(.top a):hover {
+  .page a:not(.top a, .act):hover {
     color: var(--sun);
   }
 }
@@ -360,8 +401,12 @@
   .page :is(h1, h2) {
     font-size: 31px;
   }
-  .stage::after {
+  .stage::after,
+  .poster::after {
     display: none;
+  }
+  .poster {
+    background-image: url('/ant/still-phone.webp');
   }
   .top {
     padding: 8px;
@@ -383,7 +428,7 @@
     right: var(--edge);
     width: auto;
     top: var(--at, 56svh);
-    bottom: 14px;
+    bottom: 0;
     justify-content: flex-start;
     gap: 9px;
     isolation: isolate;
@@ -393,31 +438,37 @@
     position: absolute;
     z-index: -1;
     inset: -58px calc(-1 * var(--edge)) -14px;
-    background: linear-gradient(transparent, rgb(22 9 6 / 0.93) 62px);
+    background: linear-gradient(transparent, rgb(22 9 6 / 0.96) 60px);
   }
   .lead {
     font-size: 17px;
     line-height: 1.34;
   }
-  .said {
-    min-height: 0;
-  }
   .try {
-    grid-template-columns: auto 1fr;
-    align-items: center;
     gap: 4px 14px;
   }
   .act {
     padding: 11px 15px !important;
   }
+  .start {
+    gap: 8px 16px;
+  }
   .try .said {
-    min-height: 2.76em;
+    min-height: 3.9em;
     font-size: 15px;
+    line-height: 1.3;
   }
   .story {
-    min-height: 8.3em;
+    min-height: 7em;
   }
-  .group {
+  .groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px 0;
+    margin-left: -7px;
+  }
+  .group,
+  .group ul {
     display: contents;
   }
   .group h3 {
@@ -461,8 +512,105 @@
   }
 }
 
+/* Phones with the browser's bars on the screen */
+@media (max-aspect-ratio: 17/20) and (max-height: 720px) {
+  .page :is(h1, h2) {
+    font-size: 27px;
+  }
+  .lead {
+    font-size: 16px;
+  }
+  .others p,
+  .papers p {
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  .others,
+  .papers {
+    gap: 6px 14px;
+  }
+  .jobs li:not([data-on='true']) span {
+    display: none;
+  }
+  .jobs {
+    gap: 7px;
+  }
+}
+@media (max-aspect-ratio: 17/20) and (max-height: 650px) {
+  .others p {
+    display: none;
+  }
+  .others {
+    gap: 12px 14px;
+  }
+  .words {
+    font-size: 15px;
+    gap: 7px;
+  }
+  .try .said {
+    font-size: 14px;
+  }
+}
+/* Low windows on a computer, and phones on their side */
+@media (min-aspect-ratio: 17/20) and (max-height: 740px) {
+  .page {
+    font-size: 15.5px;
+    line-height: 1.38;
+  }
+  .page :is(h1, h2) {
+    font-size: 32px;
+  }
+  .lead {
+    font-size: 18px;
+    line-height: 1.32;
+  }
+  .words {
+    gap: 11px;
+  }
+  .others,
+  .papers {
+    gap: 8px 20px;
+  }
+  .others a,
+  .papers button {
+    font-size: 17px;
+  }
+  .others p,
+  .papers p {
+    margin-top: 2px;
+    font-size: 14.5px;
+    line-height: 1.25;
+  }
+  .jobs {
+    gap: 6px;
+    font-size: 15.5px;
+    line-height: 1.32;
+  }
+  .groups {
+    gap: 7px;
+  }
+  .group {
+    grid-template-columns: 1fr;
+  }
+  .group h3 {
+    display: none;
+  }
+  .story {
+    min-height: 6.9em;
+  }
+}
+@media (min-aspect-ratio: 17/20) and (max-height: 480px) {
+  .words {
+    top: 58px;
+    overflow-y: auto;
+  }
+  .page[data-mode='live'] .words {
+    height: calc(100svh - 62px);
+  }
+}
+
 /* Without 3D: one plain page, in the same order */
-.page[data-mode='flat'] :is(.stage, .sound, .act, .said, .homes) {
+.page[data-mode='flat'] :is(.stage, .poster, .sound, .try, .said, .homes) {
   display: none;
 }
 .page[data-mode='flat'] .top {

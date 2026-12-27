@@ -1,7 +1,5 @@
 import type { Metadata } from 'next';
 import Ant from '@/views/Ant/Ant';
-import { JsonLd } from '@/components/JsonLd';
-import { profilePageJsonLd } from '@/lib/identity';
 
 export const metadata: Metadata = {
   title: { absolute: 'Oakar Oo | Backend Developer' },
@@ -9,7 +7,6 @@ export const metadata: Metadata = {
     'Backend developer in Bangkok. I focus on backends and the setup that keeps them running, mostly with TypeScript, Express, Hono, Prisma, and Docker on Google Cloud.',
   keywords: [
     'Oakar Oo',
-    'Kruskal',
     'Mykal-Steele',
     'backend developer',
     'TypeScript',
@@ -39,7 +36,6 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    creator: '@kruskal_oakar',
     title: 'Oakar Oo | Backend Developer',
     description:
       'Software engineer intern at Issa Compass, studying CS at KMUTT in Bangkok. Looking for a software engineering internship from June 2027.',
@@ -48,10 +44,5 @@ export const metadata: Metadata = {
 };
 
 export default function LandingPage() {
-  return (
-    <>
-      <JsonLd data={profilePageJsonLd()} />
-      <Ant />
-    </>
-  );
+  return <Ant />;
 }
