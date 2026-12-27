@@ -214,7 +214,7 @@ export const profiles: Link[] = [
   { label: 'GitHub', href: `${github}Mykal-Steele` },
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/oakaroo' },
   { label: 'Resume', href: '/resume' },
-  { label: 'Other versions (v1.2)', href: 'https://concepts.oakar.dev' },
+  { label: 'Other versions (v2.0)', href: 'https://concepts.oakar.dev' },
 ];
 
 export const mail = 'me@oakar.dev';

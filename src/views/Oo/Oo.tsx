@@ -15,7 +15,8 @@ import {
 } from './content';
 import { fontReady } from './fonts';
 import { layName, SIZE } from './name';
-import { along, keyed, onward } from './rules';
+import { hand } from './hand';
+import { along } from './rules';
 import { createSound, type Sound } from './sound';
 import { startStage, type Stage } from './stage';
 import { CREAM, INK } from './pen';
@@ -78,6 +79,7 @@ function Stop({ i, children, more }: { i: number; children: ReactNode; more?: Re
   return (
     <section
       id={ids[i]}
+      data-stop
       className={s.stop}
       style={{ '--ground': ground, '--text': text } as CSSProperties}
     >
@@ -118,7 +120,7 @@ export default function Oo() {
     const noise = (sound.current = createSound());
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let tops: number[] = [];
-    const measure = () => (tops = sections.map((el) => el.offsetTop));
+    const measure = () => (tops = sections.map((el) => el.getBoundingClientRect().top + scrollY));
     const seen: string[] = [];
     const warm = new Set<number>();
     let colour = '';
@@ -195,45 +197,7 @@ export default function Oo() {
       blocks.forEach((el) => texts.observe(el));
     });
 
-    // Between two stops there's nothing to read, so it goes on to the next one
-    let idle: ReturnType<typeof setTimeout>;
-    let fingers = 0;
-    let from = scrollY;
-    let down = true;
-    const settle = () => {
-      clearTimeout(idle);
-      if (calm) return;
-      if (scrollY !== from) down = scrollY > from;
-      from = scrollY;
-      idle = setTimeout(() => {
-        if (fingers) return;
-        const top = tops[onward(scrollY, tops, down)];
-        if (Math.abs(scrollY - top) > 2) scrollTo({ top, behavior: 'smooth' });
-      }, 220);
-    };
-    const finger = (e: TouchEvent) => {
-      fingers = e.touches.length;
-      settle();
-    };
-    addEventListener('scroll', settle, { passive: true });
-    addEventListener('touchstart', finger, { passive: true });
-    addEventListener('touchend', finger, { passive: true });
-    addEventListener('touchcancel', finger, { passive: true });
-
-    // The arrow keys go from stop to stop
-    let aim = 0;
-    let pressed = -Infinity;
-    const key = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-      const quick = e.timeStamp - pressed < 700;
-      const next = keyed(e.key, quick ? aim : Math.round(along(scrollY, tops)), tops.length - 1);
-      if (next === null) return;
-      e.preventDefault();
-      aim = next;
-      pressed = e.timeStamp;
-      scrollTo({ top: tops[aim], behavior: calm ? 'instant' : 'smooth' });
-    };
-    addEventListener('keydown', key);
+    const push = hand(() => tops, 800);
 
     // Tabbing to something further along takes you there
     const focus = (e: FocusEvent) => {
@@ -247,12 +211,7 @@ export default function Oo() {
       gone = true;
       sizes.disconnect();
       texts.disconnect();
-      clearTimeout(idle);
-      removeEventListener('scroll', settle);
-      removeEventListener('touchstart', finger);
-      removeEventListener('touchend', finger);
-      removeEventListener('touchcancel', finger);
-      removeEventListener('keydown', key);
+      push.stop();
       main.removeEventListener('focusin', focus);
       stage.current?.dispose();
       stage.current = null;

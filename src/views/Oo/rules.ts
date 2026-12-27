@@ -1,6 +1,9 @@
 // Everything on this page that has to be right, without any drawing in it.
 
-const WAIT = 0.16;
+export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+export const part = (v: number, a: number, b: number) => clamp((v - a) / (b - a));
+export const ease = (t: number) => t * t * (3 - 2 * t);
 
 // Turns the scroll position into a stop: 2 is the third stop, 2.5 halfway to the fourth
 export function along(y: number, tops: number[]) {
@@ -8,9 +11,19 @@ export function along(y: number, tops: number[]) {
   if (y >= tops[last]) return last;
   let i = 0;
   while (i < last - 1 && y >= tops[i + 1]) i++;
-  const t = (y - tops[i]) / (tops[i + 1] - tops[i]);
-  return i + Math.min(1, Math.max(0, (t - WAIT) / (1 - WAIT * 2)));
+  return i + Math.max(0, (y - tops[i]) / (tops[i + 1] - tops[i]));
 }
+
+// How far a circle is on its way to the next stop. It leans there from the first pixel, so a pull
+// shows, and travels most of the way in the middle
+export const way = (t: number, from: number, to: number) => 0.4 * t + 0.6 * ease(part(t, from, to));
+// How much of a face or of the words is there. A pull leaves them alone
+export const whole = (t: number) => 1 - part(t, 0.13, 0.3);
+// How much a circle is stretched by a pull, from either side
+export const strain = (t: number) => {
+  const near = Math.min(t, 1 - t);
+  return part(near, 0, 0.14) * (1 - part(near, 0.18, 0.34));
+};
 
 export interface Size {
   w: number;
@@ -149,18 +162,6 @@ function lay(
   return null;
 }
 
-// Where a scroll that has come to rest should end up. Less than this many pixels was a slip.
-const SLIP = 40;
-export function onward(y: number, tops: number[], down: boolean) {
-  if (!down)
-    return Math.max(
-      0,
-      tops.findLastIndex((top) => top <= y + SLIP),
-    );
-  const next = tops.findIndex((top) => top >= y - SLIP);
-  return next < 0 ? tops.length - 1 : next;
-}
-
 // Names for only the big circle, for both, and for only the small one. Null when they don't fit.
 export function sort(big: Round, lil: Round, sets: number[][], line: number, gap: number) {
   const without = (c: Round, other: Round) => (y: number) => {
@@ -201,12 +202,6 @@ export function sort(big: Round, lil: Round, sets: number[][], line: number, gap
     ]),
   ];
   return spots.every((part) => part) ? spots.flatMap((part) => part!) : null;
-}
-
-// The stop an arrow key brings you to
-export function keyed(key: string, at: number, last: number) {
-  const step = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[key];
-  return step ? Math.min(last, Math.max(0, at + step)) : null;
 }
 
 // Where the cart stops after it's let go. `at` and `speed` are counted in homes.

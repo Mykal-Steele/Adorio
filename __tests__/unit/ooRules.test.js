@@ -10,10 +10,11 @@ import {
   scaled,
   sort,
   turnTo,
-  onward,
-  keyed,
   thrown,
   journey,
+  way,
+  whole,
+  strain,
 } from '../../src/views/Oo/rules.ts';
 import { start } from '../../src/views/Oo/content.ts';
 import { portfolioData } from '../../src/views/Portfolio/data/portfolio.ts';
@@ -27,6 +28,13 @@ describe('the way down the page', () => {
     tops.forEach((top, i) => expect(along(top, tops)).toBe(i));
   });
 
+  it('shows a pull right away, in both directions, without a jump', () => {
+    // A light push moves the page a few pixels, and the hardest one that doesn't turn it 14% of a window
+    expect(along(1010, tops)).toBeCloseTo(1.01, 5);
+    expect(along(990, tops)).toBeCloseTo(0.99, 5);
+    expect(along(1140, tops)).toBeGreaterThan(1.1);
+  });
+
   it('never goes backwards while you scroll down', () => {
     let last = -1;
     for (let y = -50; y < 4200; y += 7) {
@@ -35,6 +43,40 @@ describe('the way down the page', () => {
       last = p;
     }
     expect(last).toBe(3);
+  });
+});
+
+describe('a pull that is not enough to turn the page', () => {
+  // The hardest one moves it 14% of the way
+  const PULL = 0.14;
+  it('moves the circles a little toward their next place, so there is something to pull against', () => {
+    expect(way(PULL, 0.16, 0.78)).toBeGreaterThan(0.05);
+    expect(way(PULL, 0.16, 0.78)).toBeLessThan(0.15);
+    expect(1 - way(1 - PULL, 0.16, 0.78)).toBeGreaterThan(0.05);
+  });
+  it('leaves faces and words as they are, from both sides', () => {
+    for (let t = 0; t <= PULL; t += 0.01) expect(whole(t)).toBeGreaterThan(0.85);
+    expect(whole(0)).toBe(1);
+  });
+  it('has them gone before the next page is over them', () => {
+    expect(whole(0.32)).toBe(0);
+  });
+  it('gets the circles all the way there, always forward', () => {
+    let last = -1;
+    for (let t = 0; t <= 1; t += 0.01) {
+      const at = way(t, 0.24, 0.86);
+      expect(at).toBeGreaterThan(last);
+      last = at;
+    }
+    expect(way(0, 0.24, 0.86)).toBe(0);
+    expect(way(1, 0.24, 0.86)).toBeCloseTo(1, 9);
+  });
+  it('stretches them most when it gives way, and not at rest', () => {
+    expect(strain(0)).toBe(0);
+    expect(strain(PULL)).toBeGreaterThan(0.8);
+    expect(strain(1 - PULL)).toBeGreaterThan(0.8);
+    expect(strain(0.5)).toBe(0);
+    expect(strain(1)).toBe(0);
   });
 });
 
@@ -193,22 +235,6 @@ describe('the names in the two circles', () => {
   });
 });
 
-describe('a scroll that comes to rest', () => {
-  const tops = [0, 1000, 2000, 3500];
-
-  it('goes on to the next stop after a swipe of any length, both ways', () => {
-    for (let y = 45; y <= 1000; y += 5) expect(onward(y, tops, true)).toBe(1);
-    for (let y = 1955; y >= 1000; y -= 5) expect(onward(y, tops, false)).toBe(1);
-  });
-
-  it('stays when it only slipped, and at both ends', () => {
-    expect(onward(20, tops, true)).toBe(0);
-    expect(onward(1990, tops, false)).toBe(2);
-    expect(onward(3600, tops, true)).toBe(3);
-    expect(onward(0, tops, false)).toBe(0);
-  });
-});
-
 describe('the first lines of a skill', () => {
   it('are whole sentences from the start of the real story', () => {
     for (const { story } of portfolioData.skills) {
@@ -216,20 +242,6 @@ describe('the first lines of a skill', () => {
       expect(story.startsWith(line)).toBe(true);
       expect(story.slice(line.length)).toMatch(/^(\s|$)/);
     }
-  });
-});
-
-describe('the arrow keys', () => {
-  it('go one stop at a time and stay on the page', () => {
-    expect(keyed('ArrowDown', 3, 10)).toBe(4);
-    expect(keyed('PageDown', 3, 10)).toBe(4);
-    expect(keyed('ArrowUp', 3, 10)).toBe(2);
-    expect(keyed('PageUp', 0, 10)).toBe(0);
-    expect(keyed('ArrowDown', 10, 10)).toBe(10);
-  });
-  it('leave every other key alone', () => {
-    expect(keyed('ArrowLeft', 3, 10)).toBe(null);
-    expect(keyed('a', 3, 10)).toBe(null);
   });
 });
 

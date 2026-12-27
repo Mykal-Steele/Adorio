@@ -1,6 +1,6 @@
 import { makers, type Role } from './roles';
 import { clamp, dot, ease, mix, part, Spring, TURN, type Pen } from './pen';
-import { fit, journey } from './rules';
+import { fit, journey, strain, way, whole } from './rules';
 import { looks, SKILLS, type Look } from './stops';
 import type { Sound } from './sound';
 
@@ -154,7 +154,7 @@ export function startStage(
         return { x: at.x + d.x * at.s, y: at.y + d.y * at.s, r: d.r * at.s };
       });
       // The small one leaves a little later, so it seems to follow the big one
-      const e = ease(part(t, which ? 0.24 : 0.16, which ? 0.86 : 0.78));
+      const e = way(t, which ? 0.24 : 0.16, which ? 0.86 : 0.78);
       const far = Math.hypot(b.x - a.x, b.y - a.y);
       const bow = Math.sin(e * Math.PI) * Math.min(far * 0.22, high * 0.2) * (which ? 1 : -1);
       const x = mix(a.x, b.x, e) + (far ? ((a.y - b.y) / far) * bow : 0);
@@ -166,8 +166,10 @@ export function startStage(
       else {
         const [vx, vy] = [(px - body.x) / dt, (py - body.y) / dt];
         const v = Math.hypot(vx, vy);
-        if (v > 40) body.way = Math.atan2(vy, vx);
-        body.long.to = Math.min(0.24, v / (r * 26 + 900));
+        const pull = strain(t);
+        if (pull > 0.05 && far) body.way = Math.atan2(b.y - a.y, b.x - a.x);
+        else if (v > 40) body.way = Math.atan2(vy, vx);
+        body.long.to = Math.max(0.1 * pull, Math.min(0.24, v / (r * 26 + 900)));
       }
       body.fresh = false;
       body.long.step(dt);
@@ -294,22 +296,22 @@ export function startStage(
   function draw() {
     const { a: i, b: j, t } = pair();
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const flood = ease(part(t, 0.2, 0.72));
-    if (flood < 1) paint(i, 1 - ease(part(t, 0, 0.2)));
+    const flood = ease(part(t, 0.14, 0.72));
+    if (flood < 1) paint(i, ease(whole(t)));
     if (flood > 0) {
       const body = bodies[looks[i].from];
       const far = Math.hypot(Math.max(body.x, wide - body.x), Math.max(body.y, high - body.y));
       g.save();
       if (flood < 1) {
         g.beginPath();
-        g.arc(body.x, body.y, flood * flood * (far + 4), 0, TURN);
+        g.arc(body.x, body.y, flood ** 1.5 * (far + 4), 0, TURN);
         g.clip();
       }
-      paint(j, ease(part(t, 0.72, 0.98)));
+      paint(j, ease(whole(1 - t)));
       g.restore();
     }
     hooks.onLook(
-      roles.map((_, k) => (k === i || k === j ? 1 - part(k === i ? t : 1 - t, 0.08, 0.26) : 0)),
+      roles.map((_, k) => (k === i || k === j ? whole(k === i ? t : 1 - t) : 0)),
       looks[flood > 0.62 ? j : i],
     );
     paintLens();

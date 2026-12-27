@@ -1,5 +1,7 @@
 import { roundFont } from './fonts';
 
+export { clamp, ease, mix, part } from './rules';
+
 export const INK = '#17140f';
 export const CREAM = '#f7f1e3';
 export const TOMATO = '#f2553a';
@@ -11,10 +13,6 @@ export const OK = '#00ae31';
 export type Pen = CanvasRenderingContext2D;
 
 export const TURN = Math.PI * 2;
-export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-export const part = (v: number, a: number, b: number) => clamp((v - a) / (b - a));
-export const ease = (t: number) => t * t * (3 - 2 * t);
 
 export function dot(g: Pen, x: number, y: number, r: number, colour: string) {
   if (r <= 0) return;
