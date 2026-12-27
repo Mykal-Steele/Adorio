@@ -1,3 +1,5 @@
+@import '../shared/deck.css';
+
 @font-face {
   font-family: Potta;
   src: url('/fonts/potta.woff2') format('woff2');
@@ -54,7 +56,6 @@ svg {
 }
 .art {
   width: 100%;
-  max-width: calc((100svh - var(--bar) - 50px) * var(--shape));
 }
 ul,
 ol {
@@ -171,7 +172,7 @@ nav [aria-current] {
   color: #fff;
 }
 
-main > section {
+main section {
   position: relative;
   padding: 88px var(--side) 0;
   /* A jump lands on the title, not on the space above it */
@@ -181,19 +182,15 @@ main > section {
   display: none;
 }
 
-.first {
+.first .page {
   display: grid;
   grid-template-columns: 5fr 6fr;
   align-items: center;
   gap: 48px;
-  min-height: min(calc(100svh - var(--bar)), 860px);
-}
-main > .first {
-  padding-top: 24px;
-  scroll-margin-top: 0;
 }
 .first .art {
   justify-self: end;
+  max-width: calc((100svh - var(--bar) - 90px) * var(--shape));
 }
 .hello {
   font-size: 23px;
@@ -210,7 +207,7 @@ h1 {
   margin-top: 28px !important;
 }
 
-.index > p {
+.index .page > p {
   max-width: 34em;
   margin: 14px 0 26px;
 }
@@ -245,122 +242,151 @@ h1 {
   text-underline-offset: 6px;
 }
 
-/* A story is a comic page of twelve columns. Its middle goes dark, right across the window. */
-.story header {
-  display: grid;
-  grid-template-columns: 7fr 5fr;
-  gap: 24px 64px;
-  align-items: end;
-  margin-bottom: 40px;
-}
-main > .story {
-  padding-top: 110px;
-}
-.story h3 {
-  font-size: clamp(40px, 4.7vw, 68px);
-  line-height: 1.05;
-}
-.what {
-  max-width: 27em;
-  margin: 16px 0 22px;
-  font-size: 23px;
-  line-height: 1.4;
-}
-dt {
-  font-family: Potta, sans-serif;
-  font-size: 18px;
-}
-.story dd + dt {
-  margin-top: 16px;
-}
-.row {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 56px 32px;
-  align-items: start;
-}
-.row.dark {
-  margin: 100px 0 110px;
-  padding: 30px 0 40px;
-  color: #fff;
-}
-.row.dark::before {
-  content: '';
-  position: absolute;
-  inset: -70px calc(var(--side) * -1);
-  z-index: -1;
-  background: var(--ink);
-  clip-path: polygon(0 70px, 100% 0, 100% calc(100% - 60px), 0 100%);
-}
+/* A story is a comic, one window after the other. The one where it goes wrong is dark. */
 main {
   position: relative;
   z-index: 0;
 }
-.cell {
-  grid-column: var(--from) / var(--to);
-  margin-top: calc(var(--drop) * 70px);
+main .story {
+  padding: 0;
 }
-figcaption {
-  max-width: 31em;
-  margin-top: 18px;
-  font-size: 21px;
-  line-height: 1.42;
+.window {
+  --open: 1;
+  /* How high the drawings get: by the window's height, or by its width when that's less */
+  --words: 250px;
+  --gap: 44px;
+  --room: calc(100vw - 2 * var(--side) - var(--gap) - 16px);
+  --high: min(100svh - var(--words), var(--room) / var(--sum));
 }
-figcaption p + p {
-  margin-top: 16px;
+.story .page {
+  padding: 34px var(--side) 40px;
 }
-.his {
-  font-size: 1.12em;
+.dark .page {
+  background: var(--ink);
+  color: #fff;
 }
-.beside {
-  display: grid;
-  grid-template-columns: 5fr 6fr;
-  align-items: center;
-  gap: 64px;
+.story h3 {
+  font-size: clamp(36px, 4vw, 58px);
+  line-height: 1.05;
 }
-.beside .art {
-  justify-self: center;
+.of {
+  margin-bottom: 14px;
+  font-family: Potta, sans-serif;
+  font-size: 20px;
 }
-.beside figcaption {
-  margin: 0;
-  font-size: 26px;
-}
-.spills figcaption {
-  padding-top: 30%;
-}
-/* The small ones fit in one window: words on the left, the drawing on the right */
-.short {
-  display: grid;
-  grid-template-columns: 5fr 6fr;
-  align-items: center;
-  gap: 32px 64px;
-}
-.short header {
-  display: block;
-  margin: 0;
-}
-.short dl {
-  margin-top: 28px;
-}
-.short .row {
-  display: block;
-}
-.short#create-adorex {
-  grid-template-columns: 4fr 7fr;
-}
-.photo {
-  display: block;
-}
-.only figcaption {
-  max-width: 24em;
-  margin: 0;
-  font-size: 28px;
+.what {
+  margin: 14px 0 18px;
+  font-size: 22px;
   line-height: 1.35;
 }
+dt {
+  font-family: Potta, sans-serif;
+  font-size: 17px;
+}
+.story dl {
+  margin-bottom: 22px;
+  font-size: 18px;
+  line-height: 1.4;
+}
+.story dd + dt {
+  margin-top: 10px;
+}
+.cells {
+  display: flex;
+  justify-content: center;
+  gap: var(--gap);
+}
+.cell .art {
+  width: calc(var(--high) * var(--shape));
+}
+.cell {
+  flex: none;
+  width: min-content;
+}
+.cell.only,
+.cell.listed {
+  flex: 0 1 460px;
+  width: auto;
+  align-self: center;
+}
+figcaption {
+  min-width: min(100%, 420px);
+  margin-top: 16px;
+  font-size: 20px;
+  line-height: 1.38;
+}
+.has1 figcaption {
+  max-width: 40em;
+}
+figcaption p + p {
+  margin-top: 10px;
+}
+.does {
+  margin-top: 12px;
+  font: inherit;
+  cursor: pointer;
+}
+.dark .does {
+  border-color: #fff;
+}
+.spills .art {
+  /* What hangs out of the drawing needs its room */
+  margin-bottom: 31%;
+}
+.only figcaption {
+  margin: 0;
+  font-size: 25px;
+}
 .photo {
+  display: block;
   border: 5px solid var(--ink);
   background: #fff;
+}
+.words {
+  --room: calc(100vw - 2 * var(--side) - var(--gap) - 400px);
+}
+
+.has2:not(.facts) {
+  --words: 300px;
+}
+.has1.dark {
+  --words: 290px;
+}
+.window:has(.spills) {
+  --words: 400px;
+}
+/* A tall drawing has its words on the right */
+.narrow {
+  --words: 180px;
+  --room: calc((100vw - 2 * var(--side)) * 0.42);
+}
+.narrow .cell {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 64px;
+}
+.narrow .art {
+  flex: none;
+}
+.narrow figcaption {
+  min-width: 0;
+  margin: 0;
+  font-size: 24px;
+}
+.facts .page {
+  display: grid;
+  grid-template-columns: minmax(340px, 5fr) 8fr;
+  align-items: center;
+  gap: 48px;
+}
+.facts {
+  --words: 220px;
+  --room: calc((100vw - 2 * var(--side) - 48px) * 0.61 - var(--gap));
+}
+.facts.has2 {
+  --gap: 26px;
 }
 .homes li {
   display: flex;
@@ -453,7 +479,7 @@ figcaption p + p {
   margin-top: 12px;
 }
 
-main > .last {
+main .last {
   display: grid;
   grid-template-columns: 7fr 5fr;
   align-items: center;
@@ -513,7 +539,7 @@ main > .last {
     padding: 4px 9px;
     font-size: 17px;
   }
-  main > section {
+  main section {
     padding-top: 72px;
   }
   .first,
@@ -523,9 +549,13 @@ main > .last {
   .group {
     grid-template-columns: 1fr;
   }
-  .first {
+  .first .page,
+  main .last,
+  .group {
+    grid-template-columns: 1fr;
+  }
+  .first .page {
     gap: 20px;
-    min-height: 0;
   }
   .hello,
   .what {
@@ -544,13 +574,6 @@ main > .last {
   .index span {
     display: block;
     margin-top: 5px;
-  }
-  .short,
-  .short#create-adorex {
-    display: block;
-  }
-  .short .row {
-    margin-top: 32px;
   }
   .smaller li {
     grid-template-columns: 88px 1fr;
@@ -586,39 +609,112 @@ main > .last {
   .index b {
     font-size: 23px;
   }
-  main > .story {
-    padding-top: 100px;
+  .story {
+    /* A lot to fit under each other, so the words get smaller before the drawings do */
+    --side: 18px;
   }
-  .story header {
-    align-items: start;
-    margin-bottom: 32px;
+  .window {
+    --gap: 14px;
+    --room: calc(100vw - 2 * var(--side));
+    --words: 250px;
+    --high: min(100svh - var(--words), var(--room) / var(--slim));
   }
-  .row {
-    grid-template-columns: 1fr;
-    gap: 52px;
+  .story .page {
+    padding: 12px var(--side) 14px;
+  }
+  .story h3 {
+    font-size: 31px;
+  }
+  .of {
+    margin-bottom: 8px;
+    font-size: 16px;
+  }
+  .story .what {
+    margin: 6px 0 10px;
+    font-size: 17px;
+    line-height: 1.32;
+  }
+  .cells {
+    display: block;
   }
   .cell {
-    grid-column: 1;
-    margin-top: 0;
+    width: auto;
   }
-  .row.dark {
-    margin: 76px 0 84px;
-    padding: 20px 0 24px;
-  }
-  .row.dark::before {
-    inset-block: -46px;
-    clip-path: polygon(0 34px, 100% 0, 100% calc(100% - 30px), 0 100%);
-  }
-  figcaption,
-  .beside figcaption {
-    margin-top: 14px;
-    font-size: 19px;
-  }
-  .beside {
-    gap: 8px;
+  figcaption {
+    min-width: 0;
+    margin-top: 8px;
+    font-size: 17px;
+    line-height: 1.32;
   }
   .only figcaption {
-    font-size: 23px;
+    font-size: 19px;
+  }
+  .cell .art {
+    margin-inline: auto;
+  }
+  .story dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 12px;
+    margin: 0 0 10px;
+    font-size: 15px;
+    line-height: 1.32;
+  }
+  .story dd + dt {
+    margin: 0;
+  }
+  .story dt {
+    font-size: 13.5px;
+    line-height: 20px;
+  }
+  .story .links {
+    gap: 6px 10px;
+    font-size: 16px;
+  }
+  .story .press {
+    padding: 4px 12px;
+  }
+  /* The drawing first, then what it's about */
+  .facts .page {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .facts {
+    --high: min(100svh - 480px, var(--room) / var(--sum));
+  }
+  .facts .wide {
+    display: block;
+  }
+  .facts .tall {
+    display: none;
+  }
+  /* Two panels: each has its words next to it, once on the right and once on the left */
+  .has2:not(.words) .cell {
+    display: grid;
+    grid-template-columns: 56% 1fr;
+    gap: 12px;
+    align-items: center;
+  }
+  .has2:not(.words) .cell + .cell {
+    grid-template-columns: 1fr 54%;
+    gap: 22px;
+    margin-top: 16px;
+  }
+  .has2:not(.words) .cell + .cell figcaption {
+    order: -1;
+  }
+  .has2:not(.words) .art {
+    width: min(100%, (50svh - 74px) * var(--shape));
+  }
+  .has2 figcaption {
+    margin: 0;
+    font-size: 16px;
+  }
+  .has2 .does {
+    padding: 4px 8px;
+    font-size: 15px;
   }
   .photo {
     border-width: 3px;
@@ -626,7 +722,7 @@ main > .last {
   .group {
     gap: 14px;
   }
-  main > .last {
+  main .last {
     gap: 28px;
     padding-block: 90px 64px;
   }
@@ -728,5 +824,199 @@ main > .last {
   nav a {
     padding-inline: 6px;
     font-size: 16px;
+  }
+}
+
+@media (max-width: 760px) {
+  .narrow .cell {
+    gap: 16px;
+  }
+  .narrow figcaption {
+    font-size: 17px;
+  }
+  .has1.dark:not(.narrow) {
+    --words: 310px;
+  }
+  .has1:not(.dark, .facts) {
+    --words: 324px;
+  }
+  /* Two drawings and the facts */
+  .facts.has2 .cells {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .facts.has2 .cell,
+  .facts.has2 .cell + .cell {
+    display: block;
+    margin: 0;
+  }
+  .facts.has2 .art {
+    width: 100%;
+  }
+  .facts.has2 .cell figcaption {
+    margin-top: 8px;
+    font-size: 15px;
+  }
+  .live .first .page {
+    gap: 14px;
+  }
+  .live .first .hello p {
+    font-size: 17.5px;
+    line-height: 1.35;
+  }
+  .live .first .hello p + p {
+    margin-top: 8px;
+  }
+  .live .first .hello .links {
+    margin-top: 14px !important;
+    gap: 8px;
+  }
+  .live .first h1 {
+    margin-bottom: 12px;
+    font-size: 44px;
+  }
+  .live .first .art {
+    max-width: calc((100svh - 400px) * var(--shape));
+    justify-self: center;
+  }
+  .live .index h2 {
+    font-size: 32px;
+  }
+  .live .index .page > p {
+    margin: 6px 0 10px;
+    font-size: 16px;
+    line-height: 1.3;
+  }
+  .live .index a {
+    padding: 0;
+    height: min(47px, (100svh - 196px) / 10);
+    align-content: center;
+  }
+  .live .index b {
+    font-size: 17.5px;
+  }
+  .live .index span {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.2;
+  }
+}
+
+@media (min-width: 761px) and (max-height: 740px) {
+  .has2:not(.facts, .words),
+  .has1.dark:not(.narrow) {
+    --words: 316px;
+  }
+  .window:has(.spills) {
+    --words: 375px;
+  }
+  .story figcaption {
+    margin-top: 10px;
+    font-size: 17.5px;
+    line-height: 1.3;
+  }
+  .story .of {
+    margin-bottom: 8px;
+    font-size: 17px;
+  }
+  .story .does {
+    min-height: 38px;
+    margin-top: 8px;
+    padding-block: 2px;
+  }
+}
+@media (max-width: 760px) and (max-height: 660px) {
+  .has2:not(.facts, .words) figcaption {
+    font-size: 15px;
+    line-height: 1.26;
+  }
+}
+/* A tablet held upright: the facts on top, the drawing under them */
+@media (min-width: 761px) and (max-width: 900px) {
+  .facts .page {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    gap: 32px;
+  }
+  .facts {
+    --room: calc(100vw - 2 * var(--side) - var(--gap));
+    --high: min(100svh - 560px, var(--room) / var(--sum));
+  }
+}
+
+/* The pile of windows. The next one opens from the bottom, behind a slanted cut with an ink edge */
+.live .top {
+  position: fixed;
+  inset: 0 0 auto;
+}
+.live .story {
+  display: contents;
+}
+@media (min-width: 1100px) {
+  .live {
+    --side: max(60px, (100vw - 1300px) / 2);
+  }
+}
+.live .window {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  background: var(--ink);
+  --y: calc((1 - var(--open)) * (100% + var(--slant)) - var(--slant));
+  --slant: 90px;
+  clip-path: polygon(
+    0 calc(var(--y) + var(--left)),
+    100% calc(var(--y) + var(--right)),
+    100% 100%,
+    0 100%
+  );
+  --left: var(--slant);
+  --right: 0px;
+}
+.live .window.odd {
+  --left: 0px;
+  --right: var(--slant);
+}
+.live .page {
+  position: absolute;
+  inset: 0;
+  align-content: center;
+  padding-top: calc(var(--bar) + 20px);
+  padding-bottom: 22px;
+  background: var(--gutter);
+  clip-path: polygon(
+    0 calc(var(--y) + var(--left) + 7px),
+    100% calc(var(--y) + var(--right) + 7px),
+    100% 100%,
+    0 100%
+  );
+}
+.live .dark .page {
+  background: var(--ink);
+}
+.live .window.dark {
+  background: #fff;
+}
+.live .cells,
+.live .first .art {
+  /* The drawings come up a little later than their window */
+  transform: translateY(calc((1 - var(--open)) * 26svh - var(--gone, 0) * 9svh));
+}
+.live .hidden {
+  visibility: hidden;
+}
+.live :is(.first, .index) .page {
+  padding-inline: var(--side);
+}
+@media (max-width: 760px) {
+  .live .window {
+    --slant: 44px;
+  }
+  .live .page {
+    padding-top: calc(var(--bar) + 10px);
+    padding-bottom: 10px;
   }
 }

@@ -29,6 +29,8 @@ const css = readFileSync(
   'utf8',
 ).replace(/\/\*[\s\S]*?\*\//g, '');
 
+const cells = (s) => s.rows.flatMap((r) => r.cells.map((c) => ({ ...c, dark: r.dark })));
+
 describe('getting around', () => {
   it('lists every project with a jump to it before the first story', () => {
     const before = page.body.split('class="story"')[0];
@@ -78,7 +80,6 @@ describe('the stories', () => {
     'coding-challenges',
     'cognimax',
   ];
-  const cells = (s) => s.rows.flatMap((r) => r.cells.map((c) => ({ ...c, dark: r.dark })));
   it('covers all ten projects', () => {
     expect(stories.map((s) => s.id).sort()).toEqual(projects.map((p) => p.id).sort());
   });
@@ -192,7 +193,7 @@ describe('the words', () => {
     expect(words).not.toMatch(/=>|function|draw\(/);
   });
   it('keeps the unequal time in the same words as the good result', () => {
-    const told = stories.find((s) => s.id === 'cognimax').rows[0].cells.map((c) => c.says);
+    const told = cells(stories.find((s) => s.id === 'cognimax')).map((c) => c.says);
     expect(told.find((t) => t.includes('22 moves'))).toMatch(/same time/);
   });
   it('lets no thing talk and never comments on the reader', () => {
