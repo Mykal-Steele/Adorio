@@ -17,10 +17,10 @@ export interface Sky {
 const night: Sky = {
   day: 0,
   lamp: 1,
-  above: [0.2, 0.27, 0.36],
-  below: [0.05, 0.05, 0.06],
-  strength: 0.16,
-  air: [0.027, 0.031, 0.039],
+  above: [0.34, 0.46, 0.66],
+  below: [0.12, 0.12, 0.15],
+  strength: 0.85,
+  air: [0.05, 0.065, 0.095],
 };
 const dawn: Sky = {
   day: 0.45,

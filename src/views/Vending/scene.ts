@@ -194,7 +194,7 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
 
   // ---------- light
 
-  const top = new THREE.SpotLight('#e6f4ff', 26, 9, 0.82, 0.6, 1.6);
+  const top = new THREE.SpotLight('#f1f8ff', 38, 9, 0.82, 0.6, 1.6);
   top.position.set(MIDDLE, 5, 1.75);
   top.target.position.set(MIDDLE, 1.6, -0.3);
   top.castShadow = true;
@@ -203,7 +203,7 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
   top.shadow.camera.far = 6;
   top.shadow.bias = -0.0006;
   top.shadow.normalBias = 0.02;
-  const fill = new THREE.PointLight('#dff0fa', 5.5, 7, 1.5);
+  const fill = new THREE.PointLight('#eef7fc', 10, 7, 1.5);
   fill.position.set(MIDDLE, 2.5, 1.95);
   const trayLight = new THREE.PointLight('#fff0d0', 0, 2, 1.4);
   trayLight.position.set(TRAY_X, 0.8, 0.5);
@@ -235,7 +235,7 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
     clock = `${String(Math.floor(at)).padStart(2, '0')}:${String(Math.round((at % 1) * 60) % 60).padStart(2, '0')}`;
     const sky = skyAt(at);
     street.setSky(sky);
-    scene.environmentIntensity = 0.07 + sky.day * 0.3;
+    scene.environmentIntensity = 0.16 + sky.day * 0.24;
   };
   readClock();
   const clockTimer = setInterval(readClock, 20000);
@@ -286,10 +286,8 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
   const idle = () => {
     if (job?.phase === 'stuck') return 'Stuck. Hit\nthe glass';
     if (typed) return `${typed}_`;
-    if (drops) return Math.floor(time / 6) % 3 === 2 ? `${clock}\nin Bangkok` : 'Pick\nsomething';
-    return ['Pick\nsomething', 'Not sure?\nTry A1', `${clock}\nin Bangkok`][
-      Math.floor(time / 5) % 3
-    ];
+    if (drops) return Math.floor(time / 6) % 3 === 2 ? `${clock}\nin Bangkok` : 'Pick a\nproject';
+    return ['Pick a\nproject', 'Start\nwith A1', `${clock}\nin Bangkok`][Math.floor(time / 5) % 3];
   };
   const flash = (line: string, ms = 1800) => {
     machine.say(line);
@@ -746,15 +744,15 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
     }
     const data = other.userData;
     const name = data.stool
-      ? 'Sit down'
+      ? 'About me'
       : data.display
         ? 'Full list'
         : data.isSticker
-          ? 'Say hi'
+          ? 'Contact'
           : data.cat
             ? 'Cat'
             : data.prize
-              ? 'What did it win?'
+              ? 'KMUTT IoT Hackathon'
               : data.product
                 ? (itemOf(data.product) as Good).name
                 : null;
@@ -1005,8 +1003,8 @@ export function startMachine(canvas: HTMLCanvasElement, hooks: Hooks, options: O
     // A phone is the shape of the machine, so there the window fills it from side to side
     cameraDistance = phone
       ? Math.max(3.05 / k / camera.aspect, 5.7 / k) + 0.75
-      : Math.max(6.25 / k, 4.25 / k / camera.aspect) + 0.75;
-    look.set(phone ? MIDDLE : 0, phone ? 2.55 : 2.2, 0);
+      : Math.max(5.68 / k, 4.25 / k / camera.aspect) + 0.75;
+    look.set(phone ? MIDDLE : 0, phone ? 2.55 : 2.33, 0);
     camera.updateProjectionMatrix();
   }
   addEventListener('resize', resize);

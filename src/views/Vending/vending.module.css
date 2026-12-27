@@ -393,7 +393,7 @@
 
 .listInside {
   display: grid;
-  grid-template-columns: 1.25fr 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   gap: 0 clamp(32px, 5vw, 96px);
   padding: 84px clamp(24px, 5vw, 96px) 72px;
   max-width: 1900px;
@@ -421,22 +421,22 @@
   text-decoration: none;
 }
 
-.shelf:first-child li a {
+.coded li a {
   display: grid;
   grid-template-columns: 2.6em 1fr;
-  padding: 0.32em 0;
+  padding: 0.42em 0;
   line-height: 1.32;
 }
 
-.shelf:first-child li span {
+.coded li span {
   grid-row: span 2;
   font-weight: 700;
-  color: #b87b22;
+  color: #d08f34;
 }
 
-.shelf:first-child li em {
+.coded li em {
   font-style: normal;
-  color: #d79a3c;
+  color: #e6b266;
 }
 
 .shelf strong {
@@ -455,38 +455,40 @@
   font-weight: 700;
 }
 
-.canRow h3 span {
-  display: inline-block;
-  width: 2em;
-  color: #b87b22;
-}
-
 .canRow p {
   display: flex;
   flex-wrap: wrap;
   gap: 0 14px;
-  margin: 0 0 0.8em 2.1em;
+  margin: 0 0 0.8em;
 }
 
 .canRow p a {
   padding: 2px 0;
-  color: #d79a3c;
+  color: #e6b266;
   text-decoration: none;
 }
 
 .plain li {
-  margin: 0 0 0.6em;
+  margin: 0 0 0.95em;
   line-height: 1.4;
-  color: #d79a3c;
 }
 
-.plain li strong,
-.plain li a {
-  color: var(--amber);
+.plain h3 {
+  margin: 0;
+  font-size: 1em;
   font-weight: 700;
 }
 
-.plain li a {
+.plain p {
+  margin: 0;
+  color: #e6b266;
+}
+
+.plain span {
+  color: #c98d35;
+}
+
+.plain a {
   text-decoration: underline !important;
   text-decoration-thickness: 1px !important;
   text-underline-offset: 4px;
@@ -554,12 +556,13 @@
   .under {
     display: block;
     position: absolute;
-    left: 16px;
-    bottom: 14px;
+    inset: auto 0 0;
     margin: 0;
-    color: #d6dad9;
+    padding: 48px 16px 14px;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.78) 50%, transparent);
+    color: #fff;
+    font-weight: 600;
     pointer-events: none;
-    text-shadow: 0 0 8px #000;
   }
 
   .page[data-held] .sound,

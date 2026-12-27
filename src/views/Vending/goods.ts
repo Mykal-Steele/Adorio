@@ -75,8 +75,8 @@ export const goods: Good[] = [
     kind: 'bag',
     bg: '#f2b500',
     ink: '#1b1405',
-    net: 'It sounds round',
-    what: 'The place all my small apps live, this machine too. I kept a free spare copy of it, just in case. Then my host ended, and the spare ran the whole site.',
+    net: 'My own platform',
+    what: 'This site and the apps on it. I build it, host it and deploy it myself. I also keep a free spare server, and in November 2026 that spare ran the whole site.',
     stack: stackOf('adorio'),
     facts: [
       ['Running since', 'Feb 2025'],
@@ -92,13 +92,13 @@ export const goods: Good[] = [
         drawn: 'homes',
         ratio: 1.25,
         alt: 'Five hosts in order: Render in February 2025, DigitalOcean in May 2026, Azure in August 2026, Northflank in November 2026 and Google Cloud in December 2026',
-        text: 'It has moved four times. The best part is Northflank, that was the spare. In November 2026 my Azure access ended and it ran the whole site. It ended up mattering more than I planned.',
+        text: 'It has moved four times. Northflank was the spare. When my Azure access ended in November 2026, it ran the whole site until I moved to Google Cloud.',
       },
       photo(
         'adorio/cover',
         1440 / 900,
         'The old home page, dressed up as a code editor',
-        "This used to be the front door. Behind it there's a feed for my classmates, coding practice, and a place to drop a file and get a link. About 5 people use it regularly, and about 20 did when my class was on it.",
+        'The old home page. The apps behind it are a feed for my classmates, coding practice, and file hosting. About 5 people use it regularly, and about 20 did when my class was on it.',
       ),
     ],
     links: [{ label: 'See the code', href: `${github}Mykal-Steele/Adorio` }],
@@ -110,8 +110,8 @@ export const goods: Good[] = [
     kind: 'bag',
     bg: '#5a2a17',
     ink: '#ffe6c4',
-    net: 'Chunks of about 75 seconds',
-    what: 'A Discord bot built on about 183 hours of our lectures. You asked it something, and it showed you where the answer came from.',
+    net: 'Answers from our lectures',
+    what: 'A Discord bot for my classes, built on about 183 hours of our lectures. It answers from them and says where it found the answer.',
     stack: stackOf('chronochunk'),
     facts: [
       ['Lectures inside', 'about 183 hours'],
@@ -119,7 +119,7 @@ export const goods: Good[] = [
       ['Longest quiz', '100 questions'],
     ],
     note: {
-      head: 'May contain',
+      head: 'A bug I remember',
       text: "One day it decided the word 'lol' was banned and answered everyone like a formal letter.",
     },
     inside: [
@@ -127,7 +127,7 @@ export const goods: Good[] = [
         'chronochunk/simulation',
         2000 / 934,
         'The bot explaining how a file is split into blocks, with lecture timestamps as sources',
-        'See the times under the answer? Those are the exact minutes in the lecture where it was said. A normal chatbot answers from memory and can make things up. I wanted one you can check.',
+        'The times under the answer are the exact minutes in the lecture where it was said. A normal chatbot answers from memory and can make things up. I wanted one you can check.',
       ),
       photo(
         'chronochunk/study-guide',
@@ -152,7 +152,7 @@ export const goods: Good[] = [
     bg: '#f4f3ee',
     ink: '#14161a',
     net: '2nd place, KMUTT SIT IoT Hackathon',
-    what: "Tap your student card, hear two happy beeps, you're checked in. We built it at a hackathon in January 2026 and it came 2nd.",
+    what: 'A box you tap your student card on to check in to class. Three of us built it in one hackathon week in January 2026, and it came 2nd.',
     stack: stackOf('nfc-attendance'),
     facts: [
       ['Tap to checked in', 'under a second'],
@@ -168,19 +168,19 @@ export const goods: Good[] = [
         'nfc-attendance/finished-box',
         800 / 1067,
         'The finished white plastic box from above, with a touch screen and a buzzer in its slanted lid and pencil notes beside them',
-        "The real one. You can still see the pencil on the lid: some maths, and one word that just says 'slanted'.",
+        'The finished box. Our pencil notes are still on the lid.',
       ),
       photo(
         'nfc-attendance/inside-case',
         800 / 1062,
         'Inside the box: a tangle of coloured jumper wires between the lid and two breadboards',
-        "And this is what's under the lid. I wrote all the code on that little board, and most of the backend and frontend.",
+        'Under the lid. I wrote all the code on the ESP32 board, and most of the backend and frontend.',
       ),
       photo(
         'nfc-attendance/runner-up',
         1080 / 720,
         'Four people on stage holding the first runner-up board',
-        "That's us with the 2nd place board. If your card is new to it, the box doesn't send you away. It shows a QR code and you sign up at the door.",
+        'On stage with the 2nd place board. When a card is new, the box shows a QR code so you can sign up on the spot.',
       ),
     ],
     links: [
@@ -195,8 +195,8 @@ export const goods: Good[] = [
     kind: 'bag',
     bg: '#1e6b4a',
     ink: '#f7f1dc',
-    net: 'Chess biscuits',
-    what: 'A chess engine that guesses what someone at your rating will do next, then picks the move that works on them.',
+    net: 'My research internship',
+    what: 'A chess engine that guesses what someone at your rating will do next, then picks the move that works on them. It was my research internship at KMUTT.',
     stack: stackOf('cognimax'),
     facts: [
       ['Games played', '4,120'],
@@ -204,7 +204,7 @@ export const goods: Good[] = [
       ["Stockfish's time", '30 ms'],
     ],
     note: {
-      head: 'The honest part',
+      head: 'Against Stockfish',
       text: 'Given the same time, Stockfish wins at least as fast.',
     },
     inside: [
@@ -218,7 +218,7 @@ export const goods: Good[] = [
         drawn: 'honest',
         ratio: 1.25,
         alt: 'Bars of games won at eight ratings, 95% or more for both engines, and under them the time for one move: 4.4 seconds for CogniMax, 0.03 for Stockfish',
-        text: 'Now the honest part. Stockfish, the dark bars, wins nearly every game too. Mine took about 4.4 seconds a move and Stockfish took 30 ms. Give them the same time and Stockfish wins at least as fast.',
+        text: 'Stockfish, the dark bars, wins nearly every game too. Mine took about 4.4 seconds a move and Stockfish took 30 ms. Give them the same time and Stockfish wins at least as fast.',
       },
     ],
     links: [{ label: 'Code and report', href: `${github}Mykal-Steele/CogniMax` }],
@@ -230,8 +230,8 @@ export const goods: Good[] = [
     kind: 'bag',
     bg: '#0d3f8f',
     ink: '#fff3cf',
-    net: 'Real PromptPay inside',
-    what: 'More than 50 of us built a city as one class project. My team of three built its money.',
+    net: 'Top up, send, pay',
+    what: 'My class of more than 50 built one smart city app together. I led the three who made its wallet: PromptPay top-ups, transfers and payments.',
     stack: stackOf('smartcity-financial'),
     facts: [
       ['API endpoints', '32'],
@@ -243,18 +243,18 @@ export const goods: Good[] = [
       text: "The bank's API. I read all their docs and wrote a lot of tests just to understand the flow from 0 to 100.",
     },
     inside: [
+      {
+        drawn: 'payments',
+        ratio: 1.25,
+        alt: 'A wallet with ฿100. A PromptPay QR code tops it up with 50, 20 goes to a friend, and 30 pays for the metro',
+        text: 'You top up by scanning a real PromptPay QR code from the bank, send money to a friend, and pay for things like the metro. The metro and the insurance cards in the app are paid from this wallet.',
+      },
       photo(
         'smartcity-financial/top-up',
         1425 / 1600,
         'The top-up screen, with a choice of amounts',
-        'You could scan a real QR code from the bank, top up, and pay for the metro with it. I wrote most of the wallet and the bank code.',
+        'I wrote most of the wallet and the bank code. When two payments arrive at the same moment, the database adds them up, so both count. The class site is offline now, but the code is up.',
       ),
-      {
-        drawn: 'payments',
-        ratio: 1.25,
-        alt: 'Two top-ups of 50 and 30 land on a balance of 100 at the same moment. Added up in code it ends at 130 and the 50 is lost. Added up by the database it ends at 180',
-        text: 'If two top-ups land at the same moment, one can get lost. My first version did that, so I let the database do the adding and subtracting. The class site is offline now, but the code is up.',
-      },
     ],
     links: [{ label: 'See the code', href: `${github}CSC290-2025/backend` }],
   },
@@ -265,7 +265,7 @@ export const goods: Good[] = [
     kind: 'bag',
     bg: '#ef4e2b',
     ink: '#fff7ea',
-    net: '16 pieces',
+    net: '16 problems',
     what: 'Practice problems I wrote for the first-year Java class I mentored. Press run and it checks your code right away.',
     stack: stackOf('coding-challenges'),
     facts: [
@@ -274,19 +274,19 @@ export const goods: Good[] = [
       ['Asleep when nobody codes', 'about $6'],
     ],
     note: {
-      head: 'Storage',
-      text: 'Goes to sleep after 30 minutes without a run.',
+      head: 'What it runs on',
+      text: 'A server that turns itself off after 30 minutes without a run.',
     },
     inside: [
       {
         drawn: 'problem',
         ratio: 1.25,
         alt: 'Six lines of JavaScript that should list the odd numbers up to n, with three tests under them',
-        text: 'This one should list every odd number up to n. It looks right. Run it.',
+        text: 'This one should list every odd number up to n, but it has a bug. Run it to see which test fails.',
         steps: ['Run it', 'Fix line 3', 'Break it again'],
         told: [
-          'With n = 5 it forgets the 5. Line 3 stops one step too early.',
-          'There you go. All 16 on the site check you like this, the moment you press run.',
+          'With n = 5 it leaves out the 5. Line 3 stops one step too early.',
+          'All three tests pass. The 16 problems on the site check your code the same way.',
         ],
       },
       photo(
@@ -305,15 +305,15 @@ export const goods: Good[] = [
     kind: 'bag',
     bg: '#ffd9c7',
     ink: '#a3140f',
-    net: 'Makes 1 backend',
-    what: 'Type one line and your backend project exists. About 30 to 40 students started their class projects with it.',
+    net: 'One command, one backend',
+    what: 'One command that sets up a backend project. About 30 to 40 students started their class projects with it.',
     stack: stackOf('create-adorex'),
     facts: [
       ['By hand', '10 to 20 minutes'],
       ['With this', 'one command'],
       ['Students on it', 'about 30 to 40'],
     ],
-    note: { head: 'How to cook', text: 'npm create adorex' },
+    note: { head: 'The command', text: 'npm create adorex' },
     inside: [
       {
         drawn: 'terminal',
@@ -340,7 +340,7 @@ export const goods: Good[] = [
     kind: 'bag',
     bg: '#dfe6df',
     ink: '#17352c',
-    net: 'Best shared with friends',
+    net: 'A work tracker for teams',
     what: "What I'm building now, with friends. People plan small pieces of work and sign them off, and coding agents do the typing.",
     stack: stackOf('uniloom'),
     facts: [
@@ -349,7 +349,7 @@ export const goods: Good[] = [
       ['Status', 'in progress'],
     ],
     note: {
-      head: 'Handle with care',
+      head: 'The hard part',
       text: 'It moves fast. Managing it is really hard, and new developers suffer the most.',
     },
     inside: [
@@ -452,7 +452,7 @@ export const goods: Good[] = [
       ['Finished', 'no'],
     ],
     inside: [],
-    empty: "Yeah, it's empty. I never finished this one.",
+    empty: 'Nothing to show inside. I never finished this one.',
     links: [{ label: 'See the code', href: `${github}Mykal-Steele/MistboundMain` }],
     stuck: true,
   },
@@ -484,8 +484,3 @@ export const stock: (Good | Can)[] = [...goods, ...cans];
 
 export const goodByCode = (code: string) => stock.find((thing) => thing.code === code);
 export const goodById = (id: string) => stock.find((thing) => thing.id === id);
-
-// Too small for a packet of their own
-export const small = portfolioData.otherProjects.filter(
-  (other) => !goods.some((good) => good.name === other.name),
-);

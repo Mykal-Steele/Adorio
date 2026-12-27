@@ -6,8 +6,9 @@ export function About({ up }: { up: () => void }) {
       <h2>Hi, I&apos;m Oakar</h2>
       <div className={s.words}>
         <p className={s.what}>
-          I study computer science at KMUTT in Bangkok, and I like the part nobody sees: APIs,
-          databases, and a spare server for the day the first one goes away.
+          I&apos;m a third-year Computer Science student at KMUTT in Bangkok, and a software
+          engineer intern at Issa Compass. I like backend work: APIs, databases, and the servers
+          they run on.
         </p>
         <p>
           I got into programming at 15 through online HTML classes and Scratch, then spent a few
@@ -15,9 +16,8 @@ export function About({ up }: { up: () => void }) {
           deploying my own stuff got me hooked on how it all runs.
         </p>
         <p>
-          Right now I&apos;m an intern at Issa Compass. From June 2027 I&apos;m looking for a
-          software engineering internship, in backend, infra or DevOps. I don&apos;t mind any
-          country if I can work remote.
+          I&apos;m looking for my next internship from June 2027, in backend, infra or DevOps. I
+          don&apos;t mind any country if I can work remote.
         </p>
         <p>
           When I&apos;m not doing this I&apos;m learning Korean, working out, or playing chess at
@@ -26,22 +26,22 @@ export function About({ up }: { up: () => void }) {
       </div>
       <div className={s.act}>
         <button type="button" onClick={up}>
-          Get up
+          Back
         </button>
       </div>
     </>
   );
 }
 
-export function SayHi({ down }: { down: () => void }) {
+export function Contact({ down }: { down: () => void }) {
   return (
     <>
-      <h2>Say hi</h2>
+      <h2>Contact</h2>
       <div className={s.words}>
         <p className={s.what}>
-          If the machine ate your money, or you just want to talk, this goes straight to me.
+          I&apos;m looking for a software engineering internship from June 2027.
         </p>
-        <p>I&apos;m looking for a software engineering internship from June 2027.</p>
+        <p>Email is the best way to reach me.</p>
         <p className={s.links}>
           <a href="mailto:me@oakar.dev">me@oakar.dev</a>
           <a href="https://github.com/Mykal-Steele">GitHub</a>
@@ -51,7 +51,7 @@ export function SayHi({ down }: { down: () => void }) {
       </div>
       <div className={s.act}>
         <button type="button" onClick={down}>
-          Stick it back
+          Back
         </button>
       </div>
     </>

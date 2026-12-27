@@ -1,4 +1,4 @@
-import { checks, oddNumbers, onePlace, payTogether, rebalanced, winRates } from './demos';
+import { checks, oddNumbers, onePlace, rebalanced, walletSteps, winRates } from './demos';
 import type { LiveCard } from './cards';
 import { fit, round, text, type G } from './labels';
 
@@ -115,12 +115,73 @@ export const feedCard = () =>
     }
   });
 
-// ---------- Smart City: two top-ups land at the same moment
+// ---------- Smart City: top up by QR code, send some, pay for the metro
 
-const coin = (g: G, x: number, y: number, amount: string, alive: number) => {
+const START = 100;
+const EACH = 3;
+
+// A made-up code with the three corners every QR code has. The real ones came from the bank.
+const qr = (g: G, x: number, y: number, size: number) => {
+  const cells = 21;
+  const c = size / cells;
+  g.fillStyle = '#ffffff';
+  round(g, x - c * 1.6, y - c * 1.6, size + c * 3.2, size + c * 3.2, 18);
+  g.fill();
+  g.fillStyle = '#0b1d3f';
+  const corner = (i: number, j: number) =>
+    [
+      [0, 0],
+      [14, 0],
+      [0, 14],
+    ].find(([a, b]) => i >= a && i < a + 7 && j >= b && j < b + 7);
+  for (let j = 0; j < cells; j++)
+    for (let i = 0; i < cells; i++) {
+      const at = corner(i, j);
+      const ring = at && Math.max(Math.abs(i - at[0] - 3), Math.abs(j - at[1] - 3));
+      const dark = at ? ring !== 2 : (i * 7 + j * 11 + ((i * j) % 5) * 3) % 13 < 6;
+      if (dark) g.fillRect(x + i * c, y + j * c, c + 0.5, c + 0.5);
+    }
+};
+
+const person = (g: G, x: number, y: number) => {
+  g.fillStyle = '#ffb33e';
+  g.beginPath();
+  g.arc(x, y - 78, 74, 0, Math.PI * 2);
+  g.fill();
+  g.beginPath();
+  g.arc(x, y + 150, 132, Math.PI, 0);
+  g.fill();
+};
+
+const train = (g: G, x: number, y: number) => {
+  g.fillStyle = '#fff3cf';
+  round(g, x - 190, y - 130, 380, 230, 44);
+  g.fill();
+  g.fillStyle = '#e8412c';
+  g.fillRect(x - 190, y + 18, 380, 30);
+  g.fillStyle = '#0d3f8f';
+  for (const dx of [-150, -46, 58]) {
+    round(g, x + dx, y - 90, 88, 80, 14);
+    g.fill();
+  }
+  g.fillStyle = '#07265a';
+  for (const dx of [-110, 110]) {
+    g.beginPath();
+    g.arc(x + dx, y + 108, 30, 0, Math.PI * 2);
+    g.fill();
+  }
+};
+
+const saying = {
+  'top up': 'Top up with PromptPay',
+  send: 'Send to a friend',
+  metro: 'Pay for the metro',
+} as const;
+
+const coin = (g: G, x: number, y: number, amount: number, size: number) => {
   g.save();
   g.translate(x, y);
-  g.globalAlpha = 0.28 + 0.72 * alive;
+  g.scale(size, size);
   g.fillStyle = '#a96a00';
   g.beginPath();
   g.arc(5, 12, 104, 0, Math.PI * 2);
@@ -135,65 +196,66 @@ const coin = (g: G, x: number, y: number, amount: string, alive: number) => {
   g.arc(0, 0, 84, 0, Math.PI * 2);
   g.stroke();
   g.textAlign = 'center';
-  line(g, amount, 0, 6, text(78, 800), '#5b3900');
+  line(g, `${Math.abs(amount)}`, 0, 6, text(84, 800), '#5b3900');
   g.restore();
 };
 
-export const paymentsCard = () =>
-  moving(1250, 1000, 13, 12.9, (g, now) => {
-    const byDatabase = now >= 6.5;
-    const t = now % 6.5;
-    const moments = payTogether(100, 50, 30, byDatabase ? 'database' : 'code');
-    const steps = moments.filter((_, i) => t > 1.3 + i * 0.75);
-    const written = steps.filter((m) => m.does === 'writes');
-    const balance = written.at(-1)?.balance ?? 100;
-    const done = steps.length === moments.length;
-    const lost = !byDatabase && done;
+export const paymentsCard = () => {
+  const steps = walletSteps(START);
+  return moving(1250, 1000, steps.length * EACH + 0.8, steps.length * EACH + 0.7, (g, now) => {
+    const at = Math.min(steps.length - 1, Math.floor(now / EACH));
+    const { does, amount, balance } = steps[at];
+    const t = now - at * EACH;
+    const way = smooth((t - 0.8) / 0.75);
+    const there = way >= 1;
+    const before = balance - amount;
     fill(g, '#0d3f8f', 1250, 1000);
     g.textAlign = 'center';
-    line(
-      g,
-      byDatabase ? 'The database adds it up' : 'My code adds it up',
-      625,
-      86,
-      text(74, 800),
-      '#fff3cf',
-    );
+    line(g, saying[does], 625, 100, text(86, 800), '#fff3cf');
 
-    ([0, 1] as const).forEach((who) => {
-      const x = who ? 960 : 290;
-      const land = smooth((t - 0.3) / 0.5);
-      const gone = lost && who === 0 ? smooth((t - 4) / 0.5) : 0;
-      coin(g, x, mix(-140, 300, land * land) + gone * 26, who ? '+30' : '+50', 1 - gone);
-      const mine = steps.filter((m) => m.who === who).at(-1);
-      if (!mine) return;
-      const says = byDatabase
-        ? `adds ${who ? 30 : 50}`
-        : `${mine.does === 'reads' ? 'sees' : 'writes'} ${mine.balance}`;
-      g.globalAlpha = 1 - gone * 0.6;
-      line(g, says, x, 474 + gone * 26, text(60), '#fff3cf');
-      g.globalAlpha = 1;
-    });
+    // Who the money comes from or goes to, on the right
+    if (does === 'top up') qr(g, 778, 250, 310);
+    else if (does === 'send') person(g, 933, 400);
+    else train(g, 933, 410);
 
-    const since = t - (1.3 + (moments.indexOf(written.at(-1)!) || 0) * 0.75);
-    const jump = written.length ? Math.max(0, 1 - since / 0.25) * 16 : 0;
+    // The wallet on the left
+    const jump = there ? Math.max(0, 1 - (t - 1.55) / 0.25) * 16 : 0;
     g.fillStyle = '#07265a';
-    round(g, 325, 580, 600, 220, 40);
+    round(g, 90, 280, 480, 280, 44);
     g.fill();
     g.fillStyle = '#fff3cf';
-    round(g, 325, 566 - jump, 600, 220, 40);
+    round(g, 90, 264 - jump, 480, 280, 44);
     g.fill();
-    line(g, `฿${balance}`, 625, 682 - jump, text(150, 800), '#0d3f8f');
-    if (done && t > 4)
+    g.textAlign = 'center';
+    line(g, 'My wallet', 330, 334 - jump, text(54), '#3d5a8f');
+    line(g, `฿${there ? balance : before}`, 330, 446 - jump, text(140, 800), '#0d3f8f');
+
+    if (way > 0 && !there) {
+      const [from, to] = amount > 0 ? [933, 330] : [330, 933];
+      coin(g, mix(from, to, way), 405 - Math.sin(way * Math.PI) * 150, amount, 1);
+    }
+
+    // What has happened so far, like the list in the app
+    steps.forEach((step, i) => {
+      if (i > at || (i === at && !there)) return;
+      const y = 676 + i * 108;
+      g.fillStyle = 'rgba(255,243,207,.13)';
+      round(g, 90, y - 46, 1070, 92, 22);
+      g.fill();
+      g.textAlign = 'left';
+      line(g, saying[step.does], 130, y + 3, text(52), '#fff3cf');
+      g.textAlign = 'right';
       line(
         g,
-        lost ? 'The 50 is gone' : 'Both are in',
-        625,
-        896,
-        text(74, 800),
-        lost ? '#ff9d8a' : '#ffc62e',
+        `${step.amount > 0 ? '+' : '-'}${Math.abs(step.amount)}`,
+        1120,
+        y + 3,
+        text(60, 800),
+        step.amount > 0 ? '#8fe3b0' : '#ffc62e',
       );
+    });
   });
+};
 
 // ---------- Coding Challenges: one that's nearly right, and really runs
 

@@ -655,7 +655,7 @@ export const back = (d: Good) =>
         say(line, text(size, 800), size * 1.22);
       };
       y += size * 0.8;
-      say('Ingredients', text(size * 1.5, 800), size * 1.7);
+      say('Made with', text(size * 1.5, 800), size * 1.7);
       say(`${d.stack.join(', ')}.`, text(size, 500), size * 1.26);
       y += size * 0.7;
       let tooWide = false;
@@ -689,7 +689,7 @@ export const back = (d: Good) =>
     bars(g, d.id, left, 1150);
     g.textAlign = 'right';
     g.font = text(38);
-    g.fillText('Packed in Bangkok', left + width, 1200);
+    g.fillText('Made in Bangkok', left + width, 1200);
     g.font = text(38, 500);
     g.fillText(`Slot ${d.code}`, left + width, 1250);
     g.fillStyle = 'rgba(0,0,0,.18)';
@@ -794,8 +794,8 @@ export const stickerFront = (scale: number) =>
     g.fillRect(0, 0, W, H);
     g.fillStyle = STICKER.ink;
     const strong = (s: number) => text(s, 800);
-    fit(g, 'Something wrong?', 70, 150, 660, 82, strong, 'left');
-    fit(g, 'Or right? Tell me.', 70, 240, 660, 82, strong, 'left');
+    fit(g, 'Contact', 70, 160, 660, 130, strong, 'left');
+    fit(g, 'Scan to email me', 70, 262, 660, 72, strong, 'left');
     g.fillStyle = '#fff';
     round(g, 100, 320, 600, 600, 20);
     g.fill();
@@ -830,7 +830,7 @@ export const stickerBack = (scale: number) =>
     g.fillStyle = STICKER.ink;
     g.textAlign = 'left';
     g.font = text(62, 500);
-    const line = "Nothing on the back. If you check the back of things, I'd like to work with you.";
+    const line = "I'm looking for a software engineering internship from June 2027.";
     wrap(g, line, 640).forEach((part, i) => g.fillText(part, 80, 200 + i * 82));
   });
 

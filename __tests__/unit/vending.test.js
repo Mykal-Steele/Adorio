@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { existsSync } from 'node:fs';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { portfolioData } from '../../src/views/Portfolio/data/portfolio';
-import { goods, cans, goodByCode, small } from '../../src/views/Vending/goods';
+import { FullList } from '../../src/views/Vending/FullList.tsx';
+import { goods, cans, goodByCode } from '../../src/views/Vending/goods';
+import { certificates, community, jobs, projects, smaller } from '../../src/views/facts/facts.ts';
 import { boardAfter, game } from '../../src/views/Vending/chess';
 import { bangkokClock, skyAt } from '../../src/views/Vending/hour';
 import { jagged, liftAt, tearTo } from '../../src/views/Vending/tear';
@@ -10,7 +14,7 @@ import {
   moved,
   oddNumbers,
   onePlace,
-  payTogether,
+  walletSteps,
   rebalanced,
   winRates,
 } from '../../src/views/Vending/demos';
@@ -19,11 +23,6 @@ describe('what the machine sells', () => {
   it('should have every project from the portfolio on a shelf', () => {
     const sold = goods.map((g) => g.id);
     for (const project of portfolioData.projects) expect(sold).toContain(project.id);
-  });
-
-  it('should have every other project on a shelf or in the list of small ones', () => {
-    const named = [...goods, ...small].map((g) => g.name);
-    for (const project of portfolioData.otherProjects) expect(named).toContain(project.name);
   });
 
   it('should have every skill on exactly one can', () => {
@@ -64,6 +63,69 @@ describe('what the machine sells', () => {
   });
 });
 
+const folder = new URL('../../src/views/Vending/', import.meta.url);
+const read = (name) =>
+  readFileSync(new URL(name, folder), 'utf8').replace(/^\s*(\/\/.*|\{?\/\*.*\*\/\}?)$/gm, '');
+const source = readdirSync(folder)
+  .filter((name) => /\.tsx?$/.test(name))
+  .map(read)
+  .join('\n');
+
+describe('the full list', () => {
+  const list = renderToStaticMarkup(createElement(FullList, { shown: true, show: () => {} }));
+  const has = (words) => list.includes(renderToStaticMarkup(words));
+
+  it('should show every project, job, community and certificate, with what it is', () => {
+    for (const { name, text } of [...projects, ...smaller, ...jobs, ...community, ...certificates])
+      expect([name, has(name) && has(text)]).toEqual([name, true]);
+    expect(projects.length + smaller.length).toBe(
+      portfolioData.projects.length + portfolioData.otherProjects.length,
+    );
+    expect(certificates).toHaveLength(portfolioData.certificates.length);
+  });
+
+  it('should show every skill', () => {
+    for (const { name } of portfolioData.skills) expect([name, has(name)]).toEqual([name, true]);
+  });
+
+  it('should have the resume one press away from anywhere', () => {
+    expect(read('Vending.tsx')).toContain('href="/resume"');
+  });
+});
+
+describe('how it talks', () => {
+  it('should say what he built and led on the wallet first', () => {
+    const wallet = goods.find((g) => g.id === 'smartcity-financial');
+    expect(wallet.what).toMatch(/I led the three/);
+    expect(wallet.what).toMatch(/top-ups/);
+    expect(wallet.inside[0].drawn).toBe('payments');
+    expect(wallet.inside.map((c) => c.text + c.alt).join(' ')).not.toMatch(/is lost|get lost|gone/);
+  });
+
+  it('should use plain words, with no part played for the visitor', () => {
+    for (const words of [
+      /sounds round'/,
+      /ate your money/i,
+      /handle with care/i,
+      /stick it back/i,
+      /there you go/i,
+      /nobody sees/i,
+      /happy beeps/i,
+      /how to cook/i,
+      /check the back of things/i,
+      /May contain/,
+      /biscuits/i,
+      /now the honest part/i,
+      /not sure\?/i,
+    ])
+      expect([words.source, words.test(source)]).toEqual([words.source, false]);
+  });
+
+  it('should use no dash as punctuation', () => {
+    expect(JSON.stringify([goods, cans.map((c) => c.name)])).not.toMatch(/[\u2013\u2014]| - /);
+  });
+});
+
 describe('what the buttons and links are called', () => {
   it('should never call a link the same thing as tearing a packet open', () => {
     for (const link of goods.flatMap((g) => g.links)) expect(link.label).not.toMatch(/^Open/);
@@ -94,13 +156,21 @@ describe('the feed that kept shuffling', () => {
   });
 });
 
-describe('two payments at once', () => {
-  it('should lose the first one when the code reads, adds and writes back', () => {
-    expect(payTogether(100, 50, 30, 'code').at(-1).balance).toBe(130);
+describe('what the wallet card shows', () => {
+  it('should top up by QR code, send to a friend, then pay for the metro', () => {
+    expect(walletSteps(100)).toEqual([
+      { does: 'top up', amount: 50, balance: 150 },
+      { does: 'send', amount: -20, balance: 130 },
+      { does: 'metro', amount: -30, balance: 100 },
+    ]);
   });
 
-  it('should keep both when the database does the adding', () => {
-    expect(payTogether(100, 50, 30, 'database').at(-1).balance).toBe(180);
+  it('should have a balance that is always the one before it plus the amount', () => {
+    let before = 340;
+    for (const { amount, balance } of walletSteps(before)) {
+      expect(balance).toBe(before + amount);
+      before = balance;
+    }
   });
 });
 

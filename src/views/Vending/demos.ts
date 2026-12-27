@@ -30,26 +30,23 @@ export function moved(layout: Layout, from: number, to: number) {
 
 // ---------- the wallet
 
-export interface Moment {
-  who: 0 | 1;
-  does: 'reads' | 'writes';
+export interface WalletStep {
+  does: 'top up' | 'send' | 'metro';
+  amount: number;
   balance: number;
 }
 
-// Two top-ups at the same moment. In code, both read the old balance before either writes.
-export function payTogether(balance: number, a: number, b: number, by: 'code' | 'database') {
-  if (by === 'code')
-    return [
-      { who: 0, does: 'reads', balance },
-      { who: 1, does: 'reads', balance },
-      { who: 0, does: 'writes', balance: balance + a },
-      { who: 1, does: 'writes', balance: balance + b },
-    ] as Moment[];
-  return [
-    { who: 0, does: 'writes', balance: balance + a },
-    { who: 1, does: 'writes', balance: balance + a + b },
-  ] as Moment[];
-}
+const wanted: Pick<WalletStep, 'does' | 'amount'>[] = [
+  { does: 'top up', amount: 50 },
+  { does: 'send', amount: -20 },
+  { does: 'metro', amount: -30 },
+];
+
+export const walletSteps = (start: number): WalletStep[] =>
+  wanted.map((step, i) => ({
+    ...step,
+    balance: wanted.slice(0, i + 1).reduce((sum, { amount }) => sum + amount, start),
+  }));
 
 // ---------- the coding problem
 

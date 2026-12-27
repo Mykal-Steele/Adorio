@@ -5,7 +5,7 @@ import { goods, cans, stock, goodById, type Can, type Good } from './goods';
 import { fontsReady, poster } from './fonts';
 import { FlatCard } from './FlatCard';
 import { FullList } from './FullList';
-import { About, SayHi } from './Notes';
+import { About, Contact } from './Notes';
 import type { Place, RunningMachine } from './scene';
 import { Sound } from './sound';
 import s from './vending.module.css';
@@ -190,7 +190,6 @@ export default function Vending() {
   const [zoom, setZoom] = useState(false);
   const [dropping, setDropping] = useState(false);
   const [noisy, setNoisy] = useState(true);
-  const [seen, setSeen] = useState<string[]>([]);
   const [drawn, setDrawn] = useState(false);
   const [flat, setFlat] = useState(false);
   // Goes up when the graphics card drops the picture, and a new machine is built
@@ -286,11 +285,7 @@ export default function Vending() {
                 )
                   visit(null);
               },
-              onOpen: (is) => {
-                setOpen(is);
-                const id = location.hash.slice(1);
-                setSeen((all) => (all.includes(id) ? all : [...all, id]));
-              },
+              onOpen: setOpen,
               onCard: (i) => {
                 setIndex(i);
                 setStep(0);
@@ -479,7 +474,7 @@ export default function Vending() {
         </button>
         <a href="/resume">Resume</a>
         <button type="button" onClick={() => goTo('say-hi')}>
-          Say hi
+          Contact
         </button>
       </nav>
 
@@ -532,8 +527,8 @@ export default function Vending() {
             />
           </section>
         ))}
-        <section hidden={held !== 'say-hi'} aria-label="Say hi">
-          <SayHi down={act.down} />
+        <section hidden={held !== 'say-hi'} aria-label="Contact">
+          <Contact down={act.down} />
         </section>
         <section hidden={held !== null || place !== 'stool'} aria-label="About me">
           <About up={() => goTo(null)} />
@@ -546,7 +541,7 @@ export default function Vending() {
         </button>
       )}
 
-      <FullList shown={list} seen={seen} show={goTo} />
+      <FullList shown={list} show={goTo} />
 
       <button
         type="button"
