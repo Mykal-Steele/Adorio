@@ -342,8 +342,8 @@ export function createMachines({ look, plan, run }: Tools, scene: THREE.Scene): 
       },
 
       'class-bot'({ spot }, g) {
-        // Three words it once banned, on the pegs they bounce off
-        const said = ['lol', 'bro', 'lmao'];
+        // Pieces of the lectures, on the pegs the marble bounces off
+        const lectures = ['Lecture 3', 'Slide 12', '41:20'];
         const pegs: { mesh: THREE.Group; jolt: Spring; key: string }[] = [];
         for (let r = 0; r < 3; r++)
           for (let c = 0; c <= r; c++) {
@@ -355,7 +355,7 @@ export function createMachines({ look, plan, run }: Tools, scene: THREE.Scene): 
               const { face } = board(5.2, 5.2, (k, w, h) => {
                 k.fillStyle = paints.blue;
                 k.fillRect(0, 0, w, h);
-                words(k, said[c], w / 2, h / 2, 1.75, { colour: '#fff', most: 4.4 });
+                words(k, lectures[c], w / 2, h / 2, 1.75, { colour: '#fff', most: 4.4 });
               });
               add(new THREE.CircleGeometry(2.5, 48), face, mesh, 0, 0, 4.62);
             }
