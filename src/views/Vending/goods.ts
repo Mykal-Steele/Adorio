@@ -111,7 +111,7 @@ export const goods: Good[] = [
     bg: '#5a2a17',
     ink: '#ffe6c4',
     net: 'Chunks of about 75 seconds',
-    what: 'A Discord bot built on about 183 hours of our lectures. Ask it something and it shows you where the answer came from.',
+    what: 'A Discord bot built on about 183 hours of our lectures. You asked it something, and it showed you where the answer came from.',
     stack: stackOf('chronochunk'),
     facts: [
       ['Lectures inside', 'about 183 hours'],
@@ -397,7 +397,7 @@ export const goods: Good[] = [
     bg: '#b9d3c4',
     ink: '#5b150c',
     net: 'One file, one link',
-    what: 'Drop a file in, get a link out. It counts who looked.',
+    what: 'Drop a file in, get a link out. It counts who looked. You need an account for this one.',
     stack: stackOf('hosting'),
     facts: [
       ['Live since', 'June 2026'],
