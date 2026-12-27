@@ -30,10 +30,41 @@ export function fit(box: Size, to: Rect) {
 // The radius that shows `part` when a circle of radius r shows `whole`
 export const scaled = (r: number, whole: number, part: number) => r * Math.sqrt(part / whole);
 
-// What gets written down after each payment
-export function pay(balance: number, payments: number[], fixed: boolean) {
-  let now = balance;
-  return payments.map((amount) => (now = (fixed ? now : balance) - amount));
+export interface Payment {
+  kind: 'top up' | 'send' | 'metro';
+  amount: number;
+  before: number;
+  after: number;
+}
+
+// A top-up and two payments, which end where they started
+export function cityDay() {
+  const list: Payment[] = [
+    { kind: 'top up', amount: 50, before: 100, after: 150 },
+    { kind: 'send', amount: 20, before: 150, after: 130 },
+    { kind: 'metro', amount: 30, before: 130, after: 100 },
+  ];
+  let i = 0;
+  return {
+    now: () => list[i],
+    next: () => list[(i = (i + 1) % list.length)],
+  };
+}
+
+// How far out the holes of the dial are, and how big they can be
+export function dialHoles(n: number) {
+  const round = 252;
+  return { round, hole: Math.min(74, round * Math.sin(Math.PI / n) * 0.9) };
+}
+
+// Where a picture lies when it's magnified around one point
+export function loupe(paper: Rect, at: { x: number; y: number }, zoom: number): Rect {
+  return {
+    x: at.x - (at.x - paper.x) * zoom,
+    y: at.y - (at.y - paper.y) * zoom,
+    w: paper.w * zoom,
+    h: paper.h * zoom,
+  };
 }
 
 // How thick the tape is on both reels once a part of it has moved over

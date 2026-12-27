@@ -2,7 +2,9 @@ import { describe, expect, it } from 'bun:test';
 import {
   along,
   fit,
-  pay,
+  cityDay,
+  dialHoles,
+  loupe,
   reels,
   rolled,
   scaled,
@@ -49,13 +51,34 @@ describe('the drawing', () => {
   });
 });
 
-describe('two payments of 10 from a wallet with 100', () => {
-  it('loses one when both read the balance first', () => {
-    expect(pay(100, [10, 10], false)).toEqual([90, 90]);
+describe('the wallet', () => {
+  it('tops up, sends to a friend and pays for the metro, then starts over', () => {
+    const day = cityDay();
+    expect(day.now()).toMatchObject({ kind: 'top up', amount: 50, before: 100, after: 150 });
+    expect(day.next()).toMatchObject({ kind: 'send', amount: 20, before: 150, after: 130 });
+    expect(day.next()).toMatchObject({ kind: 'metro', amount: 30, before: 130, after: 100 });
+    expect(day.next()).toMatchObject({ kind: 'top up', amount: 50, before: 100, after: 150 });
   });
+});
 
-  it('keeps both when the database does the maths', () => {
-    expect(pay(100, [10, 10], true)).toEqual([90, 80]);
+describe('the dial', () => {
+  it('has round holes that don’t touch, however many there are', () => {
+    for (const n of [6, 8, 11, 14]) {
+      const { round, hole } = dialHoles(n);
+      expect(2 * round * Math.sin(Math.PI / n)).toBeGreaterThan(hole * 2 + 6);
+      expect(round + hole).toBeLessThan(334);
+    }
+  });
+});
+
+describe('the magnifying glass', () => {
+  it('shows the place that lies under its middle, only bigger', () => {
+    const paper = { x: 40, y: 60, w: 500, h: 400 };
+    const { x, y, w, h } = loupe(paper, { x: 165, y: 260 }, 2.5);
+    expect([w, h]).toEqual([1250, 1000]);
+    // A quarter from the left and half way down, before and after
+    expect((165 - x) / w).toBeCloseTo((165 - paper.x) / paper.w, 9);
+    expect((260 - y) / h).toBeCloseTo((260 - paper.y) / paper.h, 9);
   });
 });
 

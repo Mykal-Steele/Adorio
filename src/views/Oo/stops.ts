@@ -24,6 +24,12 @@ export const looks: Look[] = [
   { side: 'left', ground: INK, text: CREAM, big: CREAM, little: SKY, from: 0 },
   { side: 'right', ground: SKY, text: INK, big: INK, little: TOMATO, from: 0 },
   { side: 'small', ground: CREAM, text: INK, big: INK, little: INK, from: 1 },
+  { side: 'right', ground: TOMATO, text: INK, big: INK, little: CREAM, from: 0 },
   { side: 'left', ground: INK, text: CREAM, big: CREAM, little: CREAM, from: 0 },
 ];
+export const WHEELS = 6;
 export const SKILLS = 7;
+export const DIAL = 8;
+export const WORK = 9;
+export const PAPERS = 10;
+export const CONTACT = 11;

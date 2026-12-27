@@ -1,4 +1,4 @@
-import { homes, small } from './content';
+import { homes, papers, small } from './content';
 import { layName, SIZE } from './name';
 import {
   clamp,
@@ -21,7 +21,18 @@ import {
   write,
   type Pen,
 } from './pen';
-import { pay, reels, rolled, scaled, sort, thrown, turnTo, type Size } from './rules';
+import {
+  cityDay,
+  dialHoles,
+  loupe,
+  reels,
+  rolled,
+  scaled,
+  sort,
+  thrown,
+  turnTo,
+  type Size,
+} from './rules';
 import type { Hand, Hooks } from './stage';
 import type { Noise } from './sound';
 
@@ -184,11 +195,11 @@ const checkin: Make = ({ calm, say, offer, beep, after }) => {
       if (known) {
         ok.to = 1;
         beep('ok');
-        say('Two beeps, and you’re in class.');
+        say('Checked in. The box beeps twice.');
       } else {
         wait.to = 1;
         beep('new');
-        say('It doesn’t know this card, so you sign up on your phone.');
+        say('A new card, so you sign up once on your phone.');
       }
     });
     if (!known)
@@ -197,7 +208,7 @@ const checkin: Make = ({ calm, say, offer, beep, after }) => {
         ok.to = 1;
         ring3();
         beep('ok');
-        say('Signed up, and the reader turns green by itself.');
+        say('Signed up and checked in.');
       });
     after(known ? 1.5 : 4.7, () => {
       x.to = home.x;
@@ -208,7 +219,7 @@ const checkin: Make = ({ calm, say, offer, beep, after }) => {
       busy = false;
       known = !known;
       offer(known ? 'Tap the card' : 'Tap a new card');
-      say(known ? '' : 'Next, a card it has never seen.');
+      say(known ? '' : 'This card isn’t signed up yet.');
       if (again) {
         again = false;
         after(0.3, tap);
@@ -331,151 +342,127 @@ const checkin: Make = ({ calm, say, offer, beep, after }) => {
   };
 };
 
-// 3. Two payments
+// 3. A wallet, and the money that goes in and out of it, drawn to scale
 const wallet: Make = ({ calm, say, offer, beep, after }) => {
-  const y = 470;
-  const starts = [150, 850];
-  const discs: [Disc, Disc] = [disc(starts[0], y, 128), disc(starts[1], y, 128)];
-  const move = discs.map((d) => new Spring(d.x, 70, 13));
-  const hop = [0, 0];
-  let shown = 100;
-  let fixed = false;
+  const size = (baht: number) => scaled(205, 100, baht);
+  const day = cityDay();
+  const from = { x: 300, y: 300 };
+  const to = { x: 850, y: 300 };
+  const big = disc(from.x, from.y, size(100));
+  const lil = disc(to.x, to.y, size(50));
+  const whole = new Spring(big.r, 60, 15.5);
+  const coin = new Spring(lil.r, 130, 15);
+  const x = new Spring(to.x, 70, 14);
+  const y = new Spring(to.y, 70, 14);
+  let balance = 100;
   let busy = false;
-  // The second payment lies on the first one, until somebody lifts it
-  let hidden = false;
-  let found = false;
-  // The payment in your hand, and how far you've pulled it from its place
-  let mine: 0 | 1 | null = null;
-  const pull = { x: new Spring(0, 90, 15), y: new Spring(0, 90, 15) };
-  let last: 0 | 1 = 1;
+  let held = false;
   let grip = { x: 0, y: 0 };
-  const bump = new Spring(1, 300, 12);
-  const set = (n: number) => {
-    shown = n;
-    bump.speed = calm ? 0 : 2.4;
-    beep('coin');
+  // Money that goes out waits on the edge of the wallet
+  const rest = () =>
+    day.now().kind === 'top up' ? to : { x: from.x + size(day.now().before), y: from.y };
+  const names = { 'top up': 'PromptPay', send: 'A friend', metro: 'The metro' };
+  const acts = {
+    'top up': 'Top up 50 baht',
+    send: 'Send 20 to a friend',
+    metro: 'Pay 30 for the metro',
   };
-  const lift = () => {
-    hidden = false;
-    found = true;
-    beep('coin');
-    say('There’s the other one, underneath. It never counted.');
+  const done = {
+    'top up': 'Topped up. There’s 150 baht in the wallet.',
+    send: 'Sent. 130 baht left.',
+    metro: 'Paid for the metro. 100 baht left.',
+  };
+  const next = () => {
+    coin.to = 0;
+    after(0.35, () => {
+      const { kind, amount } = day.next();
+      const at = rest();
+      x.set(at.x);
+      y.set(at.y);
+      coin.set(0);
+      coin.to = size(amount);
+      offer(acts[kind]);
+      busy = false;
+    });
   };
   return {
-    discs,
-    shape: () => ({ w: 1000, h: 620 }),
-    under(g) {
-      g.save();
-      g.translate(500, 262);
-      g.scale(bump.value, bump.value);
-      write(g, String(shown), 0, 0, 340, CREAM);
-      g.restore();
+    discs: [big, lil],
+    shape: () => ({ w: 1050, h: 640 }),
+    under(g, k) {
+      const { kind, amount } = day.now();
+      write(g, 'My wallet', from.x, 622, 62, CREAM);
+      write(g, names[kind], to.x, 622, 62, CREAM);
+      if (kind === 'top up') return;
+      g.globalAlpha = k * 0.6;
+      ring(g, to.x, to.y, size(amount), 6, CREAM);
+      g.globalAlpha = k;
     },
-    order: [0, 1],
     face(g, which, r, k) {
-      write(g, '10', 0, r * 0.32, r * 0.95 * k, LEAF);
-      if (which || !found) return;
-      // The one that never counted
-      g.globalAlpha *= 0.62;
-      dot(g, 0, 0, r + 1, LEAF);
-      g.globalAlpha = 1;
-      line(
-        g,
-        [
-          [-r * 0.62, r * 0.3],
-          [r * 0.62, -r * 0.3],
-        ],
-        r * 0.09,
-        CREAM,
-      );
+      if (which) return write(g, String(day.now().amount), 0, r * 0.32, r * 0.95 * k, LEAF);
+      // The number and the area always say the same
+      const { before, after: then } = day.now();
+      const now = Math.round((whole.value / size(100)) ** 2 * 100);
+      const shown = clamp(now, Math.min(before, then), Math.max(before, then));
+      write(g, String(shown), 0, 38, 190 * k, LEAF);
+      write(g, 'baht', 0, 100, 58 * k, LEAF);
     },
     step(dt) {
-      bump.step(dt);
-      move.forEach((m, i) => {
-        if (calm) m.set(m.to);
-        discs[i].x = m.step(dt);
-        hop[i] = Math.max(0, hop[i] - dt * 1.7);
-        discs[i].y = y - Math.sin(hop[i] * Math.PI) * 70;
-      });
-      discs[last].x += pull.x.step(dt);
-      discs[last].y += pull.y.step(dt);
+      whole.to = size(balance);
+      if (calm) {
+        whole.set(whole.to);
+        coin.set(coin.to);
+        if (!held) {
+          x.set(x.to);
+          y.set(y.to);
+        }
+      }
+      big.r = whole.step(dt);
+      lil.r = Math.max(0.5, coin.step(dt));
+      lil.x = x.step(dt);
+      lil.y = y.step(dt);
     },
     busy: () => busy,
-    grab(which, x, by) {
-      if (busy) return false;
-      mine = last = which;
-      grip = { x: x - discs[which].x, y: by - discs[which].y };
-      return true;
-    },
-    drag(_, x, by) {
-      if (mine === null) return;
-      pull.x.set(x - grip.x - move[mine].value);
-      pull.y.set(by - grip.y - y);
-      if (hidden && Math.hypot(pull.x.value, pull.y.value) > 130) lift();
-    },
-    drop() {
-      const at = mine === null ? null : discs[mine];
-      if (at && found && mine === 1) {
-        // It stays where you put it, so you can read about the other one
-        const x = clamp(at.x, 130, 870);
-        const to = Math.abs(x - 500) < 250 ? 500 + (x < 500 ? -270 : 270) : x;
-        pull.x.value += move[1].value - to;
-        move[1].set(to);
-      }
-      mine = null;
-      pull.x.to = pull.y.to = 0;
-      // Dropping it on the balance pays with it
-      if (at && shown === 100 && at.y < 350 && Math.abs(at.x - 500) < 300) this.act!();
-    },
-    poke(which) {
-      if (busy) return;
-      if (hidden) {
-        lift();
-        move[1].to = 770;
-        if (!calm) hop[1] = 1;
-      } else if (shown === 100) this.act!();
-      else if (!calm) hop[which] = 1;
-    },
     act() {
       if (busy) return;
       busy = true;
-      hidden = found = false;
-      pull.x.to = pull.y.to = 0;
-      const go = () => {
-        const [first, second] = pay(100, [10, 10], fixed);
-        const spots = fixed ? [365, 635] : [500, 500];
-        const send = (i: number) => {
-          move[i].to = spots[i];
-          if (!calm) hop[i] = 1;
-          beep(i ? 'small' : 'big');
-        };
-        send(0);
-        if (fixed) after(0.75, () => send(1));
-        else send(1);
-        say(fixed ? 'Both sent at once. The second one waits.' : 'Both read 100.');
-        after(0.6, () => set(first));
-        after(fixed ? 1.35 : 0.72, () => set(second));
-        after(fixed ? 1.6 : 1.5, () => {
-          say(
-            fixed
-              ? '90, then 80. Both payments are there.'
-              : 'Both wrote 90. Now lift the payment you can see.',
-          );
-          if (fixed) return;
-          hidden = true;
-          move[1].to = 540;
-        });
-        after(2.4, () => {
-          fixed = !fixed;
-          busy = false;
-          offer(fixed ? 'Let the database do it' : 'Send both');
-        });
-      };
-      // What the last try did stays there until the next one
-      if (shown === 100) return go();
-      move.forEach((m, i) => (m.to = starts[i]));
-      shown = 100;
-      after(0.7, go);
+      const { kind, after: then } = day.now();
+      const at = kind === 'top up' ? from : to;
+      x.to = at.x;
+      y.to = at.y;
+      beep('small');
+      // Money that leaves is gone from the wallet at once
+      if (kind !== 'top up') balance = then;
+      after(calm ? 0 : 0.5, () => {
+        balance = then;
+        if (kind === 'top up') coin.to = 0;
+        beep('coin');
+        say(done[kind]);
+        after(1.3, next);
+      });
+    },
+    grab(which, hx, hy) {
+      if (!which || busy) return false;
+      held = true;
+      grip = { x: hx - lil.x, y: hy - lil.y };
+      return true;
+    },
+    drag(_, hx, hy) {
+      if (!held) return;
+      x.set(hx - grip.x);
+      y.set(hy - grip.y);
+    },
+    drop() {
+      if (!held) return;
+      held = false;
+      const { kind } = day.now();
+      const near = Math.hypot(lil.x - from.x, lil.y - from.y) < big.r + 30;
+      if (kind === 'top up' ? near : lil.x > 660) return this.act!();
+      const at = rest();
+      x.to = at.x;
+      y.to = at.y;
+    },
+    poke() {
+      this.act!();
     },
   };
 };
@@ -489,7 +476,6 @@ const server: Make = ({ calm, say, offer, beep, after }) => {
   const open = new Spring(0, 80, 13);
   const eyes = gazer(() => discs, calm);
   let gaze = shut();
-  let time = 0;
   let busy = false;
   return {
     discs,
@@ -539,41 +525,36 @@ const server: Make = ({ calm, say, offer, beep, after }) => {
       eye(g, r, k, { x: gaze[0].x * 0.7, y: gaze[0].y * 0.7, open: 1 }, CREAM, NIGHT);
     },
     step(dt, hand) {
-      time += dt;
       open.step(dt);
       gaze = eyes.step(dt, hand);
-      // Breathing
-      const r = scaled(280, 60, 6);
-      lil.r = r * (1 + (calm ? 0 : Math.sin(time * 1.7) * 0.03 * (1 - clamp(open.value))));
-      lil.y = 570 - lil.r;
     },
     busy: () => busy,
     act() {
       if (busy) return;
       busy = true;
-      say('Somebody opened a problem. This takes about 24 seconds, so it’s sped up.');
+      say('Starting. The real one takes about 24 seconds.');
       open.to = 0.3;
       beep('small');
       after(1.7, () => {
         open.to = 1;
         beep('wake');
-        say('Awake. It runs the code and waits for more.');
+        say('On. It runs the code people send.');
       });
       after(5, () => {
         open.to = 0.35;
-        say('30 minutes without a run.');
+        say('Nobody ran anything for 30 minutes.');
       });
       after(6.4, () => {
         open.to = 0;
         busy = false;
         beep('sleep');
-        say('And it’s asleep again.');
-        offer('Wake it up again');
+        say('Off again.');
+        offer('Start it again');
       });
     },
     poke(which) {
       if (which) this.act!();
-      else say('This one never got to sleep.');
+      else say('This one is on all month, used or not.');
     },
   };
 };
@@ -828,20 +809,20 @@ const chess: Make = ({ calm, say, offer, beep, after }) => {
           offer(same ? 'Give both the same time' : 'Start the clocks');
         });
       if (same) {
-        say('Now both get 4.4 seconds.');
+        say('Both get 4.4 seconds for a move.');
         start(0, 4.4, () => {});
         start(1, 4.4, () => {
-          say('Same time, and Stockfish needs as many moves to win, or fewer.');
+          say('With the same time, Stockfish needs as many moves to win, or fewer.');
           end();
         });
         return;
       }
-      say('One move each. CogniMax first, as long as it really took.');
+      say('One move each, in the time it really took.');
       start(0, 4.4, () => {
-        say('4.4 seconds. Now Stockfish.');
+        say('CogniMax took 4.4 seconds.');
         after(calm ? 0 : 0.7, () =>
           start(1, 0.03, () => {
-            say('And Stockfish: 0.03 seconds. Now give both the same.');
+            say('Stockfish took 0.03 seconds.');
             end();
           }),
         );
@@ -1030,8 +1011,7 @@ const sets: Make = () => {
 // 9. An old phone dial with a hole for every smaller thing
 const dial: Make = ({ calm, beep, pick, open }) => {
   const plate = disc(340, 340, 340);
-  const round = 246;
-  const hole = 74;
+  const { round, hole } = dialHoles(small.length);
   const finger = disc(plate.x, plate.y - round, hole);
   let angle = 0;
   let speed = 0;
@@ -1122,17 +1102,133 @@ const reading: Make = ({ calm }) => {
       eye(g, r * 0.86, k, gaze[which], INK);
     },
     step(dt, hand) {
-      time += dt;
-      // Line by line, back to the left, and on
+      // Two lines, and then they rest on the page
+      time = Math.min(time + dt, 4.6);
       const t = (time * 0.42) % 1;
       const line = { x: mix(-700, 1900, Math.min(1, t * 1.12)), y: 620 };
       gaze = eyes.step(dt, hand, hand.seen || calm ? null : line);
     },
+    enter: () => void (time = 0),
     poke: () => eyes.blink(),
   };
 };
 
-// 11. Looking for an internship
+// 11. The certificates, and a glass to read them with
+const certificates: Make = ({ calm, beep, pick }) => {
+  const big = disc(340, 340, 334);
+  // As big as it can be in the circle
+  const lies = (i: number) => {
+    const { wide, high } = papers[i].photo;
+    const s = (big.r * 1.93) / Math.hypot(wide, high);
+    return { x: big.x - (wide * s) / 2, y: big.y - (high * s) / 2, w: wide * s, h: high * s };
+  };
+  const rest = (i: number) => {
+    const { x, y, w, h } = lies(i);
+    return { x: x + w * papers[i].read[0], y: y + h * papers[i].read[1] };
+  };
+  const lil = disc(rest(0).x, rest(0).y, 146);
+  const zoom = 2.3;
+  const images: (HTMLImageElement | undefined)[] = [];
+  const load = (i: number) => {
+    if (images[i]) return images[i];
+    const image = new Image();
+    image.src = papers[i].photo.src;
+    return (images[i] = image);
+  };
+  let at = 0;
+  let old = 0;
+  // 1 once the new one lies on top
+  const fresh = new Spring(1, 90, 17);
+  let grip = { x: 0, y: 0 };
+  let held = false;
+  const x = new Spring(lil.x, 120, 15);
+  const y = new Spring(lil.y, 120, 15);
+  const go = (i: number) => {
+    if (i === at) return;
+    old = at;
+    at = i;
+    load(i);
+    load((i + 1) % papers.length);
+    if (!calm) fresh.set(0);
+    fresh.to = 1;
+    x.to = rest(i).x;
+    y.to = rest(i).y;
+    beep('small');
+    pick(i);
+  };
+  const paper = (g: Pen, i: number, lens: boolean, k: number) => {
+    const image = images[i];
+    if (!image?.complete || !image.naturalWidth) return;
+    const { x, y, w, h } = lens ? loupe(lies(i), lil, zoom) : lies(i);
+    const from = lens ? lil : big;
+    g.globalAlpha = k;
+    g.drawImage(image, x - from.x, y - from.y, w, h);
+  };
+  const both = (g: Pen, lens: boolean, k: number) => {
+    const t = clamp(fresh.value);
+    if (t < 1) paper(g, old, lens, k * (1 - t));
+    paper(g, at, lens, k * t);
+  };
+  return {
+    discs: [big, lil],
+    shape: () => ({ w: 784, h: 756 }),
+    enter() {
+      load(at);
+      load((at + 1) % papers.length);
+    },
+    face(g, which, r, k) {
+      if (!which) return both(g, false, k);
+      g.save();
+      g.beginPath();
+      g.arc(0, 0, r * 0.93, 0, TURN);
+      g.clip();
+      g.globalAlpha = k;
+      g.fillStyle = TOMATO;
+      g.fillRect(-r, -r, r * 2, r * 2);
+      dot(g, (big.x - lil.x) * zoom, (big.y - lil.y) * zoom, big.r * zoom, INK);
+      both(g, true, k);
+      g.restore();
+      ring(g, 0, 0, r * 0.95, r * 0.1 * k, TOMATO);
+    },
+    over(g) {
+      const end = lil.r + 118;
+      line(
+        g,
+        [lil.r + 12, end].map((far) => [lil.x + far * 0.707, lil.y + far * 0.707]),
+        46,
+        TOMATO,
+      );
+    },
+    step(dt) {
+      if (calm && !held) {
+        x.set(x.to);
+        y.set(y.to);
+      }
+      lil.x = x.step(dt);
+      lil.y = y.step(dt);
+      fresh.step(dt);
+    },
+    act: () => go((at + 1) % papers.length),
+    pick: go,
+    grab(which, hx, hy) {
+      if (!which) return false;
+      held = true;
+      grip = { x: hx - lil.x, y: hy - lil.y };
+      return true;
+    },
+    drag(_, hx, hy) {
+      x.set(clamp(hx - grip.x, 60, 640));
+      y.set(clamp(hy - grip.y, 60, 620));
+    },
+    drop: () => void (held = false),
+    turns: (hx, hy) => Math.hypot(hx - lil.x, hy - lil.y) < lil.r + 6,
+    poke(which) {
+      if (!which) go((at + 1) % papers.length);
+    },
+  };
+};
+
+// 12. Looking for an internship
 const looking: Make = ({ calm }) => {
   const discs: [Disc, Disc] = [disc(270, 270, 270), disc(762, 344, 196)];
   const eyes = gazer(() => discs, calm);
@@ -1161,5 +1257,6 @@ export const makers: Make[] = [
   sets,
   dial,
   reading,
+  certificates,
   looking,
 ];

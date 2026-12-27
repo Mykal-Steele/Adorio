@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { community, jobs, projects } from '@/views/facts/facts';
 import {
   homes,
-  jobs,
   mail,
+  papers,
   profiles,
   skills,
   small,
@@ -18,15 +19,24 @@ import { along, keyed, onward } from './rules';
 import { createSound, type Sound } from './sound';
 import { startStage, type Stage } from './stage';
 import { CREAM, INK } from './pen';
-import { looks, SKILLS } from './stops';
+import { CONTACT, DIAL, looks, PAPERS, SKILLS, WHEELS, WORK } from './stops';
 import s from './oo.module.css';
 
 const outside = (href: string) =>
   href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {};
 
-const WHEELS = 6;
-const DIAL = 8;
-const ids = ['top', ...stories.map((t) => t.id), 'homes', 'skills', 'smaller', 'work', 'contact'];
+const ids = [
+  'top',
+  ...stories.map((t) => t.id),
+  'homes',
+  'skills',
+  'more',
+  'work',
+  'certificates',
+  'contact',
+];
+// Where a list has no room for all its texts, only the chosen one shows its own
+const TIGHT = '(max-aspect-ratio: 17/20), (max-height: 479px)';
 const NONE: Photo[] = [];
 const words = [...skills.behind, ...skills.both, ...skills.front];
 
@@ -92,6 +102,9 @@ export default function Oo() {
   const [busy, setBusy] = useState(ids.map(() => false));
   const [home, setHome] = useState(0);
   const [hole, setHole] = useState(0);
+  const [paper, setPaper] = useState(0);
+  const [job, setJob] = useState(0);
+  const [tight, setTight] = useState(false);
   const [photo, setPhoto] = useState({ stop: 0, at: -1 });
   const [menu, setMenu] = useState(false);
   const nav = useRef<HTMLElement>(null);
@@ -155,8 +168,8 @@ export default function Oo() {
           onSay: (i, text) => setSaid((all) => all.map((old, k) => (k === i ? text : old))),
           onOffer: (i, name) => setOffers((all) => all.map((old, k) => (k === i - 1 ? name : old))),
           onBusy: (i, on) => setBusy((all) => all.map((old, k) => (k === i ? on : old))),
-          onPick: (i, k) => (i === WHEELS ? setHome(k) : setHole(k)),
-          onOpen: (i) => sections[i].querySelector<HTMLElement>('li[data-on="true"] a')?.click(),
+          onPick: (i, k) => (i === WHEELS ? setHome : i === PAPERS ? setPaper : setHole)(k),
+          onOpen: (i) => sections[i].querySelector<HTMLElement>('a[data-on="true"]')?.click(),
           onLens: (stop, at) => setPhoto({ stop, at }),
           measure(size) {
             cloud.current!.style.setProperty('--size', String(size));
@@ -248,6 +261,14 @@ export default function Oo() {
   }, []);
 
   useEffect(() => {
+    const room = matchMedia(TIGHT);
+    const look = () => setTight(room.matches);
+    look();
+    room.addEventListener('change', look);
+    return () => room.removeEventListener('change', look);
+  }, []);
+
+  useEffect(() => {
     if (!menu) return;
     const from = scrollY;
     const shut = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false);
@@ -289,19 +310,22 @@ export default function Oo() {
             Projects
           </button>
           <div className={s.menu} hidden={!menu}>
-            {[...stories, { id: 'homes', name: 'Five homes' }].map(({ id, name }) => (
+            {[...stories, { id: 'homes', name: 'This site' }].map(({ id, name }) => (
               <a key={id} href={`#${id}`} onClick={() => setMenu(false)}>
                 {name}
               </a>
             ))}
-            <a href="#smaller" onClick={() => setMenu(false)}>
-              Smaller things
+            <a href="#more" onClick={() => setMenu(false)}>
+              More projects
             </a>
             <a href="#skills" className={s.packed} onClick={() => setMenu(false)}>
-              What I work with
+              Skills
             </a>
             <a href="#work" className={s.packed} onClick={() => setMenu(false)}>
-              Work and studies
+              Work
+            </a>
+            <a href="#certificates" className={s.packed} onClick={() => setMenu(false)}>
+              Certificates
             </a>
           </div>
           <a href="#skills" className={s.loose}>
@@ -309,6 +333,9 @@ export default function Oo() {
           </a>
           <a href="#work" className={s.loose}>
             Work
+          </a>
+          <a href="#certificates" className={s.loose}>
+            Certificates
           </a>
           <a href="/resume">Resume</a>
           <a href="#contact">Contact</a>
@@ -346,8 +373,8 @@ export default function Oo() {
             Backend developer in Bangkok, looking for an internship from June 2027.
           </h1>
           <p>
-            My name ends in two circles, a big one and a small one. Scroll, and they’ll show you
-            what I’ve built.
+            I’m a third-year Computer Science student at KMUTT and a software engineer intern at
+            Issa Compass. I build backends, and the setup that keeps them running.
           </p>
         </div>
       </Stop>
@@ -395,10 +422,10 @@ export default function Oo() {
       <Stop i={WHEELS}>
         <div className={s.story}>
           <div>
-            <h2>Five homes</h2>
+            <h2>Where this site runs</h2>
             <p className={s.lead}>
-              This site has moved four times in under two years. One command starts all of it, on
-              any host.
+              It’s called Adorio, and it has moved four times in under two years. One command starts
+              all of it, on any host.
             </p>
           </div>
           <div className={s.try}>
@@ -417,6 +444,7 @@ export default function Oo() {
               A small program checks every host every 5 minutes. If the main one fails twice, a
               backup takes over and I get an email.
             </p>
+            <Links list={[{ label: 'See the code', href: projects[2].href! }]} />
           </div>
         </div>
       </Stop>
@@ -439,8 +467,8 @@ export default function Oo() {
           <div>
             <h2>What I work with</h2>
             <p className={s.lead}>
-              The big one is what runs behind a site, the small one is what you see of it. Press a
-              word for its story.
+              The big circle is what runs behind a site, the small one is what you see of it. Press
+              a word to read what I did with it.
             </p>
           </div>
           <p className={s.about} aria-live="polite">
@@ -451,47 +479,108 @@ export default function Oo() {
 
       <Stop i={DIAL}>
         <div className={s.story}>
-          <h2>Smaller things</h2>
+          <h2>More projects</h2>
           <ol className={s.small}>
             {small.map((item, i) => (
               <li key={item.name} data-on={hole === i}>
-                <a
-                  href={item.href}
-                  onPointerEnter={(e) => e.pointerType === 'mouse' && stage.current?.pick(DIAL, i)}
-                  onFocus={() => stage.current?.pick(DIAL, i)}
-                  {...outside(item.href)}
-                >
-                  <i>{i + 1}</i>
-                  <span className={s.line}>
-                    <b>{item.name}</b> <span>{item.said}</span>
-                  </span>
-                </a>
+                {tight ? (
+                  <button
+                    type="button"
+                    aria-pressed={hole === i}
+                    onClick={() => stage.current?.pick(DIAL, i)}
+                  >
+                    <i>{i + 1}</i> {item.name}
+                  </button>
+                ) : (
+                  <a
+                    href={item.href}
+                    data-on={hole === i}
+                    onPointerEnter={(e) =>
+                      e.pointerType === 'mouse' && stage.current?.pick(DIAL, i)
+                    }
+                    onFocus={() => stage.current?.pick(DIAL, i)}
+                    {...outside(item.href)}
+                  >
+                    <i>{i + 1}</i>
+                    <span className={s.line}>
+                      <b>{item.name}</b> <span>{item.said}</span>
+                    </span>
+                  </a>
+                )}
               </li>
             ))}
           </ol>
+          {tight && (
+            <p className={s.told} aria-live="polite">
+              {small[hole].said}{' '}
+              <a href={small[hole].href} data-on="true" {...outside(small[hole].href)}>
+                Open {small[hole].name}
+              </a>
+            </p>
+          )}
         </div>
       </Stop>
 
-      <Stop i={9}>
+      <Stop i={WORK}>
         <h2 className={s.over}>Work and studies</h2>
         <ul className={s.jobs}>
-          {jobs.map((job) => (
-            <li key={job.what}>
-              <span>{job.when}</span>
-              <h3>{job.what}</h3>
-              <p>{job.did}</p>
+          {jobs.map(({ name, when, text }, i) => (
+            <li key={name} data-on={job === i}>
+              <span>{when}</span>
+              <h3>
+                {tight ? (
+                  <button type="button" aria-expanded={job === i} onClick={() => setJob(i)}>
+                    {name}
+                  </button>
+                ) : (
+                  name
+                )}
+              </h3>
+              {(!tight || job === i) && <p>{text}</p>}
             </li>
           ))}
         </ul>
       </Stop>
 
-      <Stop i={10}>
+      <Stop i={PAPERS}>
+        <div className={s.story}>
+          <h2>Certificates</h2>
+          <ol className={s.papers}>
+            {papers.map(({ name, when, href }, i) => (
+              <li key={name} data-on={paper === i}>
+                <button
+                  type="button"
+                  aria-pressed={paper === i}
+                  onClick={() => stage.current?.pick(PAPERS, i)}
+                >
+                  {name}
+                </button>
+                <span>{when}</span>
+                <a href={href} aria-label={`Check ${name}`} {...outside(href!)}>
+                  Check it
+                </a>
+              </li>
+            ))}
+          </ol>
+          <p className={s.told} aria-live="polite">
+            {papers[paper].text}
+          </p>
+          <div className={s.notes}>
+            {community.map(({ name, when, text }) => (
+              <p key={name}>
+                <b>{name}</b>, {when!.replace('Since', 'since')}. {text}
+              </p>
+            ))}
+          </div>
+        </div>
+      </Stop>
+
+      <Stop i={CONTACT}>
         <div className={s.story}>
           <div>
             <h2>I’m looking for an internship</h2>
             <p className={s.lead}>
-              From June 2027, in backend, infra or DevOps. Bangkok or remote. I’ll read your mail
-              with both eyes.
+              From June 2027, in backend, infra or DevOps. In Bangkok, or remote.
             </p>
           </div>
           <a className={s.mail} href={`mailto:${mail}`}>

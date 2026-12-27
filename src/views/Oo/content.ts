@@ -1,3 +1,4 @@
+import { certificates, projects, smaller } from '@/views/facts/facts';
 import { portfolioData } from '@/views/Portfolio/data/portfolio';
 
 const github = 'https://github.com/';
@@ -30,10 +31,10 @@ export const stories: Story[] = [
   {
     id: 'check-in-box',
     name: 'Check-in box',
-    lead: 'The big one is the card reader. The small one is your student card.',
+    lead: 'You tap your student card on it and you’re checked in for class. The big circle is the box, the small one is the card.',
     notes: [
       'Three of us built it in one week for the KMUTT IoT hackathon in January 2026, and it came 2nd. I wrote everything that runs inside the box.',
-      'The hard part was the wires, and then the box itself. Gluing it together took the whole night.',
+      'The hard part was the wires, and then the box itself. Gluing it together took us the whole night.',
     ],
     act: 'Tap the card',
     links: [
@@ -55,19 +56,19 @@ export const stories: Story[] = [
         y: 0.33,
         r: 0.42,
         see: 'Look inside it',
-        said: 'And these are the wires.',
+        said: 'The wires inside.',
       },
     ],
   },
   {
-    id: 'city-wallet',
-    name: 'City wallet',
-    lead: 'Two payments of 10, sent at the same moment, from a wallet with 100 in it.',
+    id: 'smart-city-wallet',
+    name: 'Smart City wallet',
+    lead: 'I led the three people who built the money part of a smart city app: PromptPay top-ups, transfers and payments.',
     notes: [
-      'My class of more than 50 built a smart city together. I led the three people who did its money.',
-      'If the code reads the balance, takes 10 off and writes it back, two payments can land on top of each other. So the database does the maths now, one payment after the other.',
+      'My class of more than 50 made the whole app together.',
+      'If two payments arrive at the same moment, the database takes them one after the other, so both of them count.',
     ],
-    act: 'Send both',
+    act: 'Top up 50 baht',
     links: [{ label: 'See the code', href: `${github}CSC290-2025/backend` }],
     photos: [
       {
@@ -81,14 +82,14 @@ export const stories: Story[] = [
     ],
   },
   {
-    id: 'lazy-server',
-    name: 'Lazy server',
-    lead: 'The same server, two bills. On all month it cost about $60. Asleep until somebody needs it, about $6.',
+    id: 'coding-challenges',
+    name: 'Coding Challenges',
+    lead: 'Java practice for the 18 first-years I mentored. The server that runs their code went from about $60 a month to about $6.',
     notes: [
-      'It ran the Java exercises of the 18 first-years I mentored. It woke up when one of them opened a problem and went back to sleep after 30 minutes without a run.',
-      'The catch is the wait. Waking up takes about 24 seconds.',
+      'It used to be on all the time. Now it starts when somebody opens a problem, and turns off after 30 minutes without a run.',
+      'The first person has to wait about 24 seconds until it’s on.',
     ],
-    act: 'Wake it up',
+    act: 'Start the server',
     links: [{ label: 'Try a problem', href: '/coding' }],
     photos: [
       {
@@ -104,7 +105,7 @@ export const stories: Story[] = [
   {
     id: 'class-bot',
     name: 'Class bot',
-    lead: 'About 183 hours of my lectures, in a Discord bot you can ask. It answered with the exact minute or page, so you could check it.',
+    lead: 'ChronoChunk is a Discord bot that knew about 183 hours of my lectures. Every answer came with the exact minute or page, so you could check it.',
     notes: [
       'A recording is cut into pieces of about 75 seconds. One search looks for what you mean, another for the exact words you used. A piece that both of them find comes first.',
       'I patched it for too long before I fixed how it stores things. Next time I’d start there.',
@@ -115,10 +116,10 @@ export const stories: Story[] = [
   {
     id: 'chess-engine',
     name: 'Chess engine',
-    lead: 'CogniMax is an engine that guesses what a player at your level will do next. For a moment it looked stronger than Stockfish.',
+    lead: 'CogniMax is my research project, an engine that guesses what a player at your level will do next and plays for that.',
     notes: [
-      'Then I looked at the clocks, and it was never a fair fight. When both get the same time, mine isn’t the stronger one.',
-      'That’s the result, after 4,120 games. I did it as a research intern at the IC2 Lab at KMUTT.',
+      'In my first tests it won faster than Stockfish, but it also had much more time for each move. With the same time, mine isn’t stronger.',
+      'That’s the result after 4,120 games. I worked on it as a research intern at the IC2 Lab at KMUTT.',
     ],
     act: 'Start the clocks',
     links: [{ label: 'See the code', href: `${github}Mykal-Steele/CogniMax` }],
@@ -126,8 +127,8 @@ export const stories: Story[] = [
 ];
 
 export const homes = [
-  { host: 'Render', when: 'Feb 2025', said: 'It started with one app, a feed for my class.' },
-  { host: 'DigitalOcean', when: 'May 2026', said: 'A whole server to look after myself.' },
+  { host: 'Render', when: 'Feb 2025', said: 'The first app was a feed for my class.' },
+  { host: 'DigitalOcean', when: 'May 2026', said: 'My own server, which I set up myself.' },
   {
     host: 'Azure',
     when: 'Aug 2026',
@@ -136,53 +137,30 @@ export const homes = [
   {
     host: 'Northflank',
     when: 'Nov 2026',
-    said: 'It was my free backup. Then it had to run the whole site.',
+    said: 'My free backup, which ran the whole site for a while.',
   },
-  { host: 'Google Cloud', when: 'Dec 2026', said: 'In Singapore. It’s running here right now.' },
+  { host: 'Google Cloud', when: 'Dec 2026', said: 'In Singapore. It runs here now.' },
 ];
 
+// Everything without a stop of its own, a hole in the dial for each
+const told = ['nfc-attendance', 'smartcity-financial', 'coding-challenges', 'chronochunk'];
+const short: Record<string, string> = {
+  Uniloom: 'A work tracker for teams that build with coding agents. I made the invite links.',
+  'create-adorex': 'One command sets up a backend. About 30 to 40 students started with it.',
+  Social: 'A feed for me and my classmates. The first app on this site.',
+  Hosting: 'Upload a file and get a link to it. You need an account.',
+  CozyTalk: 'A mobile app. You get matched with a stranger and you talk.',
+  Vexta: 'Lets you use your phone as a camera for your computer.',
+  'Rhythm Dots': 'A rhythm game in the browser. You need an account.',
+  Mistbound: 'A 2D Unity game from 2024. It’s just movement and stuff.',
+  ArchMaster: 'Exam prep for my computer architecture class.',
+  Runway: 'My finance tracker, with a daily budget. You need an account.',
+  'SCB API guides': 'How to use the bank’s payment APIs, written for the Smart City class.',
+};
 export const small = [
-  {
-    name: 'Uniloom',
-    said: 'We plan the work, coding agents write it. I built the invite links.',
-    href: `${github}unishare-oss/uniloom`,
-  },
-  {
-    name: 'create-adorex',
-    said: 'One command sets up a backend. It ends with “Good luck! XD”.',
-    href: 'https://www.npmjs.com/package/create-adorex',
-  },
-  {
-    name: 'Social',
-    said: 'A feed for my class. It’s the first app I put on this site.',
-    href: '/social',
-  },
-  {
-    name: 'Hosting',
-    said: 'Drop a file in, get a link out. You need an account.',
-    href: '/hosting',
-  },
-  {
-    name: 'Rhythm Dots',
-    said: 'A rhythm game. Miss once and it’s over. You need an account.',
-    href: '/rygame',
-  },
-  {
-    name: 'CozyTalk',
-    said: 'You get matched with a stranger, and you talk.',
-    href: `${github}CozyTalk/CozyTalk`,
-  },
-  {
-    name: 'Vexta',
-    said: 'Your phone, as a camera for your computer.',
-    href: `${github}Mykal-Steele/Vexta`,
-  },
-  {
-    name: 'Mistbound',
-    said: 'A 2D game from 2024. It’s just movement and stuff.',
-    href: `${github}Mykal-Steele/MistboundMain`,
-  },
-];
+  ...projects.filter(({ id }) => ![...told, 'cognimax', 'adorio'].includes(id)),
+  ...smaller,
+].map(({ name, text, href }) => ({ name, said: short[name] ?? text, href: href! }));
 
 // The first thing worth knowing. The rest of the story is on the skills page.
 export function start(story: string) {
@@ -199,7 +177,7 @@ export function start(story: string) {
 // The stops go by shorter names than the projects do on the other pages
 const here = (story: string) =>
   story
-    .replace('Smart City, NFC Attendance, and', 'City wallet, the check-in box and')
+    .replace('Smart City, NFC Attendance, and', 'the wallet, the check-in box and')
     .replace('KMUTT started', 'my uni started');
 
 // Which side of a website each one works on. The three in the middle work on both.
@@ -216,33 +194,21 @@ export const skills = {
   front: known.filter((k) => front.includes(k.name)),
 };
 
-export const jobs = [
-  {
-    when: 'Since December 2026',
-    what: 'Software engineer intern, Issa Compass',
-    did: 'A visa services platform. I ship features and fixes, build backend APIs and fix concurrency bugs in production.',
-  },
-  {
-    when: 'August to December 2026',
-    what: 'Java mentor, KMUTT',
-    did: '18 first-years. The ones who were stuck at the start wrote their own classes and objects by the end.',
-  },
-  {
-    when: 'June and July 2026',
-    what: 'Research intern, IC2 Lab',
-    did: 'I ran CogniMax, the chess engine, mostly on my own.',
-  },
-  {
-    when: 'January to June 2026',
-    what: 'Web development mentor, KMUTT',
-    did: 'I taught Express, Prisma and SQLite in class, and graded about 60 students at their final hackathon.',
-  },
-  {
-    when: 'Until 2028',
-    what: 'Computer Science, KMUTT',
-    did: 'Third year, in Bangkok. A business degree online next to it.',
-  },
-];
+// Where the name stands on each certificate, from its left and its top
+const names: Record<string, [number, number]> = {
+  'isc2-cc': [0.5, 0.38],
+  'google-it-support': [0.37, 0.39],
+  'java-programming-i': [0.48, 0.26],
+  'python-crash-course': [0.21, 0.41],
+  'meta-coding-interview': [0.23, 0.41],
+  msa: [0.2, 0.35],
+  'ef-set-english': [0.5, 0.29],
+};
+export const papers = certificates.map((fact, i) => {
+  const { id, image } = portfolioData.certificates[i];
+  const { src, width, height } = image;
+  return { ...fact, photo: { src, wide: width, high: height }, read: names[id] };
+});
 
 export const profiles: Link[] = [
   { label: 'GitHub', href: `${github}Mykal-Steele` },
