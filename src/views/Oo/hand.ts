@@ -384,6 +384,28 @@ export function hand(stops: () => number[], ms = 480): Hand {
     if (Math.abs(near - scrollY) > 2) travel(near, 260);
   };
 
+  // A window that gets another size keeps the stop it was on
+  let high = innerHeight;
+  let on = -1;
+  const mark = () => {
+    if (innerHeight === high) on = stops().findIndex((stop) => Math.abs(stop - scrollY) < 3);
+  };
+  const resize = () => {
+    if (innerHeight === high) return;
+    // The page measures itself first
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        high = innerHeight;
+        const y = stops()[on];
+        if (y !== undefined && Math.abs(y - scrollY) > 1) {
+          end();
+          scrollTo({ top: y, behavior: 'instant' });
+        }
+      }),
+    );
+  };
+  mark();
+
   const resting = () => (matchMedia('(hover: none)').matches ? 'finger' : 'wheel');
   root.dataset.hand = resting();
   addEventListener('wheel', wheel, { passive: false });
@@ -391,6 +413,8 @@ export function hand(stops: () => number[], ms = 480): Hand {
   addEventListener('touchstart', finger, { passive: true });
   addEventListener('touchend', lift, { passive: true });
   addEventListener('scrollend', settle);
+  addEventListener('scroll', mark, { passive: true });
+  addEventListener('resize', resize);
   return {
     to(y, time = ms) {
       // The browser's own snapping would jump there at once
@@ -405,6 +429,8 @@ export function hand(stops: () => number[], ms = 480): Hand {
       removeEventListener('touchstart', finger);
       removeEventListener('touchend', lift);
       removeEventListener('scrollend', settle);
+      removeEventListener('scroll', mark);
+      removeEventListener('resize', resize);
     },
   };
 }
