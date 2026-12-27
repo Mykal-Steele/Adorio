@@ -1,3 +1,5 @@
+@import '../shared/deck.css';
+
 @font-face {
   font-family: SofiaX;
   src: url('/fonts/sofia-x.woff2') format('woff2');
@@ -295,20 +297,6 @@ h1 {
   line-height: 1;
 }
 
-/* One pile of sides in one window. Every --gap of the page brings the next one up */
-.live {
-  --gap: 55svh;
-}
-.live .deck {
-  position: relative;
-  height: calc(100svh + var(--gap) * (var(--sides) - 1));
-}
-.live .pin {
-  position: sticky;
-  top: 0;
-  height: 100svh;
-  overflow: clip;
-}
 .live .pin :is(.test, .stage) {
   position: static;
 }
@@ -346,24 +334,6 @@ button.edge[data-off] {
 button.edge:disabled {
   cursor: default;
 }
-.at {
-  position: absolute;
-  left: 0;
-  width: 1px;
-  height: 100svh;
-  pointer-events: none;
-}
-.live[data-hand='finger'] {
-  scroll-snap-type: y mandatory;
-}
-.live[data-hand] {
-  scroll-behavior: auto;
-}
-.live :is(.first, .at, .read) {
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-}
-
 .lists {
   padding: 90px calc(var(--side) + 60px) 40px var(--side);
 }

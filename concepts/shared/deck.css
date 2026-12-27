@@ -1,0 +1,28 @@
+/* A pile of cards in one window. Every --gap of the page brings the next one. See deck.ts */
+.live .deck {
+  position: relative;
+  height: calc(100svh + var(--gap) * (var(--cards) - 1));
+}
+.live .pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+}
+.at {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 100svh;
+  pointer-events: none;
+}
+.live[data-hand='finger'] {
+  scroll-snap-type: y mandatory;
+}
+.live[data-hand] {
+  scroll-behavior: auto;
+}
+.live :is(.first:not(.pin *), .at, .read) {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
