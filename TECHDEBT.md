@@ -2,6 +2,14 @@
 
 Newest first. Entries marked **before launch** have to be done before this goes live.
 
+## The older pages have no way back to this front page
+- Added: 2026-12-27
+- Where: /social, /coding, /hosting, /rygame, linked from src/views/Guess/content.ts
+- What was skipped: giving those pages the new look and a link home
+- Why: only the front page is up for choosing now
+- Risk: somebody who opens Social or Coding Challenges lands in the old design and has to use Back
+- Fix: once a design is picked, move the shared header and colours over to those routes
+
 ## The scenes on the board can't be played with the keyboard
 
 - Added: 2026-12-27
