@@ -235,7 +235,7 @@ export function createBot(bench: Bench): Machine {
         busy = false;
         tell({ you: false, text: casual[word] });
         sound.tok(0.8);
-        say('That’s more like it.');
+        say('No rules, so it talks normally again.');
       }, 600);
       return;
     }
@@ -250,12 +250,12 @@ export function createBot(bench: Bench): Machine {
         rule.spring.go(rule.lie[0], 0.5, rule.lie[2]);
         wait(() => rule.spring.go(...rule.lie), 180);
         sound.tok(0.8);
-        say('It has a rule for that now.');
+        say('It has a rule against that word now.');
       }, 600);
       return;
     }
     busy = true;
-    say('It’s writing something down…');
+    say('It’s writing itself a rule.');
     rule.mark('new');
     const { x, z } = post.position;
     rule.spring.set(x, 0.42, z + 0.3);
@@ -278,8 +278,8 @@ export function createBot(bench: Bench): Machine {
       tell({ you: false, text: letters[word] });
       say(
         written().length < 2
-          ? `“${word}” is banned now. Read how it talks.`
-          : 'Another rule. Nobody asked for any of these.',
+          ? `Now “${word}” is banned, and its answers got formal.`
+          : 'Another rule it wrote for itself.',
       );
       busy = false;
       buttons();
@@ -307,7 +307,7 @@ export function createBot(bench: Bench): Machine {
     const end = 900 + made.length * 260;
     wait(() => {
       tell({ you: false, text: 'It was me. I got them from my own messages.' });
-      say('Every rule came from its own messages. No real person, no rule.');
+      say('The fix: a rule needs a message from a real person. These came from its own messages.');
       sound.tok(0.8);
     }, end);
     wait(() => {
@@ -319,7 +319,7 @@ export function createBot(bench: Bench): Machine {
       });
       sound.slide();
       busy = false;
-      say('So they’re gone. Say lol again.');
+      say('So all of them are gone.');
       buttons();
     }, end + 2300);
   }
@@ -337,7 +337,7 @@ export function createBot(bench: Bench): Machine {
         from: 'Lecture, 27 Aug 2026, at 1:40:40',
       });
       sound.tok(0.8);
-      say('That’s a real answer it gave, and that’s the minute of the lecture it came from.');
+      say('A real answer it gave, with the minute of the lecture it came from.');
     }, 800);
   }
 
@@ -345,7 +345,7 @@ export function createBot(bench: Bench): Machine {
     if (busy) return;
     strict = true;
     tell({ you: false, text: 'I have resumed thinking about my behaviour.' });
-    say('Oh no.');
+    say('This is the old version, from before the fix.');
     buttons();
   }
 

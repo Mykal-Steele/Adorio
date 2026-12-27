@@ -18,6 +18,7 @@ import { LETTERS } from './letters';
 import type { Bench, Machine } from './machine';
 import { carried } from './parts';
 import { route, serving, type Hosts } from './rules';
+import { home } from './stops';
 
 // His name, held up by the cable that brings you the site. Cut it and the letters fall over.
 
@@ -374,19 +375,18 @@ export function createName(bench: Bench): Machine {
       torn ? 0 : 80,
     );
     const left = serving(damage);
-    if (left === 'main')
-      say('That was the spare. Nobody was on it, so nobody noticed. Careful with the other one.');
+    if (left === 'main') say('The spare is off. The main server still runs the site.');
     else if (left) {
-      say('Main server’s gone…');
+      say('The main server is off.');
       wait(() => {
         if (serving(damage) === 'spare')
           say(
-            'Main server’s gone, and you’re still reading. The switch noticed and moved everyone to the spare.',
+            'The main server is off, so the switch moved the site to the spare. The real one waits for two missed checks first.',
           );
       }, 1700);
     } else {
       damage.down++;
-      say('Okay, now it’s down. There were only two.');
+      say('Both servers are off, so the site is down.');
     }
     saved();
     buttons();
@@ -403,9 +403,9 @@ export function createName(bench: Bench): Machine {
     host.jolt.speed += which === 'main' ? 5.5 : -5.5;
     sound.clack(0.8);
     shake(0.15);
-    if (!damage[which]) return say('Nobody can reach that one. Its cable’s cut.');
+    if (!damage[which]) return say('Its cable is cut, so nobody can reach it.');
     if (!running[which] || sent) return;
-    if (live !== which) return say('Nobody’s on the spare right now. It’s just waiting.');
+    if (live !== which) return say('The spare is on, but the main server runs the site.');
     running[which] = false;
     const other = up()[which === 'main' ? 'spare' : 'main'];
     if (!other) {
@@ -415,8 +415,8 @@ export function createName(bench: Bench): Machine {
     settle(true);
     say(
       other
-        ? 'The main server went quiet, so the switch moved everyone to the spare.'
-        : 'That was the only one left. Give it a second.',
+        ? 'The main server stopped answering, so the switch moved the site to the spare.'
+        : 'That was the only server left. It’s restarting.',
     );
     wait(
       () => {
@@ -424,7 +424,9 @@ export function createName(bench: Bench): Machine {
         settle(false);
         if (live === which)
           say(
-            other ? 'It’s up again, so everyone’s back on it.' : 'It’s up again. So is the site.',
+            other
+              ? 'It answers again, so the site is back on it.'
+              : 'It’s up again, and so is the site.',
           );
       },
       other ? 4200 : 2600,
@@ -436,7 +438,7 @@ export function createName(bench: Bench): Machine {
     if (!live) {
       arm.rotation.y += 0.2;
       sound.tok(0.6);
-      return say('Both cables are cut. There’s nobody to switch to.');
+      return say('Both cables are cut, so there’s no server to switch to.');
     }
     const other = live === 'main' ? 'spare' : 'main';
     if (!up()[other]) {
@@ -446,17 +448,15 @@ export function createName(bench: Bench): Machine {
         if (live) swing.to = side(live);
         sound.relay();
       }, 520);
-      return say('Nobody’s home on that side, so it went straight back.');
+      return say('That server is off, so the switch went back.');
     }
     sent = other;
     settle(false);
-    say(
-      `You moved everyone to ${other === 'spare' ? 'the spare' : 'the main server'}. Nobody noticed.`,
-    );
+    say(`The site runs on ${other === 'spare' ? 'the spare' : 'the main server'} now.`);
     wait(() => {
       sent = null;
       settle(false);
-      if (live === 'main') say('The main server’s fine, so the switch moved everyone back.');
+      if (live === 'main') say('The main server is fine, so the switch moved the site back.');
     }, 3600);
   }
 
@@ -473,22 +473,22 @@ export function createName(bench: Bench): Machine {
       sound.servo(letters.indexOf(l));
     }, 1700);
     if (letters.every((one) => !one.held))
-      say('All of it’s down, and you’re still reading. Those are only letters.');
+      say('The site is still up, so all the letters stand up again.');
     else if (!told) {
       told = true;
-      say('It gets up again. It only stays down when both servers are gone.');
+      say('It stands up again as long as one server is on.');
     }
   }
 
   function tape() {
     if (cutting) return;
-    if (damage.main && damage.spare) return say('Nothing to tape yet.');
+    if (damage.main && damage.spare) return say('Both cables are fine.');
     rollUp.speed = 5;
     sound.tape();
     cables.main.mend(calm);
     cables.spare.mend(calm);
     damage.main = damage.spare = true;
-    say('Taped. You’re back on the main server, and nobody has to know.');
+    say('Both cables are taped, and the site is back on the main server.');
     // Back beside the cable, once that's lying still
     wait(() => {
       if (!holding) place.go(...rest());
@@ -512,11 +512,10 @@ export function createName(bench: Bench): Machine {
       l.angle = Math.PI / 2;
     });
     document.title = 'Down. Oakar Oo';
-    say('Still down. You left it like this.');
-  } else if (!damage.main) say('Still running on the spare. You cut the other one last time.');
-  else if (!damage.spare) say('You cut the spare last time, so this one’s all I have.');
-  else if (damage.cuts) say('You again. I’d just taped that.');
-  else say('The orange cable brings you this page. Try cutting it.');
+    say('Both servers are still off from your last visit.');
+  } else if (!damage.main) say('The site still runs on the spare from your last visit.');
+  else if (!damage.spare) say('The spare is still off from your last visit.');
+  else say(home.first);
   buttons();
 
   // A cable pulled by hand, and a server pushed at the side
@@ -642,7 +641,7 @@ export function createName(bench: Bench): Machine {
       press: () => {
         rock.speed = 3;
         sound.tok(0.6);
-        say('Nobody’s home. My Azure access ended in November 2026.');
+        say('This was the main server until my Azure access ended in November 2026.');
       },
     });
 

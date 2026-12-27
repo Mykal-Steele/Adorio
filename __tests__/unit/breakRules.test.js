@@ -1,14 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  createPurse,
   createReader,
   createRunner,
-  farewell,
   noDamage,
   outOf,
   pulled,
   readDamage,
   route,
-  sendTwo,
   serving,
   winner,
 } from '../../src/views/Break/rules';
@@ -39,16 +38,31 @@ describe('the switch, when somebody moves it by hand', () => {
   });
 });
 
-describe('two payments from one wallet at the same moment', () => {
-  test('when each one reads the balance first, one payment is lost', () => {
-    expect(sendTwo(100, 10, false)).toEqual({ after: 90, wrongBy: 10 });
+describe('the city wallet', () => {
+  test('starts with 100 baht, and a top-up adds 50', () => {
+    const purse = createPurse();
+    expect(purse.balance()).toBe(100);
+    expect(purse.topUp()).toBe(true);
+    expect(purse.balance()).toBe(150);
   });
-  test('when the database does the subtracting, both count', () => {
-    expect(sendTwo(100, 10, true)).toEqual({ after: 80, wrongBy: 0 });
+  test('sending and paying take exactly what they cost', () => {
+    const purse = createPurse();
+    expect(purse.pay(20)).toBe(true);
+    expect(purse.pay(30)).toBe(true);
+    expect(purse.balance()).toBe(50);
   });
-  test('a wallet that cannot pay for both sends nothing', () => {
-    expect(sendTwo(10, 10, true)).toBeNull();
-    expect(sendTwo(10, 10, false)).toBeNull();
+  test('a payment it can’t cover is refused and takes nothing', () => {
+    const purse = createPurse();
+    for (let i = 0; i < 4; i++) purse.pay(20);
+    expect(purse.pay(30)).toBe(false);
+    expect(purse.balance()).toBe(20);
+  });
+  test('it stops at 200 baht, which is all the tray holds', () => {
+    const purse = createPurse();
+    purse.topUp();
+    purse.topUp();
+    expect(purse.topUp()).toBe(false);
+    expect(purse.balance()).toBe(200);
   });
 });
 
@@ -132,26 +146,6 @@ describe('the chess race', () => {
   });
 });
 
-describe('what the site says at the end', () => {
-  test('it notices when nothing was broken', () => {
-    expect(farewell(noDamage())).toMatch(/didn.t break a single thing/);
-  });
-  test('taking the whole site down is mentioned before anything smaller', () => {
-    expect(farewell({ ...noDamage(), cuts: 2, down: 1, taps: 5, fake: 10 })).toMatch(
-      /took my whole site down/,
-    );
-  });
-  test('money made from nothing is counted in baht', () => {
-    expect(farewell({ ...noDamage(), fake: 30 })).toContain('30 baht');
-  });
-  test('every kind of damage gets its own line', () => {
-    const lines = ['down', 'cuts', 'fake', 'awake', 'lol', 'fair', 'taps'].map((kind) =>
-      farewell({ ...noDamage(), [kind]: 10 }),
-    );
-    expect(new Set(lines).size).toBe(lines.length);
-  });
-});
-
 describe('damage kept between visits', () => {
   test('what was saved comes back', () => {
     const kept = { ...noDamage(), cuts: 2, main: false };
@@ -212,16 +206,5 @@ describe('pulling at a cable', () => {
   test('snaps when the hand keeps going', () => {
     expect(pulled(a, b, 1.5, 4).snap).toBe(true);
     expect(pulled(a, b, -2, 0).snap).toBe(true);
-  });
-});
-
-describe('after fixing everything', () => {
-  test('the goodbye does not say nothing was broken', () => {
-    expect(farewell({ ...noDamage(), mended: true })).not.toBe(farewell(noDamage()));
-    expect(farewell({ ...noDamage(), mended: true })).toContain('fixed');
-  });
-  test('breaking something again counts more than the fix', () => {
-    const cut = { ...noDamage(), cuts: 1 };
-    expect(farewell({ ...cut, mended: true })).toBe(farewell(cut));
   });
 });

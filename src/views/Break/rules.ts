@@ -12,13 +12,26 @@ export const serving = (hosts: Hosts): keyof Hosts | null =>
 export const route = (up: Hosts, sent: keyof Hosts | null): keyof Hosts | null =>
   sent && up[sent] ? sent : serving(up);
 
-// Two payments that start at the same moment. Without a queue both read the same balance,
-// both subtract from it, and the second one writes over the first.
-export function sendTwo(balance: number, amount: number, queued: boolean) {
-  if (balance < amount * 2) return null;
-  const right = balance - amount * 2;
-  const after = queued ? right : balance - amount;
-  return { after, wrongBy: after - right };
+export const TOP_UP = 50;
+// What the tray has room for
+export const FULL = 200;
+
+// The city wallet, in baht. It never pays more than it has.
+export function createPurse() {
+  let balance = 100;
+  return {
+    balance: () => balance,
+    topUp() {
+      if (balance + TOP_UP > FULL) return false;
+      balance += TOP_UP;
+      return true;
+    },
+    pay(amount: number) {
+      if (amount > balance) return false;
+      balance -= amount;
+      return true;
+    },
+  };
 }
 
 export type Tap = 'in' | 'already' | 'new' | 'offline';
@@ -121,7 +134,6 @@ export function pulled(a: Plug, b: Plug, x: number, z: number) {
 export interface Damage extends Hosts {
   cuts: number;
   down: number;
-  fake: number;
   taps: number;
   awake: number;
   lol: number;
@@ -134,7 +146,6 @@ export const noDamage = (): Damage => ({
   spare: true,
   cuts: 0,
   down: 0,
-  fake: 0,
   taps: 0,
   awake: 0,
   lol: 0,
@@ -156,18 +167,4 @@ export function readDamage(saved: string | null): Damage {
   for (const key of Object.keys(damage))
     if (typeof from[key] === typeof to[key]) to[key] = from[key];
   return damage;
-}
-
-export function farewell(d: Damage): string {
-  if (d.down > 0) return 'You took my whole site down. We should talk.';
-  if (d.fake > 0)
-    return `You made ${d.fake} baht out of nothing. The bank would like a word, and so would I.`;
-  if (d.cuts > 0) return 'You cut my cable, and you’re still reading. That’s the whole job.';
-  if (d.awake >= 1)
-    return `You ran up a $${Math.round(d.awake)} bill on a machine nobody was using. I know the feeling.`;
-  if (d.lol > 0) return 'You got “lol” banned. It took me a whole release to undo that.';
-  if (d.fair > 0) return 'You gave both engines the same clock. So did I, in the end.';
-  if (d.taps > 1) return `You tapped in ${d.taps} times. Still one of you.`;
-  if (d.mended) return 'You broke it, and then you fixed it. That’s most of my job.';
-  return 'You didn’t break a single thing. Suspicious.';
 }

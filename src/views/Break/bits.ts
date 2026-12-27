@@ -15,7 +15,7 @@ import {
   THICK,
 } from './kit';
 import type { Bench, Machine } from './machine';
-import { hitBox, Throw } from './parts';
+import { coin, hitBox, Throw } from './parts';
 
 // The small things. Each one stands above its own few words and does one thing.
 
@@ -420,15 +420,132 @@ const mistbound: Make = ({ kit, sound, calm }) => {
         sound.tok(0.7),
       );
     },
-    step(dt, time) {
+    step(dt) {
       jump.step(dt);
-      if (!calm)
-        legs.forEach((leg, i) => (leg.position.z = Math.sin(time * 4 + i * Math.PI) * 0.02));
+      legs.forEach((leg, i) => (leg.position.z = jump.flying ? (i ? 0.05 : -0.05) : 0));
+    },
+  };
+};
+
+// Eight lamps that count in binary
+const archmaster: Make = ({ kit, sound }) => {
+  const g = new THREE.Group();
+  crate(kit, g, 2.6, 0.75, 0.9);
+  let count = 5;
+  const look = screen(
+    g,
+    2.3,
+    0.46,
+    (c, w, h) => {
+      c.fillStyle = '#14100e';
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = '#fff4e6';
+      c.textAlign = 'center';
+      c.font = `600 ${h * 0.56}px ${type.text}`;
+      c.fillText(`${count.toString(2).padStart(8, '0')} = ${count}`, w / 2, h * 0.7);
+    },
+    640,
+  );
+  look.mesh.position.set(0, 0.38, 0.465);
+  const off = matte('#4a4441');
+  const lamps = Array.from({ length: 8 }, (_, i) => ({
+    mesh: add(rod(0.11, 0.12, 22), off, g, 0.98 - i * 0.28, 0.75 + THICK + 0.05, 0),
+    hop: new Spring(0, 260, 12),
+  }));
+  const light = () =>
+    lamps.forEach(({ mesh }, i) => (mesh.material = (count >> i) & 1 ? kit.orange : off));
+  light();
+  return {
+    group: g,
+    name: 'Add one',
+    play() {
+      const was = count;
+      count = (count + 1) % 256;
+      lamps.forEach(({ hop }, i) => {
+        if (((was ^ count) >> i) & 1) hop.speed = 4;
+      });
+      light();
+      look.redraw();
+      sound.click();
+    },
+    step(dt) {
+      for (const { mesh, hop } of lamps)
+        mesh.position.y = 0.8 + THICK + Math.abs(hop.step(dt)) * 0.7;
+    },
+  };
+};
+
+// Three days with the same budget each. What's left of one goes to the next.
+const runway: Make = ({ kit, sound }) => {
+  const g = new THREE.Group();
+  crate(kit, g, 2.6, 0.45, 1);
+  const days = ['Mon', 'Tue', 'Wed'].map((day, i) => {
+    const x = (i - 1) * 0.82;
+    pencil(g, day, 0.27, { align: 'center', tilt: 0 }).position.set(x, 0.22, 0.51);
+    for (let k = 0; k < 2; k++) coin(kit, g, 0.25).position.set(x, 0.55 + k * 0.075, 0);
+    return new THREE.Vector3(x, 0.7, 0);
+  });
+  const left = coin(kit, g, 0.25);
+  left.position.copy(days[0]);
+  const hop = new Throw(left);
+  let day = 0;
+  return {
+    group: g,
+    name: 'Save it for the next day',
+    play() {
+      if (hop.flying) return;
+      day = (day + 1) % days.length;
+      hop.go(days[day], 0.55, 0.45, () => sound.coin());
+    },
+    step: (dt) => hop.step(dt),
+  };
+};
+
+const guides: Make = ({ kit, sound }) => {
+  const g = new THREE.Group();
+  const lean = group(g, 0, 0.1, 0.15);
+  lean.rotation.x = -Math.PI / 2 + 0.5;
+  add(box(2.6, 1.6, 0.05), kit.orange, lean, 0, 0.55, -0.04);
+  const paper = (to: THREE.Object3D, words: string, x: number, back = false) => {
+    const side = group(to, x, 0.55, 0);
+    if (back) side.rotation.y = Math.PI;
+    if (words) pencil(side, words, 0.27, { align: 'center', tilt: 0 }).position.set(0, 0.42, 0.024);
+    for (let i = 0; i < 4; i++)
+      add(
+        box(i === 3 ? 0.5 : 0.85, 0.035, 0.004),
+        kit.black,
+        side,
+        i === 3 ? -0.17 : 0,
+        0.12 - i * 0.18,
+        0.022,
+      );
+  };
+  for (const s of [-1, 1]) add(box(1.22, 1.46, 0.04), kit.plain, lean, s * 0.62, 0.55, 0);
+  paper(lean, '', -0.62);
+  paper(lean, 'Direct Debit', 0.62);
+  // The one page that turns
+  const page = group(lean, 0, 0, 0.03);
+  add(box(1.2, 1.44, 0.02), kit.plain, page, 0.61, 0.55, 0);
+  paper(page, 'DeepLink', 0.61);
+  paper(page, '', 0.61, true);
+  const turn = new Spring(0, 60, 13);
+  return {
+    group: g,
+    name: 'Turn the page',
+    play() {
+      turn.to = turn.to ? 0 : 1;
+      sound.slide();
+    },
+    step(dt) {
+      page.rotation.y = -Math.PI * Math.min(1, Math.max(0, turn.step(dt)));
     },
   };
 };
 
 const toys: Record<string, Make> = {
+  archmaster,
+  runway,
+  'scb-api-guides': guides,
   uniloom,
   'create-adorex': createAdorex,
   social,

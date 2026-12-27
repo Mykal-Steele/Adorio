@@ -454,7 +454,7 @@ export function createCheckin(bench: Bench): Machine {
     if (on === reader.online()) return;
     reader.network(on);
     sound.click();
-    say(on ? 'Back online.' : 'No WiFi now. Try a card.');
+    say(on ? 'The WiFi’s back on.' : 'The WiFi’s off, so the box can’t reach the server.');
     buttons();
   }
 
@@ -472,32 +472,28 @@ export function createCheckin(bench: Bench): Machine {
         if (card.id === 'blue') damage.taps++;
         say(
           card.id === 'blue'
-            ? 'You’re in. Now try to get in twice.'
-            : 'The red one’s in too. Two cards, two people.',
+            ? 'Checked in. A second tap with the same card doesn’t count.'
+            : 'The red card is checked in too.',
         );
       } else if (got === 'already') {
         sound.strict();
         show('already');
         if (card.id === 'blue') damage.taps++;
-        say(
-          damage.taps > 3
-            ? 'Tap all day if you want. You’re one person.'
-            : 'It knows you. The second tap doesn’t count.',
-        );
+        say('This card is already checked in, so the tap doesn’t count.');
       } else if (got === 'offline') {
         sound.sad();
         show('offline');
-        say('It can’t ask the server, so it won’t guess. And that’s the sad sound.');
+        say(
+          'It can’t reach the server, so nobody gets checked in. That’s the sound for no network.',
+        );
       } else {
         sound.ping();
         show('code');
-        say(
-          'It’s never seen this card, so you get a code to sign up with. You could really scan it.',
-        );
+        say('This card is new, so the box shows a QR code to sign up with on your phone.');
         later(() => {
           sound.happy();
           show('signed');
-          say('Somebody signed up on their phone, and the box noticed by itself.');
+          say('Signed up on the phone, and the box turned green by itself.');
           later(() => show('waiting'), 3600);
         }, 6500);
       }
@@ -608,7 +604,7 @@ export function createCheckin(bench: Bench): Machine {
       press: () => {
         lidOpen.to = lidOpen.to ? 0 : 1;
         sound.slide();
-        if (lidOpen.to) say('Most of these go to the touch screen. That was the hard part.');
+        if (lidOpen.to) say('Most of these wires go to the touch screen. That was the hard part.');
       },
     },
   ];
@@ -630,7 +626,7 @@ export function createCheckin(bench: Bench): Machine {
       const moved = was.distanceToSquared(plug.position) > 1e-6;
       plug.rotation.z = plugTurn.step(dt);
       lead.b.copy(plug.position).add(p.set(0.16, 0.1, 0));
-      lead.step(moved || plugHeld);
+      lead.step(moved);
       const on = reader.online();
       lights.forEach((light, i) => {
         (light.material as THREE.MeshStandardMaterial).emissiveIntensity = on ? 1.6 + i * 0.3 : 0;

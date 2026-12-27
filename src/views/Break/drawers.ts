@@ -118,7 +118,7 @@ export function createDrawers(bench: Bench): Machine {
       slot.hold.add(mesh);
       return {
         mesh,
-        name: () => (slot.name ? `Open ${slot.name}` : 'Nothing in it yet'),
+        name: () => (slot.name ? `Open ${slot.name}` : 'Empty'),
         quiet: true,
         press: () => pull(i),
         drag(at) {

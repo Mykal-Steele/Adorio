@@ -18,7 +18,7 @@ import type { Bench, Machine } from './machine';
 import { carried, coin, hitBox, Throw } from './parts';
 import { noDamage } from './rules';
 
-// Night. A tray with whatever you broke on the way down, and the light switch.
+// Night. A tray with whatever broke on the way down, and the light switch.
 
 export function createEnd(bench: Bench): Machine {
   const { kit, sound, calm, narrow, damage, lamp, say, offer, saved, mend } = bench;
@@ -33,7 +33,7 @@ export function createEnd(bench: Bench): Machine {
   bed.rotation.x = -Math.PI / 2;
   bed.position.y = 0.02;
   bed.material = new THREE.MeshStandardMaterial({ color: '#3d5157', roughness: 0.95 });
-  const label = pencil(tray, 'things you broke', 0.32, { tilt: -0.01 });
+  const label = pencil(tray, 'broken parts', 0.32, { tilt: -0.01 });
   label.position.set(-W / 2 + 0.2, 0.21, D / 2 + 0.01);
 
   interface Piece {
@@ -77,12 +77,6 @@ export function createEnd(bench: Bench): Machine {
   ring.rotation.x = Math.PI / 2;
   ring.scale.set(0.86, 1.12, 1);
 
-  const money = piece(() => damage.fake > 0, 0.35, 0.35, 0);
-  coin(kit, money, 0.26);
-  const second = coin(kit, money, 0.26);
-  second.position.set(0.3, 0.06, 0.14);
-  second.rotation.set(0.22, 0, -0.1);
-
   const card = piece(() => damage.taps > 1, -1.3, 0.62, -0.3);
   add(
     box(1.05, 0.04, 0.66),
@@ -107,7 +101,7 @@ export function createEnd(bench: Bench): Machine {
   win.rotation.x = -Math.PI / 2;
   win.position.set(0, THICK + 0.01, 0.04);
 
-  const nothing = pencil(tray, 'nothing yet', 0.4, {
+  const nothing = pencil(tray, 'empty', 0.4, {
     align: 'center',
     colour: '#d5dcdc',
     tilt: -0.06,
@@ -148,7 +142,7 @@ export function createEnd(bench: Bench): Machine {
     lamp.on = !lamp.on;
     tip.to = lamp.on ? 0.22 : -0.22;
     sound.relay();
-    say(lamp.on ? '' : 'Good night.');
+    say('');
     buttons();
   }
   function fix() {
@@ -157,7 +151,7 @@ export function createEnd(bench: Bench): Machine {
     mend();
     sound.tape();
     saved();
-    say('Good as new. Nobody has to know.');
+    say('Everything on the table works again.');
     buttons();
   }
   buttons();

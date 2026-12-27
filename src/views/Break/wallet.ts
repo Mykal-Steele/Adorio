@@ -16,33 +16,35 @@ import {
   THICK,
 } from './kit';
 import type { Bench, Machine } from './machine';
-import { button, carried, coin, hitBox, Throw } from './parts';
-import { sendTwo } from './rules';
+import { carried, coin, hitBox, Throw } from './parts';
+import { createPurse, FULL, TOP_UP } from './rules';
 
-// A wallet with ten coins in it. Two payments leave at the same moment, both read the same
-// number, and the number and the coins stop agreeing.
+// The city wallet: a tray of 10 baht coins and the balance behind it. A phone with a QR code
+// tops it up, and the coins go to a friend or to the metro.
 
-const PAY = 10;
+const EACH = 10;
+const SEND = 20;
+const FARE = 30;
+const SEATS = FULL / EACH;
+
+// Where a coin is: in the tray, with the friend or the metro, or put away
+type Where = 'tray' | 'away' | 0 | 1;
 
 export function createWallet(bench: Bench): Machine {
-  const { kit, sound, calm, narrow, damage, say, offer, saved, wait, shake } = bench;
+  const { kit, sound, calm, narrow, say, offer, wait } = bench;
   const root = new THREE.Group();
   const g = group(root, 0, 0, narrow ? -0.35 : 0.1);
-
-  let says = 100;
-  let coins = 10;
-  let queued = false;
+  const purse = createPurse();
   let busy = false;
-  let wrong = false;
 
-  // The wallet: a tray, and the number standing up behind it
-  const purse = group(g, 0, 0, narrow ? -1.5 : -1.05);
+  // The tray, and the balance standing up behind it
+  const tray = group(g, 0, 0, narrow ? -1.5 : -1.05);
   const W = 3.3;
-  crate(kit, purse, W, 0.42, 1.5, { lid: false });
-  const bed = panel(kit, purse, rect(W - 0.1, 1.4));
+  crate(kit, tray, W, 0.42, 1.5, { lid: false });
+  const bed = panel(kit, tray, rect(W - 0.1, 1.4));
   bed.rotation.x = -Math.PI / 2;
   bed.position.y = 0.1;
-  const back = group(purse, 0, 0.1, -0.78);
+  const back = group(tray, 0, 0.1, -0.78);
   back.rotation.x = -0.3;
   panel(kit, back, rect(W, 1.75, 0, 0.87));
   bead(kit, back, [-W / 2, 0.36, 0.08], [W / 2, 0.36, 0.08], 0.05);
@@ -56,61 +58,122 @@ export function createWallet(bench: Bench): Machine {
       c.fillStyle = '#14100e';
       c.fillRect(0, 0, w, h);
       c.textAlign = 'center';
-      c.fillStyle = wrong ? '#ff4b3a' : '#fff4e6';
-      c.font = `400 ${h * 0.86}px ${type.cut}`;
-      c.fillText(String(says), w / 2, h * 0.82);
+      c.fillStyle = '#fff4e6';
+      c.font = `600 ${h * 0.6}px ${type.text}`;
+      c.fillText(`฿${purse.balance()}`, w / 2, h * 0.71);
     },
     640,
   );
   face.mesh.position.set(0, 1.13, THICK + 0.01);
   const jump = new Spring(1, 260, 12);
-  const label = pencil(back, 'wallet 19', 0.19, { tilt: -0.02 });
-  label.position.set(-1.25, 0.46, THICK + 0.005);
 
-  const spots = Array.from({ length: 10 }, (_, i) => {
-    const x = -1.24 + (i % 5) * 0.62;
-    return new THREE.Vector3(x, 0.24, purse.position.z + (i < 5 ? -0.27 : 0.33));
-  });
-  const money = spots.map((spot) => {
-    const mesh = coin(kit, g, 0.25);
-    mesh.position.copy(spot);
-    return { mesh, throw: new Throw(mesh), spot, in: true };
-  });
+  // Two layers of ten
+  const seats = Array.from(
+    { length: SEATS },
+    (_, i) =>
+      new THREE.Vector3(
+        -1.24 + (i % 5) * 0.62,
+        i < 10 ? 0.24 : 0.38,
+        tray.position.z + (i % 10 < 5 ? -0.27 : 0.33),
+      ),
+  );
 
-  // The two who get paid
+  // Who gets paid
   const X = narrow ? 1.6 : 3.0;
-  const shopZ = narrow ? 1.5 : 0.1;
-  const shops = ['noodles', 'the bus'].map((name, i) => {
-    const at = group(g, (i ? 1 : -1) * X, 0, shopZ);
+  const shops = [
+    { name: 'a friend', cost: SEND },
+    { name: 'the metro', cost: FARE },
+  ].map(({ name, cost }, i) => {
+    const at = group(g, (i ? 1 : -1) * X, 0, narrow ? 1.75 : 0.1);
     if (!narrow) at.rotation.y = i ? -0.16 : 0.16;
     crate(kit, at, 1.55, 0.72, 1.15, { lid: false });
     const shelf = panel(kit, at, rect(1.45, 1.05));
     shelf.rotation.x = -Math.PI / 2;
     shelf.position.y = 0.42;
-    pencil(at, name, 0.31, { align: 'center' }).position.set(0, 0.36, 0.585);
-    return { at, got: 0 };
+    pencil(at, name, 0.33, { align: 'center' }).position.set(0, 0.36, 0.585);
+    return { at, cost, got: 0 };
   });
 
-  // What each payment works out for itself
-  const notes = [0, 1].map((i) => {
+  const pal = group(shops[0].at, 0, 0.7, -0.62);
+  add(new THREE.SphereGeometry(0.27, 26, 20), kit.plain, pal, 0, 0.74, 0);
+  add(new THREE.CapsuleGeometry(0.3, 0.3, 8, 22), kit.orange, pal, 0, 0.18, 0).scale.z = 0.7;
+  const nod = new Spring(0, 240, 9);
+
+  // It leaves when somebody has paid
+  const rail = group(shops[1].at, 0, 0.72, -0.62);
+  add(box(1.9, 0.05, 0.3), kit.black, rail, 0, 0.02, 0);
+  const train = group(rail, 0, 0.06, 0);
+  add(box(1.5, 0.56, 0.34), kit.plain, train, 0, 0.32, 0);
+  add(box(1.51, 0.1, 0.35), kit.orange, train, 0, 0.16, 0);
+  for (let i = 0; i < 4; i++) add(box(0.22, 0.2, 0.36), kit.black, train, -0.54 + i * 0.36, 0.4, 0);
+  const ride = new Spring(0, 60, 10);
+
+  // The phone with the QR code. The pattern is only for show, a camera finds nothing in it.
+  const phone = group(g, 0, 0, narrow ? 1.3 : 1.55);
+  const flat = group(phone, 0, 0.2, 0);
+  flat.rotation.x = -Math.PI / 2 + 0.32;
+  add(box(1.12, 1.62, 0.1), kit.black, flat);
+  const { map } = paint(330, 480, (c, w, h) => {
+    const n = 21;
+    const k = 264 / n;
+    const left = (w - 264) / 2;
+    const top = 98;
+    const corners = [
+      [0, 0],
+      [n - 7, 0],
+      [0, n - 7],
+    ];
+    const square = (colour: string, x: number, y: number, side: number) => {
+      c.fillStyle = colour;
+      c.fillRect(left + x * k, top + y * k, side * k + 0.5, side * k + 0.5);
+    };
+    c.fillStyle = '#fbfaf6';
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = '#17386b';
+    c.fillRect(0, 0, w, 74);
+    c.textAlign = 'center';
+    c.fillStyle = '#fff';
+    c.font = `600 40px ${type.text}`;
+    c.fillText('PromptPay', w / 2, 52);
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        if (corners.some(([a, b]) => x >= a - 1 && x < a + 8 && y >= b - 1 && y < b + 8)) continue;
+        if ((x * 7 + y * 13 + x * y * 3) % 5 < 2) square('#111', x, y, 1);
+      }
+    for (const [a, b] of corners) {
+      square('#111', a, b, 7);
+      square('#fbfaf6', a + 1, b + 1, 5);
+      square('#111', a + 2, b + 2, 3);
+    }
+    c.fillStyle = '#111';
+    c.font = `600 54px ${type.text}`;
+    c.fillText(`+ ฿${TOP_UP}`, w / 2, 440);
+  });
+  add(
+    new THREE.PlaneGeometry(1, 1.455),
+    new THREE.MeshBasicMaterial({ map, toneMapped: false }),
+    flat,
+    0,
+    0,
+    0.054,
+  ).castShadow = false;
+  const dip = new Spring(0, 420, 18);
+
+  // A slip for each payment while it waits for its turn
+  const slips = [SEND, FARE].map((cost, i) => {
     const at = group(g);
-    const home: [number, number, number] = narrow
-      ? [(i ? 1 : -1) * 1.17, 0.12, -0.33]
-      : [(i ? 1 : -1) * 0.92, 0.05, 0.62];
-    let words = '';
-    const { map, redraw } = paint(512, 190, (c, w, h) => {
+    const words = paint(512, 190, (c, w, h) => {
       c.fillStyle = '#fbfaf6';
       c.fillRect(0, 0, w, h);
       c.textAlign = 'center';
       c.fillStyle = '#35353a';
-      c.font = `${words.length > 8 ? 112 : 132}px ${type.pencil}`;
-      c.fillText(words, w / 2, h * 0.7);
+      c.font = `120px ${type.pencil}`;
+      c.fillText(`take ${cost}`, w / 2, h * 0.7);
     });
-    const slip = add(box(1.7, 0.05, 0.63), kit.plain, at);
-    slip.position.y = 0;
+    add(box(1.5, 0.05, 0.56), kit.plain, at);
     const top = add(
-      new THREE.PlaneGeometry(1.7, 0.63),
-      new THREE.MeshStandardMaterial({ map, roughness: 0.7 }),
+      new THREE.PlaneGeometry(1.5, 0.56),
+      new THREE.MeshStandardMaterial({ map: words.map, roughness: 0.7 }),
       at,
       0,
       0.027,
@@ -118,265 +181,190 @@ export function createWallet(bench: Bench): Machine {
     );
     top.rotation.x = -Math.PI / 2;
     top.castShadow = false;
-    const spring = new Spring3(new THREE.Vector3(...home), 150, 16);
-    const size = new Spring(0, 220, 17);
-    const tilt = new Spring(0, 150, 15);
+    const home = [(i ? 1 : -1) * (narrow ? 1.75 : 1.55), 0.05, narrow ? 0.2 : 0.75] as const;
     return {
       at,
       home,
-      spring,
-      size,
-      tilt,
-      write(text: string) {
-        words = text;
-        redraw();
-      },
+      spring: new Spring3(new THREE.Vector3(...home), 150, 16),
+      size: new Spring(0, 220, 17),
     };
   });
 
-  // The gate that lets one payment through at a time
-  const gate = group(g);
-  const gw = 2.1;
-  for (const side of [-1, 1]) {
-    const post = panel(kit, gate, rect(0.3, 0.52, 0, 0.26));
-    post.position.set((side * gw) / 2, 0, -0.03);
-  }
-  const beam = panel(kit, gate, rect(gw + 0.42, 0.42, 0, 0.5));
-  beam.position.z = 0.03;
-  pencil(gate, 'one at a time', 0.29, { align: 'center', tilt: 0.01 }).position.set(
-    0.12,
-    0.46,
-    0.11,
-  );
-  const strip = add(box(0.34, 0.46, 0.03), kit.orange, gate, -gw / 2 - 0.02, 0.5, 0.1);
-  strip.rotation.z = 0.08;
-  const gateUp: [number, number, number] = narrow ? [0, 0, -0.4] : [0, 0, 0.12];
-  const gateAway: [number, number, number] = narrow ? [0.1, 0.09, 2.75] : [2.75, 0.09, 1.75];
-  const gateAt = new Spring3(new THREE.Vector3(...gateAway), 110, 13);
-  const gateLie = new Spring(-Math.PI / 2, 110, 12);
-
-  const go = button(kit, g, {
-    w: narrow ? 1.05 : 2.1,
-    d: 0.8,
-    label: narrow ? 'pay' : 'pay both',
-    size: 0.42,
+  const coins = Array.from({ length: SEATS + 14 }, (_, i) => {
+    const mesh = coin(kit, g, 0.25);
+    const here = i < purse.balance() / EACH;
+    const lies = (seats[i] ?? seats[0]).clone();
+    mesh.position.copy(lies);
+    mesh.visible = here;
+    const where: Where = here ? 'tray' : 'away';
+    return { mesh, throw: new Throw(mesh), where: where as Where, lies, spent: 0 };
   });
-  go.group.position.set(narrow ? 0 : 0, 0, narrow ? 1.5 : 1.95);
+  let spent = 0;
+  const inTray = () => coins.filter((c) => c.where === 'tray');
 
-  const number = (n: number, bad = false) => {
-    says = n;
-    wrong = bad;
+  const number = () => {
     face.redraw();
     jump.speed = 5;
   };
 
-  function buttons() {
-    if (coins < 2) offer('Fill it up again');
-    else offer('Send both at once', queued ? 'Take the gate away' : 'Make them take turns');
-  }
-
-  function pay(to: number) {
-    const from = money.filter((m) => m.in)[to === 0 ? 0 : money.filter((m) => m.in).length - 1];
-    if (!from) return;
-    from.in = false;
-    coins--;
+  function give(c: (typeof coins)[number], to: 0 | 1) {
     const shop = shops[to];
     const n = shop.got++;
-    const land = new THREE.Vector3(-0.42 + (n % 3) * 0.42, 0.52, -0.2 + Math.floor(n / 3) * 0.4)
+    c.where = to;
+    c.spent = ++spent;
+    c.lies
+      .set(-0.42 + (n % 3) * 0.42, 0.52 + Math.floor((n % 12) / 6) * 0.13, n % 6 < 3 ? -0.2 : 0.2)
       .applyEuler(shop.at.rotation)
       .add(shop.at.position);
-    lies.set(from.mesh, land.clone());
-    from.throw.go(land, 1.5, calm ? 0.01 : 0.62, () => sound.coin());
+    c.throw.go(c.lies, 1.5, calm ? 0.01 : 0.62, () => sound.coin());
   }
 
-  // Back to where it was: its place in the wallet, or the shop it was paid to
-  const lies = new Map<THREE.Object3D, THREE.Vector3>();
-
-  const slam = (i: number) => {
-    const note = notes[i];
-    note.spring.go(i ? 0.55 : -0.55, 1.15, purse.position.z - 0.55);
-    note.tilt.to = 1.2;
-    note.size.to = 0;
-  };
-  const lay = (i: number, text: string) => {
-    const note = notes[i];
-    note.spring.set(...note.home);
-    note.tilt.set(0);
-    note.size.to = 1;
-    note.write(text);
-  };
+  function pay(to: 0 | 1) {
+    const { cost } = shops[to];
+    if (!purse.pay(cost)) {
+      say(`There’s only ฿${purse.balance()} left. Top it up first.`);
+      sound.tok(0.6);
+      return false;
+    }
+    // From the end of the tray, so the ones that stay don't have to move
+    inTray()
+      .sort((a, b) => a.lies.y - b.lies.y || a.lies.z - b.lies.z || a.lies.x - b.lies.x)
+      .slice(-cost / EACH)
+      .forEach((c) => give(c, to));
+    number();
+    wait(() => {
+      if (to) ride.to = 1;
+      else nod.speed = 4;
+    }, 700);
+    if (to) wait(() => (ride.to = 0), 2600);
+    return true;
+  }
 
   function send() {
+    if (!busy && pay(0)) say(`Sent ฿${SEND} to a friend.`);
+  }
+  function travel() {
+    if (!busy && pay(1)) say(`Paid ฿${FARE} for the metro.`);
+  }
+
+  function topUp() {
     if (busy) return;
-    const result = sendTwo(says, PAY, queued);
-    if (!result || coins < 2) {
-      say('There aren’t two payments left in there.');
+    dip.speed = 5;
+    if (!purse.topUp()) {
+      say('The wallet is full. Send some of it first.');
       sound.tok(0.6);
-      buttons();
       return;
     }
+    sound.ping();
+    const free = seats.filter((seat) => !inTray().some((c) => c.lies.distanceTo(seat) < 0.05));
+    for (let i = 0; i < TOP_UP / EACH; i++) {
+      // When none are put away, the ones spent longest ago come back
+      const [c] = coins
+        .filter((one) => one.where !== 'tray')
+        .sort(
+          (a, b) => Number(b.where === 'away') - Number(a.where === 'away') || a.spent - b.spent,
+        );
+      c.where = 'tray';
+      c.mesh.visible = true;
+      c.mesh.position.set(0, 0.35, phone.position.z);
+      c.lies.copy(free[i]);
+      c.throw.go(c.lies, 1.1 + i * 0.08, calm ? 0.01 : 0.5 + i * 0.07, () => sound.coin());
+    }
+    number();
+    say(`Topped up ฿${TOP_UP} with a PromptPay QR code.`);
+  }
+
+  // Both payments arrive together, and the database takes them one after the other
+  function both() {
+    if (busy) return;
+    while (purse.balance() < SEND + FARE) topUp();
     busy = true;
-    go.tap();
-    sound.click();
-    const before = says;
-    if (queued) {
-      say('The first one goes through. The second one waits.');
-      const one = (i: number, at: number) => {
-        wait(() => {
-          lay(i, `take ${PAY} off`);
+    const from = purse.balance();
+    say('Two payments reach the wallet at the same moment.');
+    slips.forEach((slip, i) => {
+      slip.spring.set(...slip.home);
+      slip.size.to = 1;
+      wait(
+        () => {
+          slip.spring.go(i ? 0.5 : -0.5, 1.1, tray.position.z - 0.5);
+          slip.size.to = 0;
           sound.slide();
-        }, at);
-        wait(() => slam(i), at + 750);
-        wait(() => {
-          sound.stamp();
-          number(before - PAY * (i + 1));
-          pay(i);
-        }, at + 980);
-      };
-      one(0, 100);
-      one(1, 1500);
-      wait(() => {
-        busy = false;
-        say(`${result.after} on the screen, ${coins} coins in the tray. That’s how it should be.`);
-        buttons();
-      }, 3300);
-      return;
-    }
-    say('Both of them look at the wallet…');
-    notes.forEach((_, i) => {
-      lay(i, `it says ${before}`);
-      wait(() => lay(i, `${before} − ${PAY} = ${before - PAY}`), 1150);
-      wait(() => slam(i), 2300);
+        },
+        1000 + i * 1300,
+      );
       wait(
         () => {
           sound.stamp();
-          number(result.after, true);
-          pay(i);
+          pay(i as 0 | 1);
         },
-        2540 + i * 140,
+        1300 + i * 1300,
       );
     });
-    sound.slide();
     wait(() => {
       busy = false;
-      shake(0.25);
-      damage.fake += result.wrongBy;
-      saved();
       say(
-        `The screen says ${result.after}. The tray says ${coins * PAY}. Both shops got paid, and you made ฿${says - coins * PAY} out of nothing.`,
+        `The database took them one after the other, so both count: ${from} − ${SEND} − ${FARE} = ${from - SEND - FARE}.`,
       );
-      buttons();
-    }, 3500);
+    }, 3600);
   }
 
-  function fill() {
-    coins = 10;
-    shops.forEach((shop) => (shop.got = 0));
-    money.forEach((m) => {
-      if (m.in) return;
-      m.in = true;
-      m.throw.go(m.spot, 1.2, calm ? 0.01 : 0.55);
-    });
-    sound.coin();
-    number(100);
-  }
-
-  function turns(on: boolean) {
-    if (busy || on === queued) return;
-    queued = on;
-    gateAt.go(...(on ? gateUp : gateAway));
-    gateLie.to = on ? 0 : -Math.PI / 2;
-    wait(() => {
-      sound.clack(0.7);
-      shake(0.2);
-    }, 380);
-    fill();
-    say(
-      on
-        ? 'Filled up again, and now the database takes them one after the other. Send two.'
-        : 'Gate’s gone, wallet’s full. Good luck.',
-    );
-    buttons();
-  }
-
-  buttons();
-  gate.position.set(...gateAway);
+  offer(`Top up ฿${TOP_UP}`, `Send ฿${SEND}`, 'Pay for the metro');
 
   return {
     group: root,
-    size: narrow ? [5.3, 6.2, 1.7] : [7.7, 5, 2],
+    size: narrow ? [5.3, 6.4, 1.7] : [7.7, 5, 2],
     hits: [
-      { mesh: go.mesh, name: () => 'Pay both', press: send },
-      {
-        mesh: hitBox(gw + 0.7, 1.4, 0.7, gate, 0, 0.4, 0),
-        name: () => (queued ? 'Take it away' : 'Put it in front of the wallet'),
-        press: () => turns(!queued),
-        touch: 'any',
-        drag(at) {
-          if (busy) return;
-          const [x, y, z] = carried(g, at, 0.3);
-          gateAt.go(x, y, z);
-          gateLie.to = Math.hypot(x - gateUp[0], z - gateUp[2]) < 1.3 ? 0 : -Math.PI / 2;
-        },
-        drop() {
-          if (busy) return;
-          const { x, z } = gateAt.at;
-          const there = Math.hypot(x - gateUp[0], z - gateUp[2]) < 1.3;
-          if (there !== queued) return turns(there);
-          gateAt.go(...(queued ? gateUp : gateAway));
-          gateLie.to = queued ? 0 : -Math.PI / 2;
-        },
-      },
-      ...money.map((m) => ({
-        mesh: m.mesh,
-        name: () => (busy ? null : 'Take one'),
+      { mesh: hitBox(1.2, 0.6, 1.7, phone, 0, 0.2, 0), name: () => 'Top up', press: topUp },
+      ...shops.map((shop, i) => ({
+        mesh: hitBox(1.6, 1.5, 1.4, shop.at, 0, 0.7, -0.1),
+        name: () => (i ? 'Pay for the metro' : `Send ฿${SEND}`),
+        press: i ? travel : send,
+      })),
+      ...coins.map((c) => ({
+        mesh: c.mesh,
+        name: () => (busy || c.where !== 'tray' ? null : 'Pay with it'),
         touch: 'any' as const,
         drag(at: THREE.Vector3) {
-          if (!m.throw.flying && !busy) m.mesh.position.set(...carried(g, at, 0.7));
+          if (c.where === 'tray' && !c.throw.flying && !busy)
+            c.mesh.position.set(...carried(g, at, 0.7));
         },
         drop() {
-          if (m.throw.flying || busy) return;
-          const shop = shops.find((one) => m.mesh.position.distanceTo(one.at.position) < 1.4);
-          say(
-            shop
-              ? 'That’s cash. In here it only counts when the wallet knows about it.'
-              : 'Put it back, that’s somebody’s lunch.',
-          );
-          m.throw.go(m.in ? m.spot : (lies.get(m.mesh) ?? m.spot), 0.9, 0.45, () => sound.coin());
+          if (c.where !== 'tray' || c.throw.flying || busy) return;
+          const to = shops.findIndex((one) => c.mesh.position.distanceTo(one.at.position) < 1.5);
+          if (to < 0) return c.throw.go(c.lies, 0.9, 0.45, () => sound.coin());
+          purse.pay(EACH);
+          give(c, to as 0 | 1);
+          number();
+          say(to ? `Paid ฿${EACH} to the metro.` : `Sent ฿${EACH} to a friend.`);
         },
-        press: () => {
-          if (m.throw.flying) return;
+        press() {
+          if (c.where !== 'tray' || c.throw.flying) return;
           sound.coin();
-          m.throw.go(m.mesh.position.clone(), 0.5, 0.4);
+          c.throw.go(c.lies, 0.5, 0.4);
         },
       })),
     ],
     step(dt) {
-      go.step(dt);
-      money.forEach((m) => m.throw.step(dt));
+      coins.forEach((c) => c.throw.step(dt));
       const s = 1 + (jump.step(dt) - 1) * 0.35;
       face.mesh.scale.setScalar(Math.min(1.12, Math.max(0.9, s)));
-      for (const note of notes) {
-        note.at.position.copy(note.spring.step(dt));
-        note.at.rotation.x = note.tilt.step(dt);
-        const k = note.size.step(dt);
-        note.at.visible = k > 0.02;
-        note.at.scale.setScalar(Math.max(0.01, k));
+      pal.rotation.x = nod.step(dt) * 0.4;
+      train.position.x = ride.step(dt) * 1.15;
+      phone.position.y = -Math.max(0, dip.step(dt)) * 0.08;
+      for (const slip of slips) {
+        slip.at.position.copy(slip.spring.step(dt));
+        const k = slip.size.step(dt);
+        slip.at.visible = k > 0.02;
+        slip.at.scale.setScalar(Math.max(0.01, k));
       }
-      gate.position.copy(gateAt.step(dt));
-      gate.rotation.x = gateLie.step(dt);
     },
     act(name) {
-      if (name === 'Send both at once') send();
-      else if (name === 'Fill it up again') {
-        fill();
-        say('Full again. Ten coins, and it says 100.');
-        buttons();
-      } else turns(!queued);
+      if (name.startsWith('Top up')) topUp();
+      else if (name.startsWith('Send')) send();
+      else travel();
     },
     tell(part) {
-      if (part === 0 && !busy && !queued && coins === 10) send();
-      if (part === 1 && !queued) turns(true);
+      if (part === 2) both();
     },
   };
 }

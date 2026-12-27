@@ -157,7 +157,7 @@ export function createSleeper(bench: Bench): Machine {
   const bed = panel(kit, tray, rect(2.8, 1.2));
   bed.rotation.x = -Math.PI / 2;
   bed.position.y = 0.02;
-  pencil(tray, 'my money', 0.27).position.set(-1.3, 0.18, 0.66);
+  pencil(tray, 'cost', 0.27).position.set(-1.3, 0.18, 0.66);
   const money = Array.from({ length: 30 }, (_, i) => {
     const mesh = coin(kit, g, 0.19);
     const layer = Math.floor(i / 15);
@@ -220,7 +220,7 @@ export function createSleeper(bench: Bench): Machine {
     pull.to = 0.75;
     sound.relay();
     wake(true);
-    say('Eyes open, nobody using it. Watch my money.');
+    say('Left on all day, even when nobody uses it.');
     buttons();
   }
   function letGo() {
@@ -236,16 +236,16 @@ export function createSleeper(bench: Bench): Machine {
     bill.redraw();
     say(
       minute >= MONTH
-        ? 'That’s the month. $60, and nobody ran a single line.'
+        ? 'A whole month left on costs about $60.'
         : cost > 0
-          ? `Back to sleep. That was $${cost} in ${Math.floor(minute / DAY) + 1} days, for nothing.`
+          ? `Off again. That was $${cost} for ${Math.floor(minute / DAY) + 1} days left on.`
           : 'Back to sleep. That was quick.',
     );
     buttons();
   }
   function run() {
     if (doing === 'held') {
-      say('It’s awake already, so it ran right away. You’re paying for that.');
+      say('It was already on, so the code ran right away.');
       go.tap();
       return;
     }
@@ -257,7 +257,7 @@ export function createSleeper(bench: Bench): Machine {
     left = 30;
     runner.run();
     wake(true);
-    say('Somebody needs it, so it wakes up. The real one took 24 seconds.');
+    say('A student opened a problem, so it turns on. The real one took 24 seconds.');
     buttons();
   }
   function month() {
@@ -265,7 +265,7 @@ export function createSleeper(bench: Bench): Machine {
     doing = 'month';
     pull.to = -0.25;
     sound.click();
-    say('It only opens its eyes when the class does.');
+    say('A month of classes. It only turns on when a student needs it.');
     buttons();
   }
 
@@ -292,7 +292,6 @@ export function createSleeper(bench: Bench): Machine {
           if (doing !== 'sleeping') return;
           open.speed = 5;
           sound.tok(0.6);
-          say('It looked at you and went back to sleep.');
         },
       },
     ],
@@ -313,7 +312,7 @@ export function createSleeper(bench: Bench): Machine {
           spent = true;
           wake(false);
           bill.redraw();
-          say('30 minutes, no more code, asleep again. That cost 11 cents.');
+          say('30 minutes without a run, so it turned itself off. That cost 11 cents.');
           buttons();
         }
       } else if (doing === 'month') {
@@ -333,7 +332,7 @@ export function createSleeper(bench: Bench): Machine {
           spent = true;
           wake(false);
           bill.redraw();
-          say('Same month, same class. $6.');
+          say('The same class for a month costs about $6.');
           buttons();
         }
       }

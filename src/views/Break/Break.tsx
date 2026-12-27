@@ -2,11 +2,12 @@
 
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { certificates, community, jobs } from '@/views/facts/facts';
 import { fontsReady } from './fonts';
-import { farewell, noDamage, readDamage, type Damage } from './rules';
+import { noDamage, readDamage, type Damage } from './rules';
 import type { RunningTable } from './scene';
 import { Sound } from './sound';
-import { bits, drawers, home, stops, type Stop } from './stops';
+import { bits, drawers, home, papers, stops, type Stop } from './stops';
 import s from './break.module.css';
 
 const KEPT = 'broken-things';
@@ -53,7 +54,7 @@ function Story({
   return (
     <>
       <button type="button" className={s.more} aria-expanded={open} onClick={toggle} ref={head}>
-        {open ? 'Close it' : stop.more}
+        {open ? 'Close' : stop.more}
       </button>
       <div className={s.story} hidden={!open}>
         <div ref={list}>
@@ -160,7 +161,6 @@ export default function Break() {
   const [drawn, setDrawn] = useState(false);
   const [flat, setFlat] = useState(false);
   const [noisy, setNoisy] = useState(true);
-  const [bye, setBye] = useState(farewell(noDamage()));
   // Goes up when the graphics card drops the picture, and the table is set again
   const [life, setLife] = useState(0);
 
@@ -176,7 +176,6 @@ export default function Break() {
       } catch {
         // Storage can be switched off. Then nothing's remembered.
       }
-      setBye(farewell(damage.current));
     }
     const painted = new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30)));
     void Promise.all([import('./scene'), fontsReady().catch(() => {}), painted]).then(
@@ -203,7 +202,6 @@ export default function Break() {
                 el.style.transform = `translate(${left - half}px, ${y - 46}px)`;
               },
               onSaved: () => {
-                setBye(farewell(damage.current));
                 try {
                   localStorage.setItem(KEPT, JSON.stringify(damage.current));
                 } catch {
@@ -359,7 +357,8 @@ export default function Break() {
         </a>
         <nav aria-label="Main" ref={nav}>
           <button type="button" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-            Projects
+            <span className={s.wide}>Projects</span>
+            <span className={s.slim}>Menu</span>
           </button>
           <div className={s.menu} hidden={!menu}>
             {[home, ...stops].map((stop) => (
@@ -368,15 +367,27 @@ export default function Break() {
               </a>
             ))}
             <a href="#more" onClick={jump}>
-              Smaller things
+              More projects
+            </a>
+            <a href="#work" onClick={jump} className={s.slim}>
+              Work
+            </a>
+            <a href="#certificates" onClick={jump} className={s.slim}>
+              Certificates
             </a>
           </div>
+          <a href="#work" onClick={jump} className={s.wide}>
+            Work
+          </a>
           <a href="#skills" onClick={jump}>
             Skills
           </a>
+          <a href="#certificates" onClick={jump} className={s.wide}>
+            Certificates
+          </a>
           <a href="/resume">Resume</a>
-          <a href="#say-hi" onClick={jump}>
-            Say hi
+          <a href="#contact" onClick={jump}>
+            Contact
           </a>
         </nav>
       </header>
@@ -390,9 +401,6 @@ export default function Break() {
             <div>
               <h2>{home.title}</h2>
               <p>{home.lead}</p>
-              <p className={s.free}>
-                Free for an internship from June 2027: backend, infra or DevOps.
-              </p>
             </div>
             <div>
               <Doing
@@ -433,13 +441,28 @@ export default function Break() {
         ))}
 
         <section id="more" className={s.bits}>
-          <h2>The small stuff</h2>
+          <h2>More projects</h2>
           <ul>
             {bits.map((bit) => (
               <li key={bit.id} id={bit.id}>
                 <div className={s.spot} data-spot={bit.id} />
                 <a href={bit.href}>{bit.name}</a>
-                <p>{bit.text}</p>
+                <p>
+                  {bit.text} <span>{bit.goes}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="work" className={s.jobs}>
+          <h2>Where I’ve worked and studied</h2>
+          <ul>
+            {jobs.map((job) => (
+              <li key={job.name}>
+                <h3>{job.name}</h3>
+                <span>{job.when}</span>
+                <p>{job.text}</p>
               </li>
             ))}
           </ul>
@@ -455,8 +478,8 @@ export default function Break() {
               {told
                 ? told.story
                 : say.drawers
-                  ? 'That one’s empty. I haven’t learned it yet.'
-                  : 'Pull one open. There’s a story in each.'}
+                  ? 'This drawer is empty.'
+                  : 'Each drawer says what I used it for.'}
             </p>
             {drawers.map(({ group, skills }) => (
               <div key={group} className={s.group}>
@@ -485,16 +508,52 @@ export default function Break() {
           </div>
         </section>
 
-        <section id="say-hi" className={s.end}>
+        <section id="certificates" className={s.papers}>
+          <h2>Certificates</h2>
+          <ul>
+            {papers.map((paper, i) => {
+              const { name, text, when, href } = certificates[i];
+              const picture = (
+                <Image
+                  src={paper.image.src}
+                  alt={paper.image.alt}
+                  width={paper.image.width}
+                  height={paper.image.height}
+                  sizes="(max-width: 759px) 90vw, 30vw"
+                />
+              );
+              return (
+                <li key={paper.id}>
+                  {href ? <a href={href}>{picture}</a> : picture}
+                  <h3>{name}</h3>
+                  <p>
+                    {when && `${when}. `}
+                    {text} {href && <a href={href}>Check it</a>}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+          <h2>Community</h2>
+          <ul>
+            {community.map((one) => (
+              <li key={one.name}>
+                <h3>{one.name}</h3>
+                <p>
+                  {one.when}. {one.text}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="contact" className={s.end}>
           <div className={s.spot} data-spot="end" />
           <div className={s.words}>
-            <h2>{bye}</h2>
+            <h2>I’m looking for an internship from June 2027.</h2>
             <p>
-              I’m Oakar, a software engineering intern at Issa Compass. I’m in my third year of
-              Computer Science at KMUTT in Bangkok, and I study business online. Before that I
-              mentored 18 first-years in Java and did research at the IC2 Lab. From June 2027 I’m
-              looking for my next internship: backend, infra or DevOps. If it’s remote, the country
-              doesn’t matter.
+              I’d like to work on backend, infra or DevOps. If it’s remote, the country doesn’t
+              matter.
             </p>
             <p className={s.links}>
               <a href="mailto:me@oakar.dev">me@oakar.dev</a>

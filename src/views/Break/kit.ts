@@ -372,6 +372,10 @@ const RING = 9;
 const FINE = 3;
 const UP = new THREE.Vector3(0, 1, 0);
 
+// After this many frames a cable starts to wind down, and after this many it sleeps
+const SLOWS = 50;
+const ASLEEP = 105;
+
 // A cable you can cut and tape. Points held together by distance, lying on the table.
 export class Cable {
   private p: THREE.Vector3[] = [];
@@ -385,7 +389,9 @@ export class Cable {
   private ends: THREE.Group[];
   private tapes: { mesh: THREE.Group; at: number }[] = [];
   private smooth: THREE.Vector3[];
-  private still = 0;
+  private last: THREE.Vector3[];
+  // Frames since something last moved it. It winds down and then sleeps until it's touched again.
+  private age = ASLEEP;
   private held: { at: number; x: number; z: number } | null = null;
   cutAt = -1;
   readonly mesh: THREE.Mesh;
@@ -411,6 +417,7 @@ export class Cable {
       this.o.push(v.clone());
     }
     this.smooth = this.p.map((v) => v.clone());
+    this.last = this.p.map((v) => v.clone());
     this.pos = new Float32Array(this.n * RING * 3);
     this.nor = new Float32Array(this.n * RING * 3);
     this.geometry.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
@@ -439,6 +446,7 @@ export class Cable {
 
   settle() {
     for (let k = 0; k < 220; k++) this.solve(1 / 60);
+    this.age = ASLEEP;
     this.draw();
   }
 
@@ -461,6 +469,7 @@ export class Cable {
 
   // Held somewhere along it by a hand. Says where it broke when that was too much.
   pull(x: number, z: number): number | null {
+    const fresh = !this.held;
     if (!this.held) {
       let near = 9;
       this.p.forEach((v, i) => {
@@ -472,6 +481,7 @@ export class Cable {
     }
     const { held } = this;
     if (!held) return null;
+    const { x: wasX, z: wasZ } = held;
     const { a, b, full } = this;
     const to = pulled(
       { x: a.x, z: a.z, long: held.at * full * 1.04 },
@@ -481,20 +491,21 @@ export class Cable {
     );
     held.x = to.x;
     held.z = to.z;
-    this.still = 0;
+    // A hand that holds still lets the rest of it come to rest too
+    if (fresh || Math.hypot(to.x - wasX, to.z - wasZ) > 0.004) this.age = 0;
     return to.snap ? Math.min(POINTS - 9, Math.max(7, held.at)) : null;
   }
 
   letGo() {
     this.held = null;
-    this.still = 0;
+    this.age = 0;
   }
 
   cut(at: number, calm: boolean) {
     this.held = null;
     this.cutAt = at;
     this.index();
-    this.still = 0;
+    this.age = 0;
     if (calm) return this.settle();
     const { p, o } = this;
     const way = p[at + 1].clone().sub(p[at]).normalize();
@@ -510,7 +521,7 @@ export class Cable {
     if (at < 0) return;
     this.cutAt = -1;
     this.index();
-    this.still = 0;
+    this.age = 0;
     const mesh = group(this.to);
     for (let k = -2; k < 3; k++)
       add(
@@ -574,12 +585,18 @@ export class Cable {
 
   // Lying still costs nothing
   step(moved = false) {
-    if (moved) this.still = 0;
-    if (this.still > 40) return;
-    let most = 0;
-    for (let i = 1; i < POINTS - 1; i++) most = Math.max(most, this.p[i].distanceTo(this.o[i]));
-    this.still = most < 0.0025 ? this.still + 1 : 0;
+    if (moved) this.age = 0;
+    if (this.age >= ASLEEP) return;
+    this.age++;
+    this.p.forEach((v, i) => this.last[i].copy(v));
     this.solve(1 / 60);
+    // The last part of every move gets smaller and smaller until there's nothing left of it
+    const go = Math.min(1, (ASLEEP - this.age) / (ASLEEP - SLOWS));
+    if (go < 1)
+      this.p.forEach((v, i) => {
+        v.lerpVectors(this.last[i], v, go);
+        this.o[i].copy(this.last[i]);
+      });
     this.draw();
   }
 

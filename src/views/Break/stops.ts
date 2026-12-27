@@ -1,3 +1,4 @@
+import { projects, skillNotes, smaller } from '@/views/facts/facts';
 import { portfolioData } from '@/views/Portfolio/data/portfolio';
 
 export interface Part {
@@ -34,25 +35,26 @@ export const home: Stop = {
   id: 'adorio',
   name: 'Adorio',
   title: 'I build backends, and the setup that keeps them running.',
-  lead: 'Everything on this table is something I made. Go on, try to break it.',
+  lead: 'I’m a third-year Computer Science student at KMUTT in Bangkok, and a software engineer intern at Issa Compass. I’m looking for my next internship from June 2027.',
   tools: 'Next.js, Express, MongoDB, Docker, Google Cloud',
-  first: 'The orange cable brings you this page. Try cutting it.',
-  more: 'The time it ran on the spare',
+  first:
+    'This site has a main server and a spare. If you cut the main one’s cable, the spare takes over.',
+  more: 'How this site runs',
   story: [
     {
-      text: 'In November 2026 I lost the main server for real. It was on Azure, and my access ended. The free spare at Northflank ran the whole site until December, when I moved the main one to Google Cloud.',
+      text: 'In November 2026 my Azure access ended, and that’s where this site lived. I’d already set up a free copy at Northflank, just in case, and that copy ran the whole site until I moved to Google Cloud in December.',
     },
     {
-      text: 'The switch is a small program at Cloudflare. It knocks on every server every 5 minutes. Two knocks without an answer and that server’s out, two good ones and it’s back in. Then it emails me.',
+      text: 'The switch is a small program at Cloudflare. It checks every server every 5 minutes. A server that misses two checks gets no visitors until it passes two again. I get an email both times.',
     },
     {
-      text: 'One thing it won’t do is send your post again when a server goes quiet halfway. The first try may already be saved, and nobody wants to say everything twice.',
+      text: 'If a server stops in the middle of saving a post, the switch doesn’t send that post again. The first try may already be saved, and then it would show up twice.',
     },
     {
-      text: 'The site’s had five homes in under two years: Render, DigitalOcean, Azure, Northflank, and now Google Cloud in Singapore. It ships as one container, so moving means starting one thing somewhere else.',
+      text: 'The site has been on Render, DigitalOcean, Azure and Northflank, and now it’s on Google Cloud in Singapore. Everything ships in one container, so moving means starting that one container somewhere else.',
     },
     {
-      text: 'It’s called Adorio, by the way. I wanted a name that’s easy to find on search. It’s inspired by Arduino, and it sounds round. I like it.',
+      text: 'I called it Adorio because I wanted a name that’s easy to find on search. It’s inspired by Arduino.',
     },
   ],
   links: [{ label: 'See the code', href: `${github}Mykal-Steele/Adorio` }],
@@ -63,14 +65,14 @@ export const stops: Stop[] = [
     spot: 'checkin',
     id: 'nfc-attendance',
     name: 'NFC Attendance',
-    title: 'One tap, one person',
-    lead: 'NFC Attendance is a check-in box three of us built in a hackathon week. It came 2nd. Tap the card. Then try to be two people.',
+    title: 'Tap your student card to check in',
+    lead: 'NFC Attendance is a check-in box for classes. Three of us built it in one hackathon week, and it came 2nd.',
     tools: 'ESP32, Express, Prisma, PostgreSQL, React',
-    first: 'The blue card is a student card. It’s never seen the red one.',
-    more: 'The real box',
+    first: 'The blue card is signed up. The red one is new.',
+    more: 'How we built it',
     story: [
       {
-        text: 'This is the real one: white plastic sheet, a lot of hot glue, and pencil still on the lid. Gluing it all together took the whole night.',
+        text: 'We made the box from white plastic sheet and a lot of hot glue. Gluing it all together took the whole night.',
         picture: picture(
           'nfc-attendance/finished-box',
           800,
@@ -79,7 +81,7 @@ export const stops: Stop[] = [
         ),
       },
       {
-        text: 'And this is under the lid. I wrote all the code on that little board, and most of the backend and frontend. The wires for the touch screen were the hard part.',
+        text: 'I wrote all the code on the board inside, and most of the backend and frontend. The hard part was managing the wires for the touch screen.',
         picture: picture(
           'nfc-attendance/inside-case',
           800,
@@ -90,11 +92,9 @@ export const stops: Stop[] = [
       {
         text: 'If the box has never seen your card, it shows a QR code. You sign up on your phone, and the screen turns green by itself.',
       },
+      { text: 'It has four sounds. The one for no network is called sad in my code.' },
       {
-        text: 'It knows four sounds. In the code, the one for no network is just called sad.',
-      },
-      {
-        text: 'January 2026, 2nd place at the SIT IoT Hackathon at KMUTT.',
+        text: 'It came 2nd at the SIT IoT Hackathon at KMUTT in January 2026.',
         picture: picture(
           'nfc-attendance/runner-up',
           1080,
@@ -112,20 +112,14 @@ export const stops: Stop[] = [
     spot: 'wallet',
     id: 'smartcity-financial',
     name: 'Smart City wallet',
-    title: '100 − 10 − 10 = 90',
-    lead: 'The Smart City wallet is from an app my class of more than 50 built together. I led the three people on it. Send two payments at the same moment.',
+    title: 'The money part of a smart city app',
+    lead: 'I led the three people who built the Smart City wallet. It’s in an app my class of more than 50 made together. You top it up, send money, and pay for things like the metro.',
     tools: 'Hono, Prisma, PostgreSQL, React',
-    first: 'One wallet, ฿100 in it, two people about to pay.',
-    more: 'Where the ฿10 went',
+    first: 'Press the QR code to top up, or pay for something.',
+    more: 'How we built it',
     story: [
       {
-        text: 'Both payments look at the wallet and see 100. Both take off 10. Both write down 90. Neither did anything wrong, and one payment is gone.',
-      },
-      {
-        text: 'So the code doesn’t do the maths any more. It tells the database to take 10 off whatever’s there, and the database does them one after the other. My commit says “fix: switch to a better topup and tranfer system”. Yes, tranfer.',
-      },
-      {
-        text: 'The money could be real, too. You’d top up with a PromptPay QR code from SCB, an actual bank. I read their docs from 0 to 100 to get there.',
+        text: 'You top up with a real PromptPay QR code from SCB, a Thai bank. That was the hard part. I read their developer docs from 0 to 100 and wrote a lot of tests just to understand the flow.',
         picture: picture(
           'smartcity-financial/top-up',
           1425,
@@ -134,7 +128,13 @@ export const stops: Stop[] = [
         ),
       },
       {
-        text: 'A new user and their wallet are made together or not at all, so nobody walks around the city without a pocket.',
+        text: 'I split the work for the team and ran the meetings where we decided how transfers and the bank part work.',
+      },
+      {
+        text: 'When two payments reach one wallet at the same moment, the database takes them one after the other, so both of them count.',
+      },
+      {
+        text: 'A new user and their wallet are made together or not at all, so nobody ends up with an account and no wallet.',
       },
     ],
     links: [{ label: 'See the code', href: `${github}CSC290-2025/backend` }],
@@ -143,23 +143,14 @@ export const stops: Stop[] = [
     spot: 'runner',
     id: 'coding-challenges',
     name: 'Coding Challenges',
-    title: 'Awake, it cost $60 a month',
-    lead: 'Coding Challenges is where my Java students ran their code, on a machine I set up. For a while it sat there doing nothing for about $60 a month. Hold it awake and see.',
+    title: 'From $60 a month to $6',
+    lead: 'Coding Challenges checked the Java code of the 18 first-years I mentored. The server behind it only turns on when somebody needs it.',
     tools: 'Express, Azure, Piston, Next.js',
-    first: 'It’s asleep. That’s the good part.',
-    more: 'How it learned to sleep',
+    first: 'The server is off. It turns on when you run some code.',
+    more: 'How I got the cost down',
     story: [
       {
-        text: 'I mentored 18 first-years in Java, and I wanted their code checked right away instead of waiting for me. Services that run code for you charge for every run, which doesn’t work with a whole class.',
-      },
-      {
-        text: 'So I ran my own, and made it lazy. It woke up when someone opened a problem, and turned itself off after 30 minutes without a run. About $6 a month. If you were first, you waited 24 seconds.',
-      },
-      {
-        text: 'I had to design it so running it 24/7 doesn’t make me go bankrupt lol.',
-      },
-      {
-        text: 'There are 16 problems, made from what the class had just learned. The JavaScript ones run right in your browser, so those cost nobody anything.',
+        text: 'I wanted my students’ code checked right away instead of waiting for me. So I made 16 problems about what the class had just learned.',
         picture: picture(
           'coding-challenges/cover',
           1440,
@@ -167,27 +158,28 @@ export const stops: Stop[] = [
           'A coding problem with an editor beside it',
         ),
       },
+      {
+        text: 'Their code ran on a server at Azure. It cost about $60 a month, and most of the time nobody was using it.',
+      },
+      {
+        text: 'So I made it turn on when someone opens a problem, and off after 30 minutes without a run. That took it down to about $6 a month. The first person to open a problem had to wait 24 seconds.',
+      },
+      { text: 'The JavaScript problems run right in your browser, so those cost nothing.' },
     ],
-    links: [{ label: 'Try one', href: '/coding' }],
+    links: [{ label: 'Try a problem', href: '/coding' }],
   },
   {
     spot: 'bot',
     id: 'chronochunk',
     name: 'ChronoChunk',
-    title: 'The bot that banned lol',
-    lead: 'ChronoChunk is my Discord bot. At night it looked back on the day and wrote itself rules about how to behave. Say lol to it.',
+    title: 'A class bot that wrote its own rules',
+    lead: 'ChronoChunk is my Discord bot. It answers questions from our own lectures. At night it also learned from the day’s chats how to behave, and one night it banned “lol”.',
     tools: 'Python, SQLite, Docker, Gemini',
-    first: 'It’s listening.',
-    more: 'What it was thinking',
+    first: 'This is the old version. Say “lol” to it and it writes a rule.',
+    more: 'How it works',
     story: [
       {
-        text: 'It wrote four rules, and all four came from its own messages. Nobody had asked. Two of them banned “lol”, “bro” and “lmao”, so it talked to my friends like a formal letter.',
-      },
-      {
-        text: 'Now a rule needs a real message from a real person, and you can take it back later.',
-      },
-      {
-        text: 'Its actual job was our classes. I built it on about 183 hours of lectures, and every answer said which minute or page it came from, so you could check. A normal chatbot can just make things up.',
+        text: 'I gave it about 183 hours of lectures. Every answer says which minute or page it came from, so you can check it.',
         picture: picture(
           'chronochunk/simulation',
           2000,
@@ -196,7 +188,13 @@ export const stops: Stop[] = [
         ),
       },
       {
-        text: 'The hard part was how much there is to read. I kept patching, and old topics kept coming back. I should’ve designed the data handling first.',
+        text: 'It made up four rules, all from its own messages. Two of them banned “lol”, “bro” and “lmao”, and after that it answered my friends like a formal letter.',
+      },
+      {
+        text: 'Now it needs a real message from a real person before it can write a rule, and you can take the rule back.',
+      },
+      {
+        text: 'If I built it again, I’d plan the data handling first. At the start I just kept patching, and old topics kept coming back.',
       },
     ],
     links: [{ label: 'See the code', href: `${github}Mykal-Steele/ChronoChunk` }],
@@ -205,20 +203,20 @@ export const stops: Stop[] = [
     spot: 'race',
     id: 'cognimax',
     name: 'CogniMax',
-    title: 'My engine wins. Look at the clocks.',
-    lead: 'CogniMax is my chess engine. It guesses what you’ll do next and plays what works on you. On paper it won in 22 moves and Stockfish needed 27. The paper left something out.',
+    title: 'A chess engine that guesses your next move',
+    lead: 'CogniMax doesn’t look for the best move. It guesses how a player like you will answer, and plays against that. Here it races Stockfish, the engine everyone measures theirs against.',
     tools: 'Python, PyTorch, pandas',
-    first: 'CogniMax gets 4.4 seconds a move. Stockfish gets 0.03.',
-    more: 'So was it a waste?',
+    first: 'CogniMax gets 4.4 seconds a move, and Stockfish gets 0.03.',
+    more: 'What I learned from it',
     story: [
       {
-        text: 'After 4,120 games it looked like I’d won. Then I looked at the clocks. Give both the same time, and Stockfish wins at least as fast.',
+        text: 'Over 4,120 games it looked better than Stockfish. But mine had used about 4.4 seconds a move and Stockfish 0.03. When both get the same time, mine doesn’t win any sooner.',
       },
       {
-        text: 'The idea was that the best move in general isn’t always the most effective one. Like punching someone where they’re already hurt, or a better example lol.',
+        text: 'I built it as a research intern in the IC2 Lab at KMUTT, under Dr. Jonathan Hoyin Chan.',
       },
       {
-        text: 'What I kept from it: write down the question and the goal before you run anything, and make sure someone else can run it again.',
+        text: 'It taught me to write down the question and the goal before I run anything, and to make sure someone else can run it again.',
       },
     ],
     links: [{ label: 'See the code', href: `${github}Mykal-Steele/CogniMax` }],
@@ -230,66 +228,30 @@ export interface Bit {
   name: string;
   text: string;
   href: string;
+  // Where a press on the name takes you
+  goes: string;
 }
 
-// Smaller things, in the order they lie on the table
+const big = [home, ...stops].map((stop) => stop.id);
+
+// The other projects, in the order they lie on the table
 export const bits: Bit[] = [
-  {
-    id: 'uniloom',
-    name: 'Uniloom',
-    text: 'My friends and I made it. People plan, coding agents build. I did the invite links and the setup that takes two commands.',
-    href: `${github}unishare-oss/uniloom`,
-  },
-  {
-    id: 'create-adorex',
-    name: 'create-adorex',
-    text: 'npm create adorex, and you’ve got a backend. It ends with “Good luck! XD”.',
-    href: 'https://www.npmjs.com/package/create-adorex',
-  },
-  {
-    id: 'social',
-    name: 'Social',
-    text: 'A feed for my class. A new photo doesn’t push the others around.',
-    href: '/social',
-  },
-  {
-    id: 'hosting',
-    name: 'Hosting',
-    text: 'Drop a file in, get a link out. It counts who looked. You need an account for it.',
-    href: '/hosting',
-  },
-  {
-    id: 'rhythm-dots',
-    name: 'Rhythm Dots',
-    text: 'A rhythm game. Miss once and it’s over. You need an account to play.',
-    href: '/rygame',
-  },
-  {
-    id: 'cozytalk',
-    name: 'CozyTalk',
-    text: 'You get matched with a stranger and you talk. Our first mobile app.',
-    href: `${github}CozyTalk/CozyTalk`,
-  },
-  {
-    id: 'vexta',
-    name: 'Vexta',
-    text: 'Your phone, as a camera for your computer.',
-    href: `${github}Mykal-Steele/Vexta`,
-  },
-  {
-    id: 'mistbound',
-    name: 'Mistbound',
-    text: 'A 2D game from 2024. Not complete, it’s just movement and stuff.',
-    href: `${github}Mykal-Steele/MistboundMain`,
-  },
-];
+  ...projects.filter(({ id }) => !big.includes(id)),
+  ...smaller.map((one) => ({ ...one, id: one.name.toLowerCase().replaceAll(' ', '-') })),
+].map(({ id, name, text, href = '', goes = '' }) => ({ id, name, text, href, goes }));
 
 export const drawers = ['Languages', 'Web & Backend', 'Databases', 'Tools & Infra'].map(
   (group) => ({
-    group,
+    group: group.replace('&', 'and').replace('Backend', 'backend').replace('Infra', 'infra'),
     skills: portfolioData.skills
       .filter((skill) => skill.group === group)
-      .map(({ id, name, story }) => ({ id, name, story: story.split('\n\n')[0] })),
+      .map(({ id, name, story }) => ({
+        id,
+        name,
+        story: skillNotes[id] ?? story.split('\n\n')[0],
+      })),
   }),
 );
 export const skillNames = drawers.flatMap((d) => d.skills.map((x) => x.name));
+
+export const papers = portfolioData.certificates;

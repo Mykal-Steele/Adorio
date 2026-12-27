@@ -230,11 +230,7 @@ export function createRace(bench: Bench): Machine {
     sound.click();
     clocks[1].size.to = on ? 1 : TINY;
     clocks[1].write();
-    say(
-      on
-        ? 'Same clock for both. Now race them.'
-        : 'Back to 0.03 seconds. My engine looks great again.',
-    );
+    say(on ? 'Now both get the same time to think.' : 'Stockfish is back to 0.03 seconds a move.');
     if (!on) {
       falling = false;
       speed = 0;
@@ -267,14 +263,14 @@ export function createRace(bench: Bench): Machine {
     if (first === 'cognimax') {
       theirs.tip.to = 1.45;
       sound.happy();
-      say('I win! With about 150 times as long to think.');
+      say('Mine wins first, but it had about 150 times as long to think.');
     } else {
       damage.fair++;
       saved();
       mine.tip.to = 1.45;
       sound.strict();
       wait(() => (falling = true), 380);
-      say('Same clock, and Stockfish wins at least as fast. There goes my nice result.');
+      say('With the same time, Stockfish wins at least as fast.');
     }
   }
   buttons();
