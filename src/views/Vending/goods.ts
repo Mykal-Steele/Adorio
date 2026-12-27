@@ -119,8 +119,8 @@ export const goods: Good[] = [
       ['Longest quiz', '100 questions'],
     ],
     note: {
-      head: 'A bug I remember',
-      text: "One night it decided the word 'lol' was banned and answered everyone like a formal letter.",
+      head: 'What I changed',
+      text: 'Every slide is described once, and a question reads only the parts it needs. Looking through 50,000 pieces takes about 0.05 s.',
     },
     inside: [
       photo(
