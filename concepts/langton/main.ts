@@ -1,4 +1,5 @@
-import { board, bridge, classic, forward, playTo, whoIsWhere, type Ant, type Cell } from './ant';
+import { board, bridge, classic, playTo, whoIsWhere, type Cell } from './ant';
+import { Guests } from './guests';
 import { boardAt, grid, runAt } from './layout';
 import { shapes } from './shapes';
 import { createWall, type Band, type Wall } from './wall';
@@ -60,8 +61,6 @@ function start(wall: Wall) {
   let asked = 0;
   let fresh = true;
   const pointer = { x: 0, y: 0, on: 0, now: 0 };
-  // Ants that visitors put down
-  let guests: { ant: Ant; trail: Cell[]; n: number; since: number; home: boolean }[] = [];
 
   const clock = () => (performance.now() - born) / 1000;
   const spot = (x: number, y: number) =>
@@ -81,6 +80,27 @@ function start(wall: Wall) {
       last = time;
     }
     wall.touch(y);
+  }
+
+  // The ants that visitors put down walk on the same tiles as everything else
+  const crowd = () =>
+    new Guests({
+      get: (x, y) => wall.data[spot(x, y)] ?? 0,
+      flip: (x, y) => turn(x, y, before, false),
+      inside: (x, y) => spot(x, y) >= 0,
+      round: g.cols,
+    });
+  let guests = crowd();
+  const tally = one<HTMLElement>('.guests');
+  function tell() {
+    const n = guests.ants.length;
+    tally.hidden = !n;
+    if (!n) return;
+    const roads = guests.ants.filter((a) => a.bridge).length;
+    const some = (k: number, what: string) =>
+      `${k.toLocaleString('en')} ${what}${k === 1 ? '' : 's'}`;
+    one('span', tally).textContent =
+      `${some(n, 'ant')}, ${some(guests.steps, 'step')}${roads ? `, ${some(roads, 'bridge')}` : ''}`;
   }
 
   function move(piece: Piece, to: number, time: number, quiet: boolean) {
@@ -168,7 +188,8 @@ function start(wall: Wall) {
 
     for (const p of photos) if (p.photo!.texture) wall.forget(p.photo!.texture);
     pieces = [];
-    guests = [];
+    guests = crowd();
+    tell();
     const snap = (el: HTMLElement) => {
       const r = at.get(el)!;
       const row = Math.round(r.top / t);
@@ -302,31 +323,6 @@ function start(wall: Wall) {
   const visible = (p: Piece, y: number, more = 0) =>
     p.to * g.t > y - more && p.from * g.t < y + view + more;
 
-  function visit(time: number, dt: number) {
-    let busy = false;
-    guests = guests.filter((guest) => {
-      busy = true;
-      const age = time - guest.since;
-      if (guest.home) {
-        for (let i = 0; i < Math.ceil(1500 * dt) && guest.n > 0; i++)
-          turn(...guest.trail[--guest.n], time, false);
-        return guest.n > 0;
-      }
-      const goal = Math.min(700, 14 * age + 40 * age ** 2.4);
-      while (guest.n < goal) {
-        const step = forward(guest.ant, {
-          get: (x, y) => wall.data[spot(x, y)] ?? 0,
-          flip: (x, y) => turn(x, y, time, false),
-        });
-        guest.trail.push(step);
-        guest.n++;
-      }
-      if (guest.n >= 700 && age > 5) guest.home = true;
-      return true;
-    });
-    return busy;
-  }
-
   function draw() {
     asked = 0;
     const time = clock();
@@ -345,7 +341,10 @@ function start(wall: Wall) {
       if (!visible(p, y, 60) || fresh || calm.matches) move(p, to, time, true);
       else if (p.n !== to) {
         const gap = to - p.n;
-        const by = Math.max(Math.abs(gap) * (1 - Math.exp(-dt * 9)), 24 * p.play!.ants * dt);
+        const by = Math.max(
+          Math.abs(gap) * (1 - Math.exp(-dt * 16)),
+          (p.photo ? 120 : 24) * p.play!.ants * dt,
+        );
         move(p, Math.abs(gap) <= by ? to : p.n + Math.sign(gap) * by, time, false);
         busy = true;
       }
@@ -370,9 +369,13 @@ function start(wall: Wall) {
           p.n / crowd / 2,
         );
     }
-    busy = visit(time, dt) || busy;
-    for (const { ant, n } of guests)
-      ants.push(ant.x + 0.5, ant.y + 0.5, (ant.d * Math.PI) / 2, 1, n / 2);
+    if (guests.busy) {
+      guests.step(dt);
+      tell();
+      busy = true;
+    }
+    for (const a of guests.ants)
+      if (!a.gone) ants.push(a.x + 0.5, a.y + 0.5, (a.d * Math.PI) / 2, 1, a.n / 2);
 
     const lean = calm.matches ? 0 : pointer.on;
     pointer.now += (lean - pointer.now) * (1 - Math.exp(-dt * 7));
@@ -439,14 +442,17 @@ function start(wall: Wall) {
   calm.addEventListener('change', layout);
 
   function put(x: number, y: number) {
-    if (calm.matches || guests.length > 11) return;
-    const ant = { x: Math.floor(x / g.t), y: Math.floor(y / g.t), d: 0 };
-    if (spot(ant.x, ant.y) < 0) return;
-    guests.push({ ant, trail: [], n: 0, since: clock(), home: false });
+    if (calm.matches || guests.ants.filter((a) => !a.gone).length > 39) return;
+    // Its bridge goes to the side where there's more of the window to see
+    const right = x < root.clientWidth / 2 ? 1 : -1;
+    const under = y - scrollY < view * 0.6 ? 1 : -1;
+    guests.put(Math.floor(x / g.t), Math.floor(y / g.t), right, under);
+    tell();
     ask();
   }
+  one('button', tally).addEventListener('click', () => (guests.home(), ask()));
   const button = one<HTMLButtonElement>('.play button');
-  button.hidden = calm.matches;
+  button.hidden = one<HTMLElement>('.more').hidden = calm.matches;
   button.addEventListener('click', () => {
     const r = button.getBoundingClientRect();
     put(r.right + g.t * 6, r.bottom + scrollY + g.t * 9);

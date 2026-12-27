@@ -69,6 +69,26 @@ describe('scrolling is time', () => {
     expect(boardAt((view - high) / 2, high, view)).toBe(1);
     expect(boardAt(-high, high, view)).toBe(1);
   });
+  it('should keep a picture whole for most of the time any of it is in the window', () => {
+    // Laptop, a big screen, a phone, and a low window
+    for (const [v, h] of [
+      [810, 455],
+      [950, 720],
+      [844, 260],
+      [620, 700],
+    ]) {
+      let seen = 0;
+      let whole = 0;
+      for (let top = v; top > -h; top--) {
+        seen++;
+        if (boardAt(top, h, v) === 1) whole++;
+      }
+      expect(whole / seen).toBeGreaterThan(0.65);
+    }
+  });
+  it('should have a low picture whole as soon as all of it is in the window', () => {
+    expect(boardAt(844 - 260, 260, 844)).toBe(1);
+  });
   it('should also be whole in time when the picture is taller than the window', () => {
     expect(boardAt(60, 900, 620)).toBe(1);
   });

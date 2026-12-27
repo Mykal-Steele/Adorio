@@ -3,6 +3,8 @@
 
 export const FLIP = 0.32;
 const GLOW = 0.7;
+// Half the width of an ant with its legs: a bit wider than the tile it stands on
+const ANT = 'max(t * 0.9, 8.0)';
 
 // Four numbers per tile: light or not, when it was last turned, when an ant was last on it,
 // and if there are words over it
@@ -75,7 +77,10 @@ void main() {
   vec3 base = dark;
   vec2 uv = (vPlace - frame.xy) / frame.zw;
   bool shown = frame.z > 0.0 && uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0;
-  if (vLight > 0.5) base = shown ? texture(photo, (uv - 0.5) * crop + 0.5).rgb : BONE * (0.9 + 0.1 * vSeed);
+  vec3 picture = shown ? texture(photo, (uv - 0.5) * crop + 0.5).rgb : BONE * (0.9 + 0.1 * vSeed);
+  if (vLight > 0.5) base = picture;
+  // The dark tiles of a picture already show some of it, so you can tell what it's going to be
+  else if (shown) base = mix(dark, picture, 0.34);
   vec3 n = normalize(vNormal);
   float light = max(dot(n, normalize(vec3(-0.35, -0.55, 0.9))), 0.0);
   float shine = pow(max(dot(n, normalize(vec3(-0.25, -0.4, 1.2))), 0.0), 60.0);
@@ -85,7 +90,7 @@ void main() {
   vec3 lit = base * (0.2 + 0.98 * light) + shine * vNear * 0.10;
   lit += rim * up * (vLight > 0.5 ? 0.09 : 0.055);
   lit = mix(lit, vLight > 0.5 ? dark * 2.2 : dark * 0.72, vWords);
-  lit = mix(lit, vec3(0.435, 0.878, 0.682) * (vLight > 0.5 ? 1.0 : 0.62), vGlow * 0.72);
+  lit = mix(lit, vec3(0.435, 0.878, 0.682) * (vLight > 0.5 ? 1.0 : 0.62), vGlow * (0.72 - 0.5 * vWords));
   colour = vec4(mix(HOLE, lit, in_), 1.0);
 }`;
 
@@ -100,7 +105,7 @@ void main() {
   vOwn = (vec2(gl_VertexID & 1, gl_VertexID >> 1) - 0.5) * 2.0;
   vWalk = walk;
   float c = cos(a.z), s = sin(a.z);
-  vec2 at = a.xy * t + mat2(c, s, -s, c) * vOwn * max(t * 1.75, 13.0) * a.w;
+  vec2 at = a.xy * t + mat2(c, s, -s, c) * vOwn * ${ANT} * a.w;
   vec2 q = (at - origin) / size;
   gl_Position = vec4(q.x * 2.0 - 1.0, 1.0 - q.y * 2.0, 0.0, 1.0);
 }`;
@@ -132,7 +137,7 @@ void main() {
     d = min(d, line(m, knee, foot) - 0.04);
   }
   d = min(d, line(m, vec2(0.08, -0.55), vec2(0.28, -0.88)) - 0.035);
-  float px = 1.0 / (max(t * 1.75, 13.0) * sharp);
+  float px = 1.0 / (${ANT} * sharp);
   float body = clamp(0.5 - d / px, 0.0, 1.0);
   float around = clamp(0.5 - (d - 0.085) / px, 0.0, 1.0);
   vec3 green = mix(vec3(0.435, 0.878, 0.682), vec3(0.75, 1.0, 0.88), clamp(-d * 5.0, 0.0, 1.0));

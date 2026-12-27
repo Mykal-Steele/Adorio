@@ -212,7 +212,7 @@ section {
 }
 .live .board.whole img {
   opacity: 1;
-  transition: opacity 0.5s 0.25s;
+  transition: opacity 0.3s 0.1s;
 }
 html:not(.live) .board:not(:has(img)) {
   display: none;
@@ -277,6 +277,34 @@ figcaption {
 }
 .words .play .button {
   margin: 0;
+}
+.guests {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  bottom: 18px;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 5px 5px 5px 18px;
+  border-radius: 999px;
+  background: #0b0d0f;
+  box-shadow: 0 0 0 1px #3a3f44;
+  font-size: 15px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.guests button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mark);
+  color: #0b0d0f;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 .count {
   font-variant-numeric: tabular-nums;

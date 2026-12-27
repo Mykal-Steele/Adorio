@@ -77,6 +77,7 @@ const body = `
     <p>That’s Langton’s Ant. On an empty wall it makes a mess for about 10,000 steps, and then it starts to build a bridge.</p>
     <p>I once wrote about React: “The concepts are really simple, yet you can use them to make complicated structures. I’d say it’s just like Langton’s Ant.”</p>
     <p class="play"><button class="button" type="button" hidden>Put down an ant</button><span class="count"></span></p>
+    <p class="more" hidden>Or press the wall, as often as you like. They all walk on the same tiles, so they get in each other’s way.</p>
   </div>
 </section>
 <div id="projects">
@@ -105,7 +106,8 @@ ${projects
     <p class="links">${mail}${resume}${git}${to('LinkedIn', 'https://www.linkedin.com/in/oakaroo', 'button')}${to('Other versions', 'https://concepts.oakar.dev', 'button')}</p></div>
   </div>
 </section>
-</main>`;
+</main>
+<div class="guests" hidden><span></span><button type="button">Walk them back</button></div>`;
 
 const page: Page = {
   title: 'Oakar Oo, put together by ants',

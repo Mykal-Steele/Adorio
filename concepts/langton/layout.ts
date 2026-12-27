@@ -17,11 +17,10 @@ export const tall = (w: number, h: number, cols: number) => Math.round((cols * h
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 
-// 0 when the top of a picture comes into the window, 1 once the picture is in the middle of it
+// 0 when the top of a picture comes into the window, 1 once all of it is there or it's a bit less than halfway up
 export function boardAt(top: number, high: number, view: number) {
-  const from = view * 0.92;
-  const to = Math.max(view * 0.12, (view - high) / 2);
-  return clamp((from - top) / (from - to));
+  const to = Math.max(view * 0.6, view - high);
+  return clamp((view - top) / (view - to));
 }
 
 // Slow enough to follow the first steps, then faster and faster
