@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createAnt } from './ant';
 import type { createBox } from './box';
+import { asked } from './content';
 import { type } from './fonts';
 import { add, box, ease, group, paint, part, rod, Spring, std, type Draw } from './kit';
 import { DEEP, FLOOR, lid, parts, SLOPE, THICK, type Plan } from './place';
@@ -317,10 +318,11 @@ export function createStuff(
     };
   })();
 
-  // The class bot: a memory card with the lectures on it, and the list of banned words
+  // The class bot: a memory card with the lectures on it, and a sheet of pieces from them
   const bot = ((): Thing => {
-    const list = ['lol', 'bro', 'lmao'];
-    let n = 0;
+    // How far the ring around the answer is drawn, from 0 to 1
+    let ring = 0;
+    let asking = false;
     const under = -THICK / 2;
     const slotDark = plain('#1d1e22');
     const card = add(box(1.1, 0.1, 1.9), slotDark, things.lid, -4.4, under - 0.42, -5.2);
@@ -337,33 +339,32 @@ export function createStuff(
       const [w, h] = [2.7, (high * 2.7) / wide];
       g.fillStyle = PAPER;
       g.fillRect(0, 0, w, h);
-      words(g, 'Not allowed', w / 2, 0.55, 0.47, { align: 'center' });
-      list.forEach((word, i) => {
-        if (i >= n) return;
-        words(g, word, 0.4, 1.28 + i * 0.68, 0.66, pencil);
-        g.strokeStyle = RED;
-        g.lineWidth = 0.07;
-        g.beginPath();
-        g.moveTo(0.25, 1.14 + i * 0.68);
-        g.lineTo(1.75, 1.06 + i * 0.68);
-        g.stroke();
+      words(g, 'Lectures', w / 2, 0.55, 0.47, { align: 'center' });
+      asked.pieces.forEach((piece, i) => {
+        words(g, piece, w / 2, 1.34 + i * 0.68, 0.5, { ...pencil, align: 'center' });
       });
+      if (!ring) return;
+      g.strokeStyle = RED;
+      g.lineWidth = 0.07;
+      g.beginPath();
+      g.ellipse(w / 2, 1.17 + asked.answer * 0.68, 1.1, 0.33, -0.04, 0, Math.PI * 2 * ring);
+      g.stroke();
     });
     return {
       hits: [paper.mesh, card],
       act() {
-        if (n === 3) {
-          n = 0;
-          paper.redraw();
-          say(2, '');
-          return offer(2, 'Say lol');
-        }
-        say(2, `It banned “${list[n++]}”.`);
-        beep('tick');
+        ring = 0;
+        asking = true;
         paper.redraw();
-        offer(2, n === 3 ? 'Clear the list' : `Say ${list[n]}`);
+        say(2, asked.says);
+        beep('tick');
       },
-      step() {},
+      step(dt) {
+        if (!asking) return;
+        ring = Math.min(1, ring + dt * 2.5);
+        asking = ring < 1;
+        paper.redraw();
+      },
     };
   })();
 
