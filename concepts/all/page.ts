@@ -1,28 +1,57 @@
 import { text, type Page } from '../shared/page';
-import { sites } from './sites';
+import { CUTS, FIRST } from './cut';
+import { groups, sites, type Site } from './sites';
+
+const at = (host: string) => `https://${host}.oakar.dev`;
+const named = (host: string) => text(sites.find((s) => s.host === host)?.name ?? host);
+
+const tile = (host: string, i: number) => `
+    <li class="c${i}"><a class="tile" href="${at(host)}" data-host="${host}">
+      <span class="cut" aria-hidden="true"><i style="background-image:url(/img/${host}-name.webp)"></i></span>
+      <span class="from">${named(host)}</span>
+    </a></li>`;
+
+const card = (s: Site, first: boolean) => `
+      <li data-host="${s.host}"><a href="${at(s.host)}">
+        <span class="shots"><img src="/img/${s.host}.webp" alt="" width="1100" height="619"${first ? '' : ' loading="lazy"'} decoding="async"><img class="phone" src="/img/${s.host}-phone.webp" alt="" width="390" height="844" loading="lazy" decoding="async"></span>
+        <h3>${text(s.name)}</h3>
+        <p>${text(s.line)}</p>
+        <p class="where">${s.host}.oakar.dev</p>
+      </a></li>`;
+
+const links = `<a href="https://oakar.dev">oakar.dev</a><a href="https://oakar.dev/resume">Resume</a>`;
 
 const body = `
-<header>
-  <h1>Oakar Oo</h1>
-  <div>
-    <p>I build backends, and I’ve made my portfolio more than once. Every version has the same projects, so open the one you like.</p>
-    <p>I’m a third-year Computer Science student at KMUTT in Bangkok and a software engineer intern at Issa Compass. I’m free for my next internship from June 2027.</p>
-    <p class="links"><a href="https://oakar.dev">oakar.dev</a><a href="https://oakar.dev/resume">Resume</a><a href="mailto:me@oakar.dev">me@oakar.dev</a></p>
+<header id="top">
+  <h1 class="heard">Oakar Oo</h1>
+  <ul class="tiles">${CUTS.map((_, i) => tile(FIRST[i], i)).join('')}
+  </ul>
+  <button class="again" type="button" hidden>Shuffle the letters</button>
+  <div class="who">
+    <p class="big">I build backends, and I’ve made my portfolio ${sites.length} times. Each letter up there is from a different one. They all have the same projects, so open the one you like.</p>
+    <div>
+      <p>I’m a third-year Computer Science student at KMUTT in Bangkok and a software engineer intern at Issa Compass. I’m free for my next internship from June 2027.</p>
+      <p class="links">${links}<a href="mailto:me@oakar.dev">me@oakar.dev</a><a href="https://github.com/Mykal-Steele">GitHub</a><a href="https://www.linkedin.com/in/oakaroo">LinkedIn</a></p>
+    </div>
   </div>
 </header>
-<main>
-  <ol>${sites
-    .map(
-      (s, i) => `
-    <li><a href="https://${s.host}.oakar.dev">
-      <span class="shots"><img src="/img/${s.host}.webp" alt="" width="1100" height="619"${i > 1 ? ' loading="lazy"' : ''} decoding="async"><img class="phone" src="/img/${s.host}-phone.webp" alt="" width="390" height="844" loading="lazy" decoding="async"></span>
-      <h2>${text(s.name)}</h2>
-      <p>${text(s.line)}</p>
-      <p class="where">${s.host}.oakar.dev${s.heavy ? ' <span class="heavy">3D, best on a laptop</span>' : ''}</p>
-    </a></li>`,
-    )
-    .join('')}
-  </ol>
+<div class="bar" hidden>
+  <a class="mini" href="#top" aria-label="Back to the top"><i class="first"></i><i class="last"></i></a>
+  <p class="links">${links}<a href="mailto:me@oakar.dev">Mail</a></p>
+</div>
+<main>${groups
+  .map(
+    (g, n) => `
+  <section>
+    <h2>${text(g.title)}</h2>
+    <ol>${sites
+      .filter((s) => s.group === g.key)
+      .map((s, i) => card(s, n === 0 && i < 2))
+      .join('')}
+    </ol>
+  </section>`,
+  )
+  .join('')}
 </main>`;
 
 const page: Page = {
