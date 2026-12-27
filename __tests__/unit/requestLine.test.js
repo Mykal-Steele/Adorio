@@ -9,6 +9,7 @@ import {
   smaller,
 } from '../../concepts/shared/facts.ts';
 import { answer, readTrace } from '../../concepts/request/answer.ts';
+import { start } from '../../concepts/request/ask.ts';
 import { figures } from '../../concepts/request/figures.ts';
 import { bend, reach, ways } from '../../concepts/request/line.ts';
 import page from '../../concepts/request/page.ts';
@@ -70,7 +71,7 @@ describe('the figure each project gets', () => {
   for (const [name, w, h] of sizes)
     it(`should come in at the top, leave at the bottom and stay inside, on a ${name}`, () => {
       for (const { id } of projects) {
-        const { main, extras } = figures[id](w, h);
+        const { main, extras } = figures[id](w, h, start(id));
         expect(main[0][1]).toBe(0);
         expect(main.at(-1)[1]).toBe(h);
         for (const [x, y] of main) {
