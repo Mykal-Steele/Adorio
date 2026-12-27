@@ -378,6 +378,7 @@ export const stops: Stop[] = [
       { label: 'GitHub', href: 'https://github.com/Mykal-Steele' },
       { label: 'LinkedIn', href: 'https://linkedin.com/in/oakaroo' },
       { label: 'Resume', href: '/resume' },
+      { label: 'Other versions', href: 'https://concepts.oakar.dev' },
     ],
   },
 ];
