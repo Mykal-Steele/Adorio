@@ -184,7 +184,7 @@ export const stops: Stop[] = [
       },
       {
         slide: 2,
-        text: "The hard part was how much there is to read. At first I kept patching problems, like old topics coming back and the bot repeating itself. I should have designed the data handling first. It also once made up its own rules. Two of them banned 'lol', 'bro' and 'lmao', so it answered my friends like a formal letter.",
+        text: "The hard part was how much there is to read. It was too much at once, and old topics kept coming back into answers. Now everything's in one SQLite database, every slide is described once, and a question reads only the parts it needs.",
       },
     ],
     stack: stackOf('chronochunk'),
