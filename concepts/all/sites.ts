@@ -21,6 +21,11 @@ export const sites: { host: string; name: string; line: string; heavy?: true }[]
     line: 'Every project as a test. Red is how it goes without my part, green is with it.',
   },
   {
+    host: 'everyone',
+    name: 'Everyone',
+    line: 'The people I made it all for walk into a new shape for each project.',
+  },
+  {
     host: 'takes',
     name: 'How long it takes',
     line: 'My work sorted by time, from 0 seconds to 22 months.',
