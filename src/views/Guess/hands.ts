@@ -1,7 +1,6 @@
 import { box, clamp, colour, dot, fill, line, pop, say, scaled, step, type Pen } from './pen';
 import {
   ask,
-  banned,
   bets,
   goals,
   machine,
@@ -11,13 +10,13 @@ import {
   purse,
   queue,
   reader,
-  rules,
+  shelf,
   start,
   strip,
   tile,
 } from './scenes';
 import {
-  allowed,
+  asked,
   BEAT,
   checks,
   dots,
@@ -164,25 +163,7 @@ const pick: Toy = (pen, t, { taps }) => {
   );
 };
 
-const rub: Toy = (pen, t, { taps }) => {
-  const pressed = taps
-    .map((tap) => ({ i: banned.findIndex(({ y }) => Math.abs(tap.y + 50 - y) < 85), t: tap.t }))
-    .filter((p) => p.i >= 0);
-  const free = allowed(
-    pressed.map((p) => p.i),
-    banned.length,
-  );
-  const last = pressed.at(-1);
-  rules(
-    pen,
-    free.map((ok, i) => {
-      const when = pressed.filter((p) => p.i === i).at(-1)?.t ?? -9;
-      return ok ? 1 - step(t, when, when + 0.16) : pop(t, when, when + 0.25);
-    }),
-    t,
-    free.every(Boolean) && last ? t - last.t - 0.15 : -1,
-  );
-};
+const find: Toy = (pen, t, { taps }) => shelf(pen, asked(taps, t).far);
 
 const again: Toy = (pen, t, { taps }) => ask(pen, t - (taps.at(-1)?.t ?? 0));
 
@@ -292,13 +273,9 @@ export const acts: Record<string, Act> = {
     draw: pick,
     keys: [1, 3, 5, 7, 9].map((n) => [tile(n).x, tile(n).y]),
   },
-  bot: {
-    does: 'Allow a word again',
-    draw: rub,
-    keys: banned.map(({ y }) => [400, y - 50]),
-  },
+  bot: { does: 'Ask it', draw: find, keys: [[400, 405]] },
   'bot-source': { does: 'Ask it again', draw: again, keys: [[400, 170]] },
-  'bot-rule': {},
+  'bot-parts': {},
   chess: {},
   'chess-guess': {
     does: 'Make a move',

@@ -139,11 +139,19 @@ export function lean(picks: number[]) {
 export const foreseen = (picks: number[]) =>
   picks.map((pick, i) => lean(picks.slice(0, i)).best === pick);
 
-// ---------------------------------------------------------------- the banned words
+// ---------------------------------------------------------------- the class bot
 
-// A press allows a word, and another press bans it again
-export const allowed = (presses: number[], words: number) =>
-  Array.from({ length: words }, (_, i) => presses.filter((p) => p === i).length % 2 === 1);
+// Pieces of the lectures on the board
+export const PIECES = ['Lecture 3', 'Slide 12', '41:20'];
+export const ANSWER = 1;
+
+// Every press asks again, and the answer comes from the same piece. `far` is how far that piece has
+// come forward.
+export function asked(taps: Tap[], t: number) {
+  const last = taps.at(-1);
+  const far = last ? Math.min(1, Math.max(0, (t - last.t) / 0.3)) : 0;
+  return { piece: PIECES[ANSWER], far };
+}
 
 // ---------------------------------------------------------------- two machines
 

@@ -15,6 +15,8 @@ import {
   type Scene,
 } from './pen';
 
+import { ANSWER, PIECES } from './toys';
+
 // The moving pictures on the board. Each one is drawn on 800 by 800 and says one thing. On a phone
 // the top and bottom 100 are cut off. What they do under your hand is in hands.ts.
 
@@ -354,33 +356,20 @@ const odd: Scene = (pen, time) => {
 
 // ---------------------------------------------------------------- the bot
 
-export const banned = [
-  { word: 'lol', half: 160, y: 285 },
-  { word: 'bro', half: 190, y: 455 },
-  { word: 'lmao', half: 260, y: 625 },
-];
-
-// `struck` says for each word how far the red line has come, `free` how long all of them have been
-// allowed
-export function rules(pen: Pen, struck: number[], time: number, free = -1) {
+// `far` says how far the piece with the answer has come forward
+export function shelf(pen: Pen, far: number) {
   fill(pen, colour.ink);
-  banned.forEach(({ word, half, y: rests }, i) => {
-    const up = free > i * 0.1 ? Math.abs(Math.sin((free - i * 0.1) * 7)) : 0;
-    const y = rests - up * 34 * clamp(1.8 - free);
-    const bar = struck[i];
-    const shake = bar > 0 && bar < 0.999 ? Math.sin(time * 90) * 7 : 0;
-    say(pen, word, 400 + shake, y, 170, bar > 0 ? '#6b776f' : colour.white);
-    if (bar > 0) line(pen, [400 - half * bar, y - 40, 400 + half * bar, y - 62], 26, colour.red);
+  PIECES.forEach((piece, i) => {
+    const y = 285 + i * 170;
+    const on = i === ANSWER ? far : 0;
+    scaled(pen, 400, y - 45, on, () => box(pen, 120, y - 120, 560, 150, 30, colour.mid));
+    say(pen, piece, 400, y, 120, far > 0 && i !== ANSWER ? '#6b776f' : colour.white);
   });
+  if (far >= 1) say(pen, 'Found it on slide 12', 400, 750, 50, colour.white, { big: false });
 }
 
 const bot: Scene = (pen, time) => {
-  const t = time % 6;
-  rules(
-    pen,
-    [0, 1, 2].map((i) => pop(t, 0.7 + i * 0.6, 0.95 + i * 0.6)),
-    time,
-  );
+  shelf(pen, pop(time % 6, 1, 1.3));
 };
 
 // A real answer it gave, with the minute of the lecture it came from. `goes` is how far along the
@@ -424,13 +413,14 @@ export function ask(pen: Pen, t: number) {
   lecture(pen, pop(t, 0, 0.3), pop(t, 2.1, 2.5), Math.floor((t - 2.2) / 0.3), t > 0.5 ? goes : -1);
 }
 
-const botRule: Scene = (pen, time) => {
+// The question goes to the one piece it needs
+const botParts: Scene = (pen, time) => {
   const t = time % 6;
   fill(pen, colour.dark);
   const said = pop(t, 0.5, 0.9);
   scaled(pen, 120, 300, said, () => {
     box(pen, 90, 190, 480, 130, 34, colour.white);
-    say(pen, 'a real message', 330, 272, 52, colour.ink, { big: false });
+    say(pen, 'a question', 330, 272, 52, colour.ink, { big: false });
     pen.fillStyle = colour.white;
     pen.beginPath();
     pen.moveTo(130, 310);
@@ -438,12 +428,11 @@ const botRule: Scene = (pen, time) => {
     pen.lineTo(190, 316);
     pen.fill();
   });
-  const rule = pop(t, 1.7, 2.1);
-  if (rule > 0) line(pen, [330, 350, 330 + 60 * rule, 350 + 80 * rule], 12, '#8fc7a5');
-  // Taken back later
-  scaled(pen, 480, 520, rule - step(t, 4.3, 4.6), () => {
+  const found = pop(t, 1.7, 2.1);
+  if (found > 0) line(pen, [330, 350, 330 + 60 * found, 350 + 80 * found], 12, '#8fc7a5');
+  scaled(pen, 480, 520, found, () => {
     box(pen, 250, 440, 460, 170, 24, colour.ink);
-    say(pen, 'a rule', 480, 548, 76, colour.white);
+    say(pen, PIECES[ANSWER], 480, 548, 76, colour.white);
   });
 };
 
@@ -1038,7 +1027,7 @@ export const scenes: Record<string, Scene> = {
   'server-idle': server(false),
   'server-odd': odd,
   bot,
-  'bot-rule': botRule,
+  'bot-parts': botParts,
   'bot-source': botSource,
   chess,
   'chess-notes': chessNotes,

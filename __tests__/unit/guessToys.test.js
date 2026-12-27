@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
-  allowed,
+  asked,
   checks,
   dots,
   foreseen,
@@ -137,13 +137,16 @@ describe('the engine’s bet before you move', () => {
   });
 });
 
-describe('the banned words', () => {
-  it('stay allowed once you allowed them', () => {
-    expect(allowed([0], 3)).toEqual([true, false, false]);
-    expect(allowed([0, 2, 1], 3)).toEqual([true, true, true]);
+describe('asking the class bot', () => {
+  it('has found nothing before anybody asks', () => {
+    expect(asked([], 9).far).toBe(0);
   });
-  it('are banned again by a second press', () => {
-    expect(allowed([1, 0, 1], 3)).toEqual([true, false, false]);
+  it('brings the same piece forward on every press', () => {
+    for (const taps of [at(1), at(1, 3), at(1, 1.1, 1.2, 5)])
+      expect(asked(taps, 9)).toEqual({ piece: 'Slide 12', far: 1 });
+  });
+  it('looks again from the start on a new press', () => {
+    expect(asked(at(1, 5), 5).far).toBe(0);
   });
 });
 

@@ -144,12 +144,12 @@ export const works: Work[] = [
         board: 'bot-source',
       },
       {
-        text: 'Every night it also learned from the day’s chats how to behave. One night it made up its own rules, and two of them banned “lol”, “bro” and “lmao”. After that it answered my friends like a formal letter.',
+        text: 'My friends mostly use it to sum up a busy channel. The hard part was how much there is to read. It was too much at once, and old topics kept coming back into answers.',
         board: 'bot',
       },
       {
-        text: 'Now it needs a real message from a real person before it can write a rule. If I built it again, I’d plan the data handling first, because at the start I just kept patching.',
-        board: 'bot-rule',
+        text: 'Now everything’s in one SQLite database, every slide is described once, and a question reads only the parts it needs. Looking through 50,000 pieces takes about 0.05 s.',
+        board: 'bot-parts',
       },
     ],
     links: [{ label: 'See the code', href: `${github}Mykal-Steele/ChronoChunk` }],
