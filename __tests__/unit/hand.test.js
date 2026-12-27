@@ -197,6 +197,32 @@ describe('the next push', () => {
   });
 });
 
+describe('the roll after the fingers lift, on the way up through the reading', () => {
+  const swipe = (sizes) => {
+    const push = new Push();
+    let now = 1000;
+    for (const s of sizes) push.follow((now += 14), -s);
+    return { push, now };
+  };
+  it('has the speed the hand had, once no more events come', () => {
+    const { push, now } = swipe([28, 28, 28, 28, 28, 28, 28, 28]);
+    expect(push.left(now + 60)).toBeCloseTo(-2, 1);
+  });
+  it('is not there while events still come, so a computer that sends its own roll gets no second one', () => {
+    const { push, now } = swipe([28, 28, 28, 28, 28, 28]);
+    expect(push.left(now + 20)).toBe(0);
+  });
+  it('is not there when the fingers came to a stop before they lifted', () => {
+    const { push, now } = swipe([28, 28, 28, 20, 12, 7, 4, 2, 1, 1, 1, 1]);
+    expect(push.left(now + 60)).toBe(0);
+  });
+  it('is not there for a push that has done its work', () => {
+    const { push, now } = swipe([28, 28, 28, 28, 28, 28]);
+    push.spend();
+    expect(push.left(now + 60)).toBe(0);
+  });
+});
+
 describe('what the pull looks like', () => {
   it('follows the hand at first and gets heavier', () => {
     const [a, b, c, d] = [0, 0.25, 0.75, 1].map(resist);
