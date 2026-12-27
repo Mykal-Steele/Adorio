@@ -14,7 +14,7 @@ export const homes: Home[] = [
   {
     host: 'Render',
     when: 'February 2025',
-    said: 'Render, February 2025. The first home. It only had one app in it, a feed for my class.',
+    said: 'Render, February 2025. The first host. It only had one app then, a feed for my class.',
   },
   {
     host: 'DigitalOcean',
@@ -59,9 +59,9 @@ export const rooms: Room[] = [
   {
     id: 'check-in-box',
     name: 'Check-in box',
-    lead: 'You tap your student card on it to check in to class. It came 2nd at the KMUTT IoT hackathon in January 2026.',
+    lead: 'You tap your card on it to check in to class. It came 2nd at the KMUTT IoT hackathon in January 2026.',
     notes: [
-      'Three of us had one week. I wrote all the code on the chip in the box, and most of the backend and frontend.',
+      'Three of us built it in one week. I wrote all the code on the chip in the box, and most of the backend and frontend.',
       'When a card is new, the box shows a QR code. You sign up on your phone, and the box checks you in.',
     ],
     act: 'Tap a card',
@@ -81,7 +81,7 @@ export const rooms: Room[] = [
   {
     id: 'city-wallet',
     name: 'City wallet',
-    lead: 'I led the three people who built the wallet for my class’s smart city app. You top up with PromptPay, send money, and pay for things like the metro.',
+    lead: 'I led the team of three that built the wallet for my class’s smart city app. You top up with PromptPay, send money, and pay for things like the metro.',
     notes: [
       'More than 50 of us made the app together. I wrote most of the wallet and the part that talks to the bank, SCB.',
       'When two payments come in at the same moment, the database takes them one after the other, so both count.',
@@ -100,7 +100,7 @@ export const rooms: Room[] = [
   {
     id: 'lazy-server',
     name: 'Coding Challenges',
-    lead: 'Practice problems for the 18 first-years I mentored in Java. The server that ran their code cost about $60 a month. I made it turn itself off, and it became $6.',
+    lead: 'Practice problems for the 18 first-years I mentored in Java. The server that ran their code cost about $60 a month. I made it turn itself off, and that took it down to about $6.',
     notes: [
       'It started when someone opened a problem, and stopped after 30 minutes without a run.',
       'The first student had to wait 24 seconds for it to start. After that, a run was checked right away.',
@@ -119,10 +119,10 @@ export const rooms: Room[] = [
   {
     id: 'class-bot',
     name: 'Class bot',
-    lead: 'ChronoChunk is a Discord bot for my classes, built on about 183 hours of our lectures. It answers with the exact minute or page, so you can check it.',
+    lead: 'ChronoChunk is a Discord bot for my classes, built on about 183 hours of our lectures. I built it to answer with the exact minute or page, so you can check it.',
     notes: [
       'It also wrote its own rules from our chats. One night it banned “lol”, “bro” and “lmao” in our server.',
-      'Now it can’t make a rule unless it points to a message somebody really sent.',
+      'Now every rule has to come from a message somebody really sent.',
     ],
     act: 'Say lol',
     photo: {
@@ -138,10 +138,10 @@ export const rooms: Room[] = [
   {
     id: 'chess-engine',
     name: 'Chess engine',
-    lead: 'CogniMax is an engine that guesses what a player at your level will do next. It wins almost every game, but it takes far longer to think than Stockfish.',
+    lead: 'CogniMax is an engine that guesses what a player at a given rating will do next. It wins almost every game, but it takes far longer to think than Stockfish.',
     notes: [
       'Mine took about 4.4 seconds a move, and Stockfish took 0.03. Give both the same time, and Stockfish needs as many moves to win, or fewer.',
-      'That’s the result, after 4,120 games. I did it as a research intern at the IC2 Lab at KMUTT.',
+      'I ran 4,120 games for it as a research intern at the IC2 Lab at KMUTT.',
     ],
     act: 'Start the clocks',
     photo: {

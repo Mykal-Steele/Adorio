@@ -14,6 +14,8 @@ const STEP = 1 / 240;
 const GRAVITY = 26;
 // How far past the last spot it may swing
 const OUT = 1;
+// Held, it's always off the ground, or it would stand again while a hand pulls it along
+const LOW = 0.9;
 // As fast as the trolley goes
 const FAST = 21;
 
@@ -59,9 +61,9 @@ export class Hoist {
   hold(x: number, y: number) {
     const { left, right, floor, roof } = this.reach;
     this.toX = Math.min(right, Math.max(left, x));
-    this.toY = Math.min(roof, Math.max(floor, y));
+    this.toY = Math.min(roof, Math.max(floor + LOW, y));
     this.held = true;
-    if (this.toY > floor + 0.02) this.standing = false;
+    this.standing = false;
   }
 
   // Lower it here, or over the given spot

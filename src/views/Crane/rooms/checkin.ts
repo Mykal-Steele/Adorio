@@ -6,7 +6,7 @@ import type { MakeRoom } from './room';
 type State = 'wait' | 'in' | 'new';
 const GREEN = '#1f9d63';
 
-// A desk outside a classroom. The box from the hackathon, two student cards and the door.
+// A desk outside a classroom. The box from the hackathon, two cards and the door.
 export const createCheckin: MakeRoom = (to, { kit, calm, after, say, offer, beep }) => {
   const still = new Pile();
   // Desk

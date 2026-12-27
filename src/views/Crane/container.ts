@@ -147,7 +147,7 @@ function rightDoor(g: CanvasRenderingContext2D, w: number, h: number) {
   g.strokeRect(w * 0.66, h * 0.355, h * 0.052, h * 0.064);
   g.fillText('4', w * 0.66 + h * 0.012, h * 0.408);
   g.font = `600 ${h * 0.036}px ${type.text}`;
-  ['Backend developer', 'Bangkok, Thailand', 'Free from June 2027'].forEach((line, i) =>
+  ['Backend developer', 'Bangkok, Thailand', 'Internship from June 2027'].forEach((line, i) =>
     g.fillText(line, w * 0.09, h * (0.485 + i * 0.05)),
   );
 }

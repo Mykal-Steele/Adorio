@@ -65,7 +65,7 @@ describe('what the port shows', () => {
 describe('the wallet room', () => {
   const room = rooms.find((r) => r.id === 'city-wallet');
   it('says what he led and built first', () => {
-    expect(room.lead).toMatch(/^I led the three/);
+    expect(room.lead).toMatch(/^I led the team of three/);
     expect(room.lead).toMatch(/PromptPay/);
   });
   it('tops up, sends, pays for the metro, and starts over', () => {

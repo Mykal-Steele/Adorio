@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createContainer } from './container';
 import { Hoist } from './hoist';
 import { add, box, createKit, ease, group, mix, part, Spring } from './kit';
-import { distance, drop, haul, nearest, sideways, spots } from './path';
+import { drop, fits, haul, nearest, sideways, spots, type Free } from './path';
 import { DEEP, HIGH, LONG, ROOM, roomX, TRUCK } from './places';
 import { rooms as about } from './content';
 import { BEAM, createCrane, createPort } from './port';
@@ -13,7 +13,7 @@ import type { MakeRoom, RoomScene } from './rooms/room';
 import { createServer } from './rooms/server';
 import { createWallet } from './rooms/wallet';
 import type { Sound } from './sound';
-import { CERTS, END, FIRST, JOBS, poses, SKILLS, SMALL, type Pose } from './stops';
+import { CERTS, FIRST, HOMES, JOBS, poses, SKILLS, SMALL } from './stops';
 import { BED, createYard } from './yard';
 
 const FOV = 22;
@@ -23,17 +23,10 @@ export interface Hooks {
   onFirstFrame(): void;
   onLost(): void;
   onStand(spot: number): void;
-  onGrab(): void;
   onSay(room: number, text: string): void;
   onOffer(room: number, name: string): void;
-  // How much height the words of each stop take, then where they can start and where the ramp ends
-  heights(): number[];
-  onPlace(stop: number, at: number, ramp: number): void;
-  // Where the words of each stop belong now, and the label on the container's side
-  onLook(
-    words: { x: number; on: number }[],
-    label: { x: number; y: number; turn: number; on: number },
-  ): void;
+  // The part of the canvas nothing stands in front of
+  free(): Free;
   onCrate(index: number | null, press: boolean): void;
   // The picture on the wall was pressed
   onPhoto(room: number): void;
@@ -87,7 +80,7 @@ export function startPort(
   let phone = false;
   // A phone has no room above it: any higher and the name goes behind the menu
   const height = (y: number) => (phone ? Math.min(1.7, y) : y);
-  let stops: Pose[] = [];
+  let views: (ReturnType<typeof poses>[number] & ReturnType<typeof fits>)[] = [];
   const eye = new THREE.Vector3();
   const at = new THREE.Vector3();
   const tmp = new THREE.Vector3();
@@ -97,12 +90,14 @@ export function startPort(
   const free = new Spring(0, 40, 12);
   const sink = new Spring(0, 160, 9);
   const swing = new Spring(0, 30, 2.4);
-  const carry = new Spring(0, 90, 19);
+  // The water, the boat and the engine rest when nobody has done anything for a while
+  const awake = new Spring(1, 8, 6);
 
   // Rooms
   const rooms = makers.map((make, i) => {
     const jobs: { at: number; run: () => void }[] = [];
     let time = 0;
+    let sway = 0;
     const g = group(container.inside, roomX(i), 0.19, 0);
     const scene: RoomScene = make(g, {
       kit,
@@ -155,7 +150,8 @@ export function startPort(
             const [{ run }] = jobs.splice(k--, 1);
             run();
           }
-        scene.step(dt, time);
+        sway += dt * awake.value;
+        scene.step(dt, sway);
       },
     };
   });
@@ -163,55 +159,22 @@ export function startPort(
   function measure() {
     wide = canvas.clientWidth;
     high = canvas.clientHeight;
-    // A phone on its side has the picture on the left and the words on the right
-    const side = innerHeight < 500 && innerWidth > innerHeight;
-    phone = side || wide / high < 0.85;
-    stops = poses(phone);
-    if (side) for (const s of stops) s.up = 0.54;
+    const free = hooks.free();
+    phone = innerWidth / innerHeight < 0.85 || innerHeight < 500;
+    views = poses(phone).map((pose) => ({ ...pose, ...fits(pose, free, high, FOV) }));
     renderer.setSize(wide, high, false);
     camera.aspect = wide / high;
-    if (side) {
-      hooks.heights().forEach((_, k) => hooks.onPlace(k, 0, 0));
-      return;
-    }
-    const s = stops[FIRST];
-    const far = distance(s, camera.aspect, FOV);
-    const down = (y: number, z: number) => {
-      const dy = y - s.y;
-      const dz = z - s.z;
-      const deep = far - dz * Math.cos(s.pitch) - dy * Math.sin(s.pitch);
-      const drop = dz * Math.sin(s.pitch) - dy * Math.cos(s.pitch);
-      return s.up * high + (drop / deep / Math.tan((FOV * Math.PI) / 360)) * (high / 2);
-    };
-    const lip = down(0.15, DEEP / 2) + (phone ? 8 : 26);
-    const ramp = down(0.1, DEEP / 2 + 2.8) + 6;
-    // When the words need more room, the whole picture gets smaller towards the top
-    const start = stops.map((_, k) => (k && k < END ? lip : high * (phone ? 0.6 : 0.7)));
-    const fit = hooks.heights().map((need, k) => {
-      return Math.min(1, Math.max(0.5, (high - need - (phone ? 30 : 14)) / start[k]));
-    });
-    const least = Math.min(...fit.slice(FIRST, SKILLS));
-    stops.forEach((stop, k) => {
-      const f = k >= FIRST && k < SKILLS ? least : fit[k];
-      stop.up *= f;
-      stop.tall /= f;
-      stop.wide /= f;
-      hooks.onPlace(k, start[k] * f, ramp * f);
-    });
   }
 
-  const now = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, up: 0, far: 0 };
+  const now = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, far: 0, side: 0, up: 0 };
   function look() {
-    const i = Math.min(stops.length - 2, Math.floor(p));
+    const i = Math.min(views.length - 2, Math.floor(p));
     const t = p - i;
-    const [a, b] = [stops[i], stops[i + 1]];
-    const aspect = wide / high;
-    for (const key of ['x', 'y', 'z', 'yaw', 'pitch', 'up'] as const)
+    const [a, b] = [views[i], views[i + 1]];
+    for (const key of ['x', 'y', 'z', 'yaw', 'pitch', 'side', 'up'] as const)
       now[key] = mix(a[key], b[key], t);
     // Distances multiply, they don't add, so the pace stays even between near and far
-    now.far = Math.exp(
-      mix(Math.log(distance(a, aspect, FOV)), Math.log(distance(b, aspect, FOV)), t),
-    );
+    now.far = Math.exp(mix(Math.log(a.far), Math.log(b.far), t));
     at.set(follow.value + now.x, now.y + jolt.value * 0.03, now.z);
     eye
       .set(
@@ -225,38 +188,14 @@ export function startPort(
     camera.lookAt(at);
     camera.near = Math.max(1, now.far * 0.25);
     camera.far = now.far + 210;
-    camera.setViewOffset(wide, high, 0, (0.5 - now.up) * high, wide, high);
+    camera.setViewOffset(wide, high, wide / 2 - now.side, high / 2 - now.up, wide, high);
     camera.updateMatrixWorld();
-    const close = now.far * Math.tan((FOV * Math.PI) / 360) * Math.max(1, aspect);
+    const close = now.far * Math.tan((FOV * Math.PI) / 360) * Math.max(1, wide / high);
     port.light(at.x, 0, Math.min(26, Math.max(9, close * 1.25)), now.far);
-
-    hooks.onLook(
-      stops.map((_, k) => {
-        const off = Math.abs(p - k);
-        const slides = k >= FIRST && k < END;
-        return {
-          // Between rooms the words move over like pages, everywhere else they fade
-          x: slides && p > FIRST - 0.5 && p < END - 0.5 ? (k - p) * wide : 0,
-          on:
-            slides && p >= FIRST && p <= JOBS
-              ? 1 - part(off, 0.5, 0.95)
-              : (1 - part(off, 0.12, 0.4)) * (k ? 1 : Math.min(1, Math.max(0, 1 - carry.value))),
-        };
-      }),
-      (() => {
-        tmp
-          .set(4.55, 1.5, DEEP / 2 + 0.1)
-          .applyMatrix4(container.group.matrixWorld)
-          .project(camera);
-        return {
-          x: (tmp.x * 0.5 + 0.5) * wide,
-          y: (0.5 - tmp.y * 0.5) * high,
-          turn: -hoist.angle * 0.42,
-          on: away ? part(p, JOBS + 0.45, JOBS + 0.8) : 0,
-        };
-      })(),
-    );
   }
+
+  // Outside, where the container can go to another host
+  const outside = () => p < 0.4 || Math.abs(p - HOMES) < 0.4;
 
   // What the crane does at which point of the way
   function direct() {
@@ -284,14 +223,14 @@ export function startPort(
       }
       return;
     }
-    if (p > 1.12 && (hoist.held || held)) {
+    if (!outside() && (hoist.held || held)) {
       held = null;
       hoist.let(spots[nearest(hoist.hook)]);
     }
     fold.to = hoist.standing
-      ? ease(part(p, 1.18, 1.85)) * (1 - ease(part(p, SKILLS - 0.75, SKILLS - 0.2)))
+      ? ease(part(p, 0.18, 0.85)) * (1 - ease(part(p, HOMES - 0.75, HOMES - 0.2)))
       : 0;
-    free.to = hoist.standing && p > 1.1 ? 1 : 0;
+    free.to = hoist.standing && !outside() ? 1 : 0;
   }
 
   // Grabbing the container, and pressing things
@@ -318,14 +257,14 @@ export function startPort(
   function find(x: number, y: number): Hit | null {
     if (x > wide) return null;
     aim(x, y);
-    if (p < 1.12) {
+    if (outside()) {
       container.hit.visible = true;
       const hit = ray.intersectObject(container.hit).length > 0;
       container.hit.visible = false;
       return hit ? { kind: 'box' } : null;
     }
     const stop = Math.round(p);
-    if (stop >= FIRST && stop < SKILLS) {
+    if (stop >= FIRST && stop < HOMES) {
       const i = stop - FIRST;
       const { hits, loose } = rooms[i].scene;
       const thing = loose?.things.findIndex((o) => ray.intersectObject(o, true).length > 0) ?? -1;
@@ -346,7 +285,7 @@ export function startPort(
     return null;
   }
   const mine = (e: Event) =>
-    !(e.target as HTMLElement).closest?.('a, button, p, h1, h2, h3, li, dialog');
+    !(e.target as HTMLElement).closest?.('a, button, header, dialog, [data-sheet]');
   let over = -1;
   function point(e: PointerEvent) {
     if (held) {
@@ -432,7 +371,6 @@ export function startPort(
     held = { x, from: hoist.hook, dx: hoist.hook - tmp.x, dy: hoist.y - tmp.y };
     hoist.hold(hoist.hook, Math.max(hoist.y, 1.1));
     sound.play('winch');
-    hooks.onGrab();
   }
   let start = { x: 0, y: 0 };
   const note = (e: PointerEvent) => (start = { x: e.clientX, y: e.clientY });
@@ -484,6 +422,41 @@ export function startPort(
   addEventListener('touchstart', touch, { passive: false });
   addEventListener('touchmove', touch, { passive: false });
 
+  // Adds up everything you could see change, so a still picture isn't drawn again
+  let sum = 0;
+  let drawn = 0;
+  const count = (x: number) => (sum = (Math.imul(sum, 31) + Math.round(x * 4000)) | 0);
+  const tell = (o: THREE.Object3D) => {
+    const { position: a, rotation: b, scale: c } = o;
+    for (const { x, y, z } of [a, b, c]) {
+      count(x);
+      count(y);
+      count(z);
+    }
+    const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+    if (!m || Array.isArray(m)) return;
+    count(m.opacity);
+    count(m.version + (m.map?.version ?? 0));
+    if (m.color) count(m.color.r + m.color.g * 7 + m.color.b * 31);
+    if (m.emissive) count(m.emissiveIntensity + m.emissive.r + m.emissive.g * 7);
+  };
+  function changed() {
+    sum = 0;
+    count(time);
+    count(wide * 3 + high);
+    count(now.side + now.up * 7);
+    tell(camera);
+    scene.traverseVisible(tell);
+    if (sum === drawn) return false;
+    drawn = sum;
+    return true;
+  }
+
+  let busy = performance.now();
+  const stir = () => (busy = performance.now());
+  addEventListener('scroll', stir, { passive: true });
+  addEventListener('pointermove', stir, { passive: true });
+
   let frame = 0;
   let last = 0;
   let time = 0;
@@ -491,7 +464,8 @@ export function startPort(
   let gone = false;
 
   function step(dt: number) {
-    time += dt;
+    if (awake.step(dt) < 0.01) awake.set(awake.to);
+    time += dt * awake.value;
     direct();
     const spin = hoist.angle;
     hoist.step(dt);
@@ -527,7 +501,7 @@ export function startPort(
     }
     const open = Math.min(1, Math.max(0, fold.value));
     container.fold(open);
-    container.door(away ? 0 : ease(part(p, SKILLS - 1.2, SKILLS - 0.35)));
+    container.door(away ? 0 : ease(part(p, SKILLS - 0.6, SKILLS - 0.15)));
     container.lamps.forEach((lamp, i) => (lamp.rotation.z = swing.value * (0.8 + i * 0.08)));
 
     // Four cables hold it flatter than one would, and a corner never goes into the ground
@@ -541,15 +515,8 @@ export function startPort(
     crane.set(hoist.hook, hoist.x - Math.sin(tilt) * HIGH, y + Math.cos(tilt) * HIGH + up, tilt);
     port.step(dt, time);
     yard.group.position.x = home;
-    yard.group.visible = p > SKILLS - 1.5;
-    // On a phone the words stand where the next plots are painted, so only one of them shows
-    carry.to = phone && held ? 1 : 0;
-    carry.step(dt);
-    port.clear(
-      yard.group.visible,
-      nearest(home),
-      phone ? Math.max(part(p, 0.3, 0.9), Math.min(1, Math.max(0, carry.value))) : 1,
-    );
+    yard.group.visible = p > HOMES + 0.45;
+    port.clear(yard.group.visible, nearest(home));
     if (yard.group.visible) yard.step(dt, time);
     const near = p - FIRST;
     rooms.forEach((room, i) => {
@@ -568,11 +535,13 @@ export function startPort(
     const to = where();
     p = calm ? Math.round(to) : mix(to, p, Math.exp(-dt * 9));
     if (Math.abs(p - to) < 0.0005) p = to;
+    awake.to = stamp - busy < 5000 ? 1 : 0;
     step(dt);
     look();
+    if (!changed()) return;
     renderer.render(scene, camera);
     // A picture that keeps up matters more than a sharp one
-    if (time > 4) {
+    if (stamp > 5000) {
       slow = real > 0.026 ? slow + 1 : Math.max(0, slow - 0.5);
       if (slow > 50 && ratio > 1) {
         ratio = Math.max(1, ratio * 0.75);
@@ -614,7 +583,7 @@ export function startPort(
       yard.crates[i].hop.speed = 2.6;
     },
     put(i) {
-      if (p > 1.12) return;
+      if (!outside()) return;
       if (calm) {
         home = spots[i];
         hoist.place(home, 0);
@@ -633,6 +602,8 @@ export function startPort(
       gone = true;
       clearTimeout(first);
       cancelAnimationFrame(frame);
+      removeEventListener('scroll', stir);
+      removeEventListener('pointermove', stir);
       removeEventListener('pointermove', point);
       removeEventListener('pointerdown', note);
       removeEventListener('pointerdown', press);

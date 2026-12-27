@@ -2,6 +2,15 @@
 
 Newest first. Entries marked **before launch** have to be done before this goes live.
 
+## A short stutter right after loading
+
+- Added: 2026-12-27
+- Where: `src/views/Crane/scene.ts`
+- What was skipped: splitting up the first drawing of the harbour
+- Why: new concepts come first, this one gets it when it's picked
+- Risk: about 300 ms in which the page doesn't answer
+- Fix: compile the materials with `compileAsync` while the still picture is up and swap after that
+
 ## The other public pages still have the old look (before launch)
 
 - Added: 2026-12-27

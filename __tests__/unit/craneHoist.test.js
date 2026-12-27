@@ -26,6 +26,18 @@ describe('the hoist', () => {
     expect(Math.abs(hoist.angle)).toBeLessThan(0.02);
   });
 
+  it('stays in the hand that takes it along the ground', () => {
+    const hoist = make();
+    for (let i = 0; i <= 30; i++) {
+      hoist.hold(i / 10, -0.5);
+      run(hoist, 0.05);
+    }
+    run(hoist, 1);
+    expect(hoist.standing).toBe(false);
+    expect(hoist.aim).toBeCloseTo(3, 1);
+    expect(hoist.hook).toBeGreaterThan(2.5);
+  });
+
   it('trails behind when it is pulled to the right', () => {
     const hoist = make();
     hoist.hold(-3, 4);

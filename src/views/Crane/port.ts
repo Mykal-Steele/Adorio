@@ -228,11 +228,8 @@ export function createPort(kit: Kit, scene: THREE.Scene, small: boolean) {
   return {
     sun,
     // The crates and the truck stand on the next plots over
-    clear(hidden: boolean, home: number, ahead: number) {
-      marks.forEach((mark, i) => {
-        mark.visible = i <= home || (!hidden && ahead > 0.01);
-        (mark.material as THREE.Material).opacity = i <= home ? 1 : ahead;
-      });
+    clear(hidden: boolean, home: number) {
+      marks.forEach((mark, i) => (mark.visible = i <= home || !hidden));
     },
     light(x: number, z: number, reach: number, far: number) {
       fog.near = far + 28;

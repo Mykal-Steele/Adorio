@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { along, distance, spots, nearest, drop, GAP, onward } from '../../src/views/Crane/path.ts';
+import { along, spots, nearest, drop, GAP, onward, rest } from '../../src/views/Crane/path.ts';
 
 describe('the way through the port', () => {
   const tops = [0, 1000, 2000, 3500];
@@ -24,6 +24,17 @@ describe('the way through the port', () => {
     expect(last).toBe(3);
   });
 
+  it('shows the rest of a long text first, and only then goes on', () => {
+    const tops = [0, 1000, 2300];
+    const extra = [0, 300, 0];
+    for (const y of [1000, 1150, 1300]) expect(along(y, tops, extra)).toBe(1);
+    expect(along(1800, tops, extra)).toBeCloseTo(1.5, 5);
+    expect(along(2300, tops, extra)).toBe(2);
+    expect(rest(1, 900, tops, extra)).toBe(0);
+    expect(rest(1, 1150, tops, extra)).toBe(150);
+    expect(rest(1, 1900, tops, extra)).toBe(300);
+  });
+
   it('goes on to the next stop after any real scroll, whichever way it went', () => {
     expect(onward(245, tops, true)).toBe(1);
     expect(onward(60, tops, true)).toBe(1);
@@ -39,14 +50,6 @@ describe('the way through the port', () => {
     expect(onward(3500, tops, true)).toBe(3);
     expect(onward(3600, tops, true)).toBe(3);
     expect(onward(0, tops, false)).toBe(0);
-  });
-
-  it('steps back until both the width and the height fit', () => {
-    const fov = 22;
-    const tan = Math.tan((fov / 2) * (Math.PI / 180));
-    // A wide screen is limited by its height, a phone by its width
-    expect(distance({ wide: 4, tall: 5 }, 2, fov)).toBeCloseTo(5 / 2 / tan, 5);
-    expect(distance({ wide: 4, tall: 5 }, 0.5, fov)).toBeCloseTo(8 / 2 / tan, 5);
   });
 
   it('puts the container on the plot it is let go over', () => {
