@@ -560,7 +560,7 @@ export default function Break() {
               <a href="https://github.com/Mykal-Steele">GitHub</a>
               <a href="https://linkedin.com/in/oakaroo">LinkedIn</a>
               <a href="/resume">Resume</a>
-              <a href="https://concepts.oakar.dev">Other versions (v1.1)</a>
+              <a href="https://concepts.oakar.dev">Other versions (v1.2)</a>
             </p>
             <Doing names={offer.end ?? []} text={say.end ?? ''} act={(name) => act('end', name)} />
           </div>
