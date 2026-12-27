@@ -216,6 +216,14 @@ export function createName(bench: Bench): Machine {
   plug(inner, wz);
   const span = outer - inner;
   const sag = new THREE.Vector3(0, -0.2, narrow ? 0.6 : 0.95);
+  // The loose ends lie around the boxes, not through them
+  const around = (x: number, w: number, d: number, at = 0) => ({
+    x0: x - w / 2,
+    x1: x + w / 2,
+    z0: zone.position.z + at - d / 2,
+    z1: zone.position.z + at + d / 2,
+  });
+  const walls = [around(-X, bw, 1.35), around(X, bw * 0.94, 1.35), around(0, ww, 1.1, -0.1)];
   const cable = (from: number, to: number) =>
     new Cable(
       kit,
@@ -225,6 +233,8 @@ export function createName(bench: Bench): Machine {
       span * (narrow ? 2 : 1.42),
       r,
       sag,
+      undefined,
+      walls,
     );
   const cables = { main: cable(-outer, -inner), spare: cable(outer, inner) };
   // From the switch to the letters
@@ -347,17 +357,22 @@ export function createName(bench: Bench): Machine {
   // Two quick presses would cut both before you've seen the first one saved
   let cutting = false;
   let holding = false;
-  function snip(which = serving(damage)) {
+  function snip(which = serving(damage), at = 12) {
     if (!which || !damage[which] || cutting) return;
     cutting = true;
     damage[which] = false;
     damage.cuts++;
-    jaw.to = -0.02;
+    // Cut with the scissors, or pulled until it snapped
+    const torn = at !== 12;
+    if (!torn) jaw.to = -0.02;
     sound.snip();
-    wait(() => {
-      cables[which].cut(12, calm);
-      settle(true);
-    }, 80);
+    wait(
+      () => {
+        cables[which].cut(at, calm);
+        settle(true);
+      },
+      torn ? 0 : 80,
+    );
     const left = serving(damage);
     if (left === 'main')
       say('That was the spare. Nobody was on it, so nobody noticed. Careful with the other one.');
@@ -374,13 +389,8 @@ export function createName(bench: Bench): Machine {
       say('Okay, now it’s down. There were only two.');
     }
     saved();
-    wait(
-      () => {
-        cutting = false;
-        buttons();
-      },
-      left === 'spare' ? 2200 : 600,
-    );
+    buttons();
+    wait(() => (cutting = false), left === 'spare' ? 1000 : 600);
     wait(() => {
       jaw.to = left || holding ? 0.36 : 0.06;
       if (!holding) place.go(...rest());
@@ -390,7 +400,7 @@ export function createName(bench: Bench): Machine {
   // One goes down for a moment and comes back, and the switch does the rest
   function kick(which: keyof Hosts) {
     const host = which === 'main' ? main : spare;
-    host.jolt.speed += 2.4;
+    host.jolt.speed += which === 'main' ? 5.5 : -5.5;
     sound.clack(0.8);
     shake(0.15);
     if (!damage[which]) return say('Nobody can reach that one. Its cable’s cut.');
@@ -405,7 +415,7 @@ export function createName(bench: Bench): Machine {
     settle(true);
     say(
       other
-        ? 'You knocked the main server over. The switch moved everyone to the spare.'
+        ? 'The main server went quiet, so the switch moved everyone to the spare.'
         : 'That was the only one left. Give it a second.',
     );
     wait(
@@ -471,6 +481,7 @@ export function createName(bench: Bench): Machine {
   }
 
   function tape() {
+    if (cutting) return;
     if (damage.main && damage.spare) return say('Nothing to tape yet.');
     rollUp.speed = 5;
     sound.tape();
@@ -478,7 +489,10 @@ export function createName(bench: Bench): Machine {
     cables.spare.mend(calm);
     damage.main = damage.spare = true;
     say('Taped. You’re back on the main server, and nobody has to know.');
-    if (!holding) place.go(...rest());
+    // Back beside the cable, once that's lying still
+    wait(() => {
+      if (!holding) place.go(...rest());
+    }, 700);
     jaw.to = 0.36;
     settle(false);
     saved();
@@ -502,8 +516,35 @@ export function createName(bench: Bench): Machine {
   } else if (!damage.main) say('Still running on the spare. You cut the other one last time.');
   else if (!damage.spare) say('You cut the spare last time, so this one’s all I have.');
   else if (damage.cuts) say('You again. I’d just taped that.');
-  else say('This page reaches you through the orange cable.');
+  else say('The orange cable brings you this page. Try cutting it.');
   buttons();
+
+  // A cable pulled by hand, and a server pushed at the side
+  const tug = (which: keyof Hosts) => ({
+    drag(at: THREE.Vector3) {
+      if (!damage[which] || cutting) return;
+      const { x, z } = g.worldToLocal(at);
+      const broke = cables[which].pull(x, z);
+      if (broke !== null) snip(which, broke === 12 ? 13 : broke);
+    },
+    drop: () => cables[which].letGo(),
+  });
+  let from: number | null = null;
+  const shove = (which: keyof Hosts) => ({
+    drag(at: THREE.Vector3) {
+      const { x } = g.worldToLocal(at);
+      from ??= x;
+      const { jolt } = which === 'main' ? main : spare;
+      jolt.to = Math.max(-0.6, Math.min(0.6, (from - x) * 0.45));
+    },
+    drop() {
+      const { jolt } = which === 'main' ? main : spare;
+      const far = Math.abs(jolt.to) > 0.25;
+      from = null;
+      jolt.to = 0;
+      if (far) kick(which);
+    },
+  });
 
   let away = false;
   let grip: [number, number] | null = null;
@@ -536,13 +577,15 @@ export function createName(bench: Bench): Machine {
     },
     {
       mesh: hitBox(span + 0.3, 0.7, 1.5, g, [-(outer + inner) / 2, 0.3, z + 0.5]),
-      name: () => (damage.main ? 'Cut it' : 'Tape it up'),
+      name: () => (damage.main ? 'Cut it, or pull' : 'Tape it up'),
       press: () => (damage.main ? snip('main') : tape()),
+      ...tug('main'),
     },
     {
       mesh: hitBox(span + 0.3, 0.7, 1.5, g, [(outer + inner) / 2, 0.3, z + 0.5]),
       name: () => (damage.spare ? 'Cut the spare' : 'Tape it up'),
       press: () => (damage.spare ? snip('spare') : tape()),
+      ...tug('spare'),
     },
     {
       mesh: hitBox(1, 0.6, 1, roll, [0, 0, 0]),
@@ -563,8 +606,8 @@ export function createName(bench: Bench): Machine {
         rollAt.go(...shelf);
       },
     },
-    { mesh: main.hit, name: () => 'Kick it', press: () => kick('main') },
-    { mesh: spare.hit, name: () => 'Kick it', press: () => kick('spare') },
+    { mesh: main.hit, name: () => 'Kick it', press: () => kick('main'), ...shove('main') },
+    { mesh: spare.hit, name: () => 'Kick it', press: () => kick('spare'), ...shove('spare') },
     {
       mesh: hitBox(ww, 1, 1.6, worker, [0, 0.6, 0.2]),
       name: () => 'Move the switch',
@@ -624,7 +667,10 @@ export function createName(bench: Bench): Machine {
       h.glow.to = on * 2.4;
       h.light.emissiveIntensity = Math.max(0, h.glow.step(dt));
       h.turn.to = up()[which] ? (on ? 1 : 0.35) : 0;
-      h.at.rotation.z = h.jolt.step(dt) * 0.4;
+      const lean = h.jolt.step(dt) * 0.4;
+      h.at.rotation.z = lean;
+      // It rocks on its edge, not through the table
+      h.at.position.y = Math.abs(Math.sin(lean)) * (bw / 2);
       if (!calm) h.fan.rotation.y += h.turn.step(dt) * dt * 16;
     }
     const n = Math.max(1, Math.ceil(dt / 0.01));

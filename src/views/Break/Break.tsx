@@ -72,15 +72,33 @@ function Story({
             </div>
           ))}
         </div>
-        <p className={s.links}>
-          {stop.links.map((link) => (
-            <a key={link.href} href={link.href}>
-              {link.label}
-            </a>
-          ))}
-        </p>
       </div>
     </>
+  );
+}
+
+// The project's name stands out in the sentence it's in
+function Lead({ stop }: { stop: Stop }) {
+  const [before, after] = stop.lead.split(stop.name);
+  return (
+    <p>
+      {before}
+      {after !== undefined && <strong>{stop.name}</strong>}
+      {after}
+    </p>
+  );
+}
+
+function Made({ stop }: { stop: Stop }) {
+  return (
+    <p className={s.made}>
+      <span>{stop.tools}</span>
+      {stop.links.map((link) => (
+        <a key={link.href} href={link.href}>
+          {link.label}
+        </a>
+      ))}
+    </p>
   );
 }
 
@@ -93,14 +111,30 @@ function Doing({
   text: string;
   act: (name: string) => void;
 }) {
+  const row = useRef<HTMLDivElement>(null);
+  const pressed = useRef(-Infinity);
+  // The button you pressed is often gone afterwards, so the next one takes its place
+  useEffect(() => {
+    if (performance.now() - pressed.current > 1500) return;
+    pressed.current = -Infinity;
+    if (document.activeElement === document.body)
+      row.current?.querySelector('button')?.focus({ preventScroll: true });
+  }, [names]);
   return (
     <div className={s.doing}>
       <p className={s.say} aria-live="polite">
         {text}
       </p>
-      <div className={s.buttons}>
+      <div className={s.buttons} ref={row}>
         {names.map((name) => (
-          <button key={name} type="button" onClick={() => act(name)}>
+          <button
+            key={name}
+            type="button"
+            onClick={() => {
+              pressed.current = performance.now();
+              act(name);
+            }}
+          >
             {name}
           </button>
         ))}
@@ -120,6 +154,9 @@ export default function Break() {
   const [offer, setOffer] = useState<Offer>({});
   const [open, setOpen] = useState<string[]>([]);
   const [menu, setMenu] = useState(false);
+  const nav = useRef<HTMLElement>(null);
+  // The list of skills or the cabinet itself: the story shows up next to the one you pressed
+  const [listed, setListed] = useState(false);
   const [drawn, setDrawn] = useState(false);
   const [flat, setFlat] = useState(false);
   const [noisy, setNoisy] = useState(true);
@@ -150,7 +187,10 @@ export default function Break() {
             canvas.current,
             page.current,
             {
-              onSay: (id, text) => setSay((all) => ({ ...all, [id]: text })),
+              onSay: (id, text) => {
+                setSay((all) => ({ ...all, [id]: text }));
+                if (id === 'drawers') setListed(false);
+              },
               onOffer: (id, names) => setOffer((all) => ({ ...all, [id]: names })),
               onTag: (name, x, y) => {
                 const el = tag.current;
@@ -251,8 +291,18 @@ export default function Break() {
   useEffect(() => {
     if (!menu) return;
     const shut = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false);
+    const from = scrollY;
+    const moved = () => Math.abs(scrollY - from) > 60 && setMenu(false);
+    const elsewhere = (e: PointerEvent) =>
+      !nav.current?.contains(e.target as Node) && setMenu(false);
     addEventListener('keydown', shut);
-    return () => removeEventListener('keydown', shut);
+    addEventListener('scroll', moved, { passive: true });
+    addEventListener('pointerdown', elsewhere);
+    return () => {
+      removeEventListener('keydown', shut);
+      removeEventListener('scroll', moved);
+      removeEventListener('pointerdown', elsewhere);
+    };
   }, [menu]);
 
   const act = useCallback((id: string, name: string) => {
@@ -292,11 +342,22 @@ export default function Break() {
       />
       <div ref={tag} className={s.tag} aria-hidden="true" />
 
+      <button
+        type="button"
+        className={s.sound}
+        onClick={() => {
+          sound.current?.set(!noisy);
+          setNoisy(!noisy);
+        }}
+      >
+        {noisy ? 'Mute' : 'Unmute'}
+      </button>
+
       <header className={s.top}>
         <a href="#top" className={s.me}>
           Oakar Oo
         </a>
-        <nav aria-label="Main">
+        <nav aria-label="Main" ref={nav}>
           <button type="button" aria-expanded={menu} onClick={() => setMenu(!menu)}>
             Projects
           </button>
@@ -310,9 +371,13 @@ export default function Break() {
               Smaller things
             </a>
           </div>
-          <a href="#skills">Skills</a>
+          <a href="#skills" onClick={jump}>
+            Skills
+          </a>
           <a href="/resume">Resume</a>
-          <a href="#say-hi">Say hi</a>
+          <a href="#say-hi" onClick={jump}>
+            Say hi
+          </a>
         </nav>
       </header>
 
@@ -337,7 +402,10 @@ export default function Break() {
               />
             </div>
           </div>
-          <div className={s.under}>{story(home)}</div>
+          <div className={s.under}>
+            {story(home)}
+            <Made stop={home} />
+          </div>
         </section>
 
         {stops.map((stop, i) => (
@@ -352,12 +420,13 @@ export default function Break() {
             </div>
             <div className={s.words}>
               <h2>{stop.title}</h2>
-              <p>{stop.lead}</p>
+              <Lead stop={stop} />
               <Doing
                 names={offer[stop.spot] ?? []}
                 text={say[stop.spot] ?? stop.first}
                 act={(name) => act(stop.spot, name)}
               />
+              <Made stop={stop} />
               {story(stop)}
             </div>
           </section>
@@ -382,6 +451,13 @@ export default function Break() {
           </div>
           <div className={s.words}>
             <h2>What I build with</h2>
+            <p className={s.told} aria-live="polite" data-listed={listed ? '' : undefined}>
+              {told
+                ? told.story
+                : say.drawers
+                  ? 'That one’s empty. I haven’t learned it yet.'
+                  : 'Pull one open. There’s a story in each.'}
+            </p>
             {drawers.map(({ group, skills }) => (
               <div key={group} className={s.group}>
                 <h3>{group}</h3>
@@ -394,21 +470,18 @@ export default function Break() {
                       onClick={() => {
                         setSay((all) => ({ ...all, drawers: name }));
                         act('drawers', name);
+                        setListed(true);
                       }}
                     >
                       {name}
                     </button>
                   ))}
                 </p>
+                {listed && told && skills.some((x) => x.name === told.name) && (
+                  <p className={s.here}>{told.story}</p>
+                )}
               </div>
             ))}
-            <p className={s.told} aria-live="polite">
-              {told
-                ? told.story
-                : say.drawers
-                  ? 'That one’s empty. I haven’t learned it yet.'
-                  : 'Pull one open. There’s a story in each.'}
-            </p>
           </div>
         </section>
 
@@ -420,8 +493,8 @@ export default function Break() {
               I’m Oakar, a software engineering intern at Issa Compass. I’m in my third year of
               Computer Science at KMUTT in Bangkok, and I study business online. Before that I
               mentored 18 first-years in Java and did research at the IC2 Lab. From June 2027 I’m
-              looking for my next internship: backend, infra or DevOps. Any country is fine if it’s
-              remote.
+              looking for my next internship: backend, infra or DevOps. If it’s remote, the country
+              doesn’t matter.
             </p>
             <p className={s.links}>
               <a href="mailto:me@oakar.dev">me@oakar.dev</a>
@@ -433,18 +506,6 @@ export default function Break() {
           </div>
         </section>
       </main>
-
-      <button
-        type="button"
-        className={s.sound}
-        aria-pressed={noisy}
-        onClick={() => {
-          sound.current?.set(!noisy);
-          setNoisy(!noisy);
-        }}
-      >
-        {noisy ? 'Sound on' : 'Sound off'}
-      </button>
     </div>
   );
 }

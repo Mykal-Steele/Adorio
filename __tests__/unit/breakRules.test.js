@@ -4,6 +4,8 @@ import {
   createRunner,
   farewell,
   noDamage,
+  outOf,
+  pulled,
   readDamage,
   route,
   sendTwo,
@@ -160,6 +162,56 @@ describe('damage kept between visits', () => {
     expect(readDamage('{oops')).toEqual(noDamage());
     expect(readDamage('[]')).toEqual(noDamage());
     expect(readDamage('{"cuts":"many","main":"no"}')).toEqual(noDamage());
+  });
+});
+
+describe('a loose cable next to the boxes', () => {
+  const boxes = [
+    { x0: -5, x1: -3, z0: 1, z1: 2 },
+    { x0: -1, x1: 1, z0: 1, z1: 2 },
+  ];
+  const inside = ([x, z]) =>
+    boxes.some((b) => x > b.x0 + 1e-6 && x < b.x1 - 1e-6 && z > b.z0 && z < b.z1 - 1e-6);
+  test('stays where it is when nothing is in the way', () => {
+    expect(outOf(boxes, 0, 3, 0.1)).toEqual([0, 3]);
+    expect(outOf(boxes, -2, 1.5, 0.1)).toEqual([-2, 1.5]);
+  });
+  test('comes out at the front, with room for its own thickness', () => {
+    const [x, z] = outOf(boxes, 0, 1.9, 0.1);
+    expect(x).toBe(0);
+    expect(z).toBeCloseTo(2.1);
+  });
+  test('comes out at the side when that is closer', () => {
+    const [x, z] = outOf(boxes, 0.95, 1.4, 0.1);
+    expect(x).toBeCloseTo(1.1);
+    expect(z).toBe(1.4);
+  });
+  test('never ends up in a box or behind it', () => {
+    for (let x = -5; x <= 1; x += 0.13)
+      for (let z = 1.01; z < 2; z += 0.07) {
+        const out = outOf(boxes, x, z, 0.1);
+        expect(inside(out)).toBe(false);
+        expect(out[1]).toBeGreaterThanOrEqual(1);
+      }
+  });
+});
+
+describe('pulling at a cable', () => {
+  const a = { x: 0, z: 0, long: 2 };
+  const b = { x: 3, z: 0, long: 2 };
+  test('goes with the hand while it’s long enough', () => {
+    expect(pulled(a, b, 1.5, 1)).toEqual({ x: 1.5, z: 1, snap: false });
+  });
+  test('gets tight, but holds, when the hand goes a little too far', () => {
+    const { x, z, snap } = pulled(a, b, 1.5, 1.7);
+    expect(snap).toBe(false);
+    expect(Math.hypot(x, z)).toBeLessThanOrEqual(2.02);
+    expect(Math.hypot(x - 3, z)).toBeLessThanOrEqual(2.02);
+    expect(z).toBeGreaterThan(1);
+  });
+  test('snaps when the hand keeps going', () => {
+    expect(pulled(a, b, 1.5, 4).snap).toBe(true);
+    expect(pulled(a, b, -2, 0).snap).toBe(true);
   });
 });
 

@@ -206,10 +206,10 @@ export function createRace(bench: Bench): Machine {
   panel(kit, card, rect(pw, 1.35, 0, 0.67)).position.z = -THICK;
   if (narrow) {
     pencil(card, 'I win!', 0.42, { align: 'center' }).position.set(0, 0.95, 0.012);
-    pencil(card, '22 to 27', 0.3, { align: 'center' }).position.set(0, 0.45, 0.012);
+    pencil(card, 'in 22, not 27', 0.23, { align: 'center' }).position.set(0, 0.45, 0.012);
   } else {
     pencil(card, 'I win!', 0.56, { align: 'center' }).position.set(0, 0.95, 0.012);
-    pencil(card, '22 moves to 27', 0.32, { align: 'center' }).position.set(0, 0.42, 0.012);
+    pencil(card, '22 moves, not 27', 0.3, { align: 'center' }).position.set(0, 0.42, 0.012);
   }
   bead(kit, pride, [-pw / 2, 0.02, 0.02], [pw / 2, 0.02, 0.02], 0.045);
   let falling = false;
@@ -334,7 +334,8 @@ export function createRace(bench: Bench): Machine {
       place(mine, steps[0]);
       place(theirs, steps[1]);
       mine.at.rotation.x = Math.max(0, mine.tip.step(dt));
-      theirs.at.rotation.x = -Math.max(0, theirs.tip.step(dt));
+      // Back down its own lane, clear of the flag
+      theirs.at.rotation.z = Math.max(0, theirs.tip.step(dt));
       const run = Math.min(1, t / (MINE / 5.6));
       clocks.forEach((c) => c.step(dt, racing || done ? run : 0));
       go.step(dt);

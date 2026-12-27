@@ -362,11 +362,15 @@ export function createBot(bench: Bench): Machine {
       })),
       {
         mesh: hitBox(1.2, 0.9, 0.7, head),
-        name: () => 'The stamp',
+        name: () => 'Bang the stamp',
         press: () => {
           if (busy) return;
-          swing.speed = 7;
-          sound.tok(0.8);
+          swing.to = 0.2;
+          wait(() => {
+            sound.stamp();
+            shake(0.35);
+            swing.to = -0.62;
+          }, 110);
         },
       },
       ...rules.map((rule) => ({

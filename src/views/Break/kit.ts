@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { type } from './fonts';
+import { outOf, pulled, type Wall } from './rules';
 
 // What everything on the table is made of: white fluted plastic sheet, hot glue, pencil,
 // orange wire. The same things the check-in box was made of.
@@ -385,6 +386,7 @@ export class Cable {
   private tapes: { mesh: THREE.Group; at: number }[] = [];
   private smooth: THREE.Vector3[];
   private still = 0;
+  private held: { at: number; x: number; z: number } | null = null;
   cutAt = -1;
   readonly mesh: THREE.Mesh;
 
@@ -397,6 +399,7 @@ export class Cable {
     private r: number,
     sag = new THREE.Vector3(0, -0.1, 0.6),
     material?: THREE.Material,
+    private walls: readonly Wall[] = [],
   ) {
     this.full = this.rest = long / (POINTS - 1);
     for (let i = 0; i < POINTS; i++) {
@@ -456,7 +459,39 @@ export class Cable {
     this.geometry.setIndex(list);
   }
 
+  // Held somewhere along it by a hand. Says where it broke when that was too much.
+  pull(x: number, z: number): number | null {
+    if (!this.held) {
+      let near = 9;
+      this.p.forEach((v, i) => {
+        const away = Math.hypot(v.x - x, v.z - z);
+        if (i < 3 || i > POINTS - 4 || away > near) return;
+        near = away;
+        this.held = { at: i, x, z };
+      });
+    }
+    const { held } = this;
+    if (!held) return null;
+    const { a, b, full } = this;
+    const to = pulled(
+      { x: a.x, z: a.z, long: held.at * full * 1.04 },
+      { x: b.x, z: b.z, long: (POINTS - 1 - held.at) * full * 1.04 },
+      x,
+      z,
+    );
+    held.x = to.x;
+    held.z = to.z;
+    this.still = 0;
+    return to.snap ? Math.min(POINTS - 9, Math.max(7, held.at)) : null;
+  }
+
+  letGo() {
+    this.held = null;
+    this.still = 0;
+  }
+
   cut(at: number, calm: boolean) {
+    this.held = null;
     this.cutAt = at;
     this.index();
     this.still = 0;
@@ -518,6 +553,12 @@ export class Cable {
         u.addScaledVector(t1, f * share);
         v.addScaledVector(t1, -f * (1 - share));
       }
+      if (this.held) {
+        const v = p[this.held.at];
+        v.x += (this.held.x - v.x) * 0.5;
+        v.y = Math.max(v.y, r * 3);
+        v.z += (this.held.z - v.z) * 0.5;
+      }
       for (let i = 1; i < POINTS - 1; i++) {
         if (i !== c && i !== c + 1) {
           t1.addVectors(p[i - 1], p[i + 1])
@@ -526,6 +567,7 @@ export class Cable {
           p[i].addScaledVector(t1, c < 0 ? 0.25 : 0.1);
         }
         if (p[i].y < r) p[i].y = r;
+        if (this.walls.length) [p[i].x, p[i].z] = outOf(this.walls, p[i].x, p[i].z, r * 1.2);
       }
     }
   }

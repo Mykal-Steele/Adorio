@@ -11,7 +11,9 @@ export interface Stop {
   id: string;
   name: string;
   title: string;
+  // Starts with the name of the project, or has it in it
   lead: string;
+  tools: string;
   // What the machine says before it's running
   first: string;
   more: string;
@@ -33,11 +35,12 @@ export const home: Stop = {
   name: 'Adorio',
   title: 'I build backends, and the setup that keeps them running.',
   lead: 'Everything on this table is something I made. Go on, try to break it.',
-  first: 'This page reaches you through the orange cable.',
-  more: 'It did break once. Read that first',
+  tools: 'Next.js, Express, MongoDB, Docker, Google Cloud',
+  first: 'The orange cable brings you this page. Try cutting it.',
+  more: 'The time it ran on the spare',
   story: [
     {
-      text: 'In November 2026 my Azure access ended, and Azure was where this site lived. I’d set up a free spare somewhere else, just in case. The spare ran the whole site. It ended up mattering more than I planned.',
+      text: 'In November 2026 I lost the main server for real. It was on Azure, and my access ended. The free spare at Northflank ran the whole site until December, when I moved the main one to Google Cloud.',
     },
     {
       text: 'The switch is a small program at Cloudflare. It knocks on every server every 5 minutes. Two knocks without an answer and that server’s out, two good ones and it’s back in. Then it emails me.',
@@ -62,6 +65,7 @@ export const stops: Stop[] = [
     name: 'NFC Attendance',
     title: 'One tap, one person',
     lead: 'NFC Attendance is a check-in box three of us built in a hackathon week. It came 2nd. Tap the card. Then try to be two people.',
+    tools: 'ESP32, Express, Prisma, PostgreSQL, React',
     first: 'The blue card is a student card. It’s never seen the red one.',
     more: 'The real box',
     story: [
@@ -109,7 +113,8 @@ export const stops: Stop[] = [
     id: 'smartcity-financial',
     name: 'Smart City wallet',
     title: '100 − 10 − 10 = 90',
-    lead: 'A class of more than 50 built a smart city, and I led the three people who made its wallet. Send two payments at the same moment.',
+    lead: 'The Smart City wallet is from an app my class of more than 50 built together. I led the three people on it. Send two payments at the same moment.',
+    tools: 'Hono, Prisma, PostgreSQL, React',
     first: 'One wallet, ฿100 in it, two people about to pay.',
     more: 'Where the ฿10 went',
     story: [
@@ -138,8 +143,9 @@ export const stops: Stop[] = [
     spot: 'runner',
     id: 'coding-challenges',
     name: 'Coding Challenges',
-    title: 'The $60 nap',
+    title: 'Awake, it cost $60 a month',
     lead: 'Coding Challenges is where my Java students ran their code, on a machine I set up. For a while it sat there doing nothing for about $60 a month. Hold it awake and see.',
+    tools: 'Express, Azure, Piston, Next.js',
     first: 'It’s asleep. That’s the good part.',
     more: 'How it learned to sleep',
     story: [
@@ -170,6 +176,7 @@ export const stops: Stop[] = [
     name: 'ChronoChunk',
     title: 'The bot that banned lol',
     lead: 'ChronoChunk is my Discord bot. At night it looked back on the day and wrote itself rules about how to behave. Say lol to it.',
+    tools: 'Python, SQLite, Docker, Gemini',
     first: 'It’s listening.',
     more: 'What it was thinking',
     story: [
@@ -199,12 +206,13 @@ export const stops: Stop[] = [
     id: 'cognimax',
     name: 'CogniMax',
     title: 'My engine wins. Look at the clocks.',
-    lead: 'CogniMax is my chess engine. It guesses what you’ll do next and plays what works on you. On paper it beat Stockfish, 22 moves to 27. The paper left something out.',
+    lead: 'CogniMax is my chess engine. It guesses what you’ll do next and plays what works on you. On paper it won in 22 moves and Stockfish needed 27. The paper left something out.',
+    tools: 'Python, PyTorch, pandas',
     first: 'CogniMax gets 4.4 seconds a move. Stockfish gets 0.03.',
     more: 'So was it a waste?',
     story: [
       {
-        text: 'That race wasn’t fair. Give both the same time and Stockfish wins at least as fast. After 4,120 games, that’s the result.',
+        text: 'After 4,120 games it looked like I’d won. Then I looked at the clocks. Give both the same time, and Stockfish wins at least as fast.',
       },
       {
         text: 'The idea was that the best move in general isn’t always the most effective one. Like punching someone where they’re already hurt, or a better example lol.',
@@ -229,7 +237,7 @@ export const bits: Bit[] = [
   {
     id: 'uniloom',
     name: 'Uniloom',
-    text: 'Where my friends and I plan work and coding agents write it. I built the invite links and the setup that takes two commands.',
+    text: 'My friends and I made it. People plan, coding agents build. I did the invite links and the setup that takes two commands.',
     href: `${github}unishare-oss/uniloom`,
   },
   {
@@ -241,7 +249,7 @@ export const bits: Bit[] = [
   {
     id: 'social',
     name: 'Social',
-    text: 'A feed for my class. New photos used to push the old ones into another column every time it loaded more.',
+    text: 'A feed for my class. A new photo doesn’t push the others around.',
     href: '/social',
   },
   {

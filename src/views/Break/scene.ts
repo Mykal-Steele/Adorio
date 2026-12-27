@@ -214,7 +214,7 @@ export function startTable(
         if (ray.ray.intersectPlane(plane, pulled)) down.hit.drag?.(pulled);
         document.documentElement.style.cursor = 'grabbing';
         hooks.onTag(null, 0, 0);
-      }
+      } else if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) hooks.onTag(null, 0, 0);
       return;
     }
     if (e.pointerType !== 'mouse') return;
@@ -275,6 +275,7 @@ export function startTable(
   addEventListener('touchmove', touched, { passive: false });
   addEventListener('mousedown', select);
   addEventListener('scroll', leave, { passive: true });
+  document.documentElement.addEventListener('pointerleave', leave);
 
   let frame = 0;
   let last = 0;
@@ -366,6 +367,7 @@ export function startTable(
       removeEventListener('touchmove', touched);
       removeEventListener('mousedown', select);
       removeEventListener('scroll', leave);
+      document.documentElement.removeEventListener('pointerleave', leave);
       canvas.removeEventListener('webglcontextlost', lost);
       document.documentElement.style.cursor = '';
       scene.traverse((o) => {

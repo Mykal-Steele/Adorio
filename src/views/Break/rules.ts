@@ -76,6 +76,48 @@ export function createRunner() {
 // CogniMax thought for about 4.4 seconds a move and Stockfish for 30 ms
 export const winner = (sameClock: boolean) => (sameClock ? 'stockfish' : 'cognimax');
 
+export interface Wall {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+}
+
+// Where a loose bit of cable of thickness r goes when it would be inside a box:
+// out at the front or the nearest side, never behind it
+export function outOf(walls: readonly Wall[], x: number, z: number, r: number): [number, number] {
+  for (const w of walls) {
+    const front = w.z1 + r - z;
+    const left = x - w.x0 + r;
+    const right = w.x1 + r - x;
+    if (front <= 0 || left <= 0 || right <= 0 || z < w.z0) continue;
+    const least = Math.min(front, left, right);
+    if (least === front) z += front;
+    else x += least === left ? -left : right;
+  }
+  return [x, z];
+}
+
+export interface Plug {
+  x: number;
+  z: number;
+  // How much cable there is between this end and the hand
+  long: number;
+}
+
+// Pulling at a cable: it goes with the hand as far as it's long, and snaps when the hand keeps going
+export function pulled(a: Plug, b: Plug, x: number, z: number) {
+  const hand = { x, z };
+  for (let i = 0; i < 24; i++)
+    for (const end of [a, b]) {
+      const away = Math.hypot(x - end.x, z - end.z);
+      if (away <= end.long) continue;
+      x = end.x + ((x - end.x) * end.long) / away;
+      z = end.z + ((z - end.z) * end.long) / away;
+    }
+  return { x, z, snap: Math.hypot(hand.x - x, hand.z - z) > 0.8 };
+}
+
 export interface Damage extends Hosts {
   cuts: number;
   down: number;
