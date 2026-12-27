@@ -1,5 +1,5 @@
 import { certificates, community, jobs, skillNotes, smaller } from '../shared/facts';
-import { link, text, type Page } from '../shared/page';
+import { link, otherVersions, text, type Page } from '../shared/page';
 import { portfolioData } from '../../src/views/Portfolio/data/portfolio';
 import { blank, opening } from './scenes/ends';
 import { camera2, core, dots, guide, handsUp, jar, steps, talk } from './scenes/rest';
@@ -160,7 +160,7 @@ ${stories.map(story).join('')}
     <p class="links more">${[
       { label: 'GitHub', href: 'https://github.com/Mykal-Steele' },
       { label: 'LinkedIn', href: 'https://www.linkedin.com/in/oakaroo' },
-      { label: 'Other versions', href: 'https://concepts.oakar.dev' },
+      { label: otherVersions('panels'), href: 'https://concepts.oakar.dev' },
     ]
       .map((l) => out(l, 'quiet'))
       .join('')}</p>

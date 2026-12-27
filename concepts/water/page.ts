@@ -2,7 +2,7 @@ import { portfolioData } from '../../src/views/Portfolio/data/portfolio';
 import { words } from '../langton/words';
 import { certificates, community, jobs, projects, skillNotes, smaller } from '../shared/facts';
 import { more } from '../shared/more';
-import { link, text, type Page } from '../shared/page';
+import { link, otherVersions, text, type Page } from '../shared/page';
 
 const to = (label: string, href: string, kind: string) =>
   `<a class="${kind}" href="${link(href)}">${text(label)}</a>`;
@@ -84,7 +84,7 @@ ${projects
   <div class="end">
     <div data-solid="roof"><p class="lead">For an internship in backend, infra or DevOps.</p>
     <p>A startup where I can learn a lot sounds great, and I don’t mind any country if I can work remote.</p>
-    <p class="links">${mail}${resume}${git}${to('LinkedIn', 'https://www.linkedin.com/in/oakaroo', 'button')}${to('Other versions', 'https://concepts.oakar.dev', 'button')}</p></div>
+    <p class="links">${mail}${resume}${git}${to('LinkedIn', 'https://www.linkedin.com/in/oakaroo', 'button')}${to(otherVersions('water'), 'https://concepts.oakar.dev', 'button')}</p></div>
     <div class="basin" data-solid="cup" aria-hidden="true"></div>
   </div>
 </section>

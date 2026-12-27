@@ -1,6 +1,6 @@
 import { portfolioData } from '../../src/views/Portfolio/data/portfolio';
 import { certificates, community, jobs, projects, skillNotes, smaller } from '../shared/facts';
-import { link, text, type Page } from '../shared/page';
+import { link, otherVersions, text, type Page } from '../shared/page';
 import { plate, screens } from './draw';
 import { sides } from './sides';
 
@@ -41,7 +41,7 @@ const reach = [
   ['Resume', '/resume', 'button'],
   ['GitHub', 'https://github.com/Mykal-Steele', 'button'],
   ['LinkedIn', 'https://www.linkedin.com/in/oakaroo', 'button'],
-  ['Other versions', 'https://concepts.oakar.dev', 'button'],
+  [otherVersions('inks'), 'https://concepts.oakar.dev', 'button'],
 ];
 
 const box = [

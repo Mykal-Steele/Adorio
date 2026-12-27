@@ -1,4 +1,4 @@
-import { text, type Page } from '../shared/page';
+import { text, version, type Page } from '../shared/page';
 import { CUTS, FIRST } from './cut';
 import { groups, sites, type Site } from './sites';
 
@@ -16,7 +16,7 @@ const card = (s: Site, first: boolean) => `
         <span class="shots"><img src="/img/${s.host}.webp" alt="" width="1100" height="619"${first ? '' : ' loading="lazy"'} decoding="async"><img class="phone" src="/img/${s.host}-phone.webp" alt="" width="390" height="844" loading="lazy" decoding="async"></span>
         <h3>${text(s.name)}</h3>
         <p>${text(s.line)}</p>
-        <p class="where">${s.host}.oakar.dev</p>
+        <p class="where">${s.host}.oakar.dev ${version(s.host)}</p>
       </a></li>`;
 
 const links = `<a href="https://oakar.dev">oakar.dev</a><a href="https://oakar.dev/resume">Resume</a>`;
@@ -52,7 +52,8 @@ const body = `
   </section>`,
   )
   .join('')}
-</main>`;
+</main>
+<footer>concepts.oakar.dev ${version('all')}</footer>`;
 
 const page: Page = {
   title: 'Every version of Oakar Oo’s portfolio',

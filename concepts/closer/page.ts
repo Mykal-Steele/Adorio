@@ -1,6 +1,6 @@
 import { portfolioData } from '../../src/views/Portfolio/data/portfolio';
 import { certificates, community, jobs, projects, skillNotes, smaller } from '../shared/facts';
-import { link, text, type Page } from '../shared/page';
+import { link, otherVersions, text, type Page } from '../shared/page';
 import { pictures, shots } from './pictures';
 import { stops, tell } from './tell';
 
@@ -76,7 +76,7 @@ ${shown
   <h2>I’m free from June 2027.</h2>
   <p class="lead">For an internship in backend, infra or DevOps.</p>
   <p>A startup where I can learn a lot sounds great, and I don’t mind any country if I can work remote.</p>
-  <p class="links">${mail}${resume}${git}${to('LinkedIn', 'https://www.linkedin.com/in/oakaroo', 'button')}${to('Other versions', 'https://concepts.oakar.dev', 'button')}</p>
+  <p class="links">${mail}${resume}${git}${to('LinkedIn', 'https://www.linkedin.com/in/oakaroo', 'button')}${to(otherVersions('closer'), 'https://concepts.oakar.dev', 'button')}</p>
 </div></section>
 </main>
 <dialog aria-label="Picture"><img alt=""><p></p><button type="button">Close</button></dialog>`;

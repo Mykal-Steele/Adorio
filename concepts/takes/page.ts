@@ -1,5 +1,5 @@
 import { certificates, community, jobs, projects, skillNotes, smaller } from '../shared/facts';
-import { link, text, type Page } from '../shared/page';
+import { link, otherVersions, text, type Page } from '../shared/page';
 import { portfolioData } from '../../src/views/Portfolio/data/portfolio';
 import { bands, homes, spans, type Band } from './bands';
 import { wide } from './time';
@@ -109,7 +109,7 @@ ${bands.map(band).join('')}
   <h2><span class="time" style="--w:120;--n:7.4"><output id="days">June 2027</output></span> <span class="what">until I’m free for an internship</span></h2>
   <div class="both"><div class="words">
     <p>From June 2027, in backend, infra or DevOps. A startup where I can learn a lot sounds great, and I don’t mind any country if I can work remote.</p>
-    <p class="links"><a class="button" href="mailto:me@oakar.dev">me@oakar.dev</a><a class="button line" href="${link('/resume')}">Resume</a><a class="button line" href="https://github.com/Mykal-Steele">GitHub</a><a class="button line" href="https://www.linkedin.com/in/oakaroo">LinkedIn</a><a class="button line" href="https://concepts.oakar.dev">Other versions</a></p>
+    <p class="links"><a class="button" href="mailto:me@oakar.dev">me@oakar.dev</a><a class="button line" href="${link('/resume')}">Resume</a><a class="button line" href="https://github.com/Mykal-Steele">GitHub</a><a class="button line" href="https://www.linkedin.com/in/oakaroo">LinkedIn</a><a class="button line" href="https://concepts.oakar.dev">${otherVersions('takes')}</a></p>
   </div></div>
 </section>
 </main>`;

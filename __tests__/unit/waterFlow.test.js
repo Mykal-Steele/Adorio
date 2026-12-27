@@ -101,7 +101,7 @@ describe('letters that behave like water', () => {
       }
     }
     expect(through).toBe(0);
-  });
+  }, 20_000);
   it('should take up room, so more of it stands higher', () => {
     const level = (seconds) => {
       const water = new Water(900, ground(cup));

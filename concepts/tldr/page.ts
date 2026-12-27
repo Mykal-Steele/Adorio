@@ -1,7 +1,7 @@
 import { portfolioData } from '../../src/views/Portfolio/data/portfolio';
 import { certificates, community, jobs, projects, skillNotes, smaller } from '../shared/facts';
 import { more } from '../shared/more';
-import { link, text, type Page } from '../shared/page';
+import { link, otherVersions, text, type Page } from '../shared/page';
 import { stories } from './stories';
 import { parse } from './text';
 
@@ -76,7 +76,7 @@ ${list('more', 'yellow', 'Smaller things', `<ul>${[...smaller, ...more].map((s) 
 ${list('work', 'pink', 'Work', `<ol>${[...jobs, ...community].map((j) => entry(j.name, j.text, '', `<p class="when">${text(j.when!)}</p>`)).join('')}</ol>`)}
 ${list('skills', 'green', 'Skills', groups.map((g) => `<h3 class="group">${text(g.name)}</h3><ul>${g.skills.map((s) => entry(s.name, skillNotes[s.id])).join('')}</ul>`).join(''))}
 ${list('certificates', 'orange', 'Certificates', `<ul>${certificates.map((c) => entry(c.name, `${c.when ? `${c.when}. ` : ''}${c.text}`, c.href ? to('Verify', c.href, 'under') : '')).join('')}</ul>`)}
-${story('contact', 4, '<h2 class="name">Contact</h2>', `<p class="go">${mail}${resume}${git}${to('LinkedIn', 'https://www.linkedin.com/in/oakaroo', 'button')}${to('Other versions', 'https://concepts.oakar.dev', 'button')}</p>`, 'last')}
+${story('contact', 4, '<h2 class="name">Contact</h2>', `<p class="go">${mail}${resume}${git}${to('LinkedIn', 'https://www.linkedin.com/in/oakaroo', 'button')}${to(otherVersions('tldr'), 'https://concepts.oakar.dev', 'button')}</p>`, 'last')}
 </main>
 <button class="length" type="button" aria-label="Short version" hidden>Short<span> version</span></button>`;
 

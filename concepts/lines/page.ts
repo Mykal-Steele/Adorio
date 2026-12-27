@@ -1,6 +1,6 @@
 import { portfolioData } from '../../src/views/Portfolio/data/portfolio';
 import { certificates, community, jobs, projects, skillNotes, smaller } from '../shared/facts';
-import { link, text, type Page } from '../shared/page';
+import { link, otherVersions, text, type Page } from '../shared/page';
 import { cat } from './cat';
 import { words } from './letters';
 import { lines, messages, type Line, type Message } from './lines';
@@ -147,7 +147,7 @@ ${lines.map(project).join('')}
     <p class="lead">The next line isn’t sewn yet. I’m free for an internship from June 2027.</p>
     <div>
       <p>Backend, infra or DevOps. A startup where I can learn a lot sounds great, and I don’t mind any country if I can work remote.</p>
-      <p class="links">${button('me@oakar.dev', 'mailto:me@oakar.dev')}${button('Resume', '/resume')}${button('GitHub', 'https://github.com/Mykal-Steele')}${button('LinkedIn', 'https://www.linkedin.com/in/oakaroo')}${button('Other versions', 'https://concepts.oakar.dev')}</p>
+      <p class="links">${button('me@oakar.dev', 'mailto:me@oakar.dev')}${button('Resume', '/resume')}${button('GitHub', 'https://github.com/Mykal-Steele')}${button('LinkedIn', 'https://www.linkedin.com/in/oakaroo')}${button(otherVersions('lines'), 'https://concepts.oakar.dev')}</p>
     </div>
   </div>
 </section>

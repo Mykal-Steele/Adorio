@@ -1,6 +1,6 @@
 import { portfolioData } from '../../src/views/Portfolio/data/portfolio';
 import { certificates, community, jobs, projects, skillNotes, smaller } from '../shared/facts';
-import { link, text, type Page } from '../shared/page';
+import { link, otherVersions, text, type Page } from '../shared/page';
 import { art } from './art';
 import { tests, type Test } from './tests';
 
@@ -71,7 +71,7 @@ const body = `
   <div class="words"><h2>${text(next.should)}</h2>
     <p class="got">${text(next.without.got)}</p>
     <p>${text(next.without.text)}</p>
-    <p class="links">${to('me@oakar.dev', 'mailto:me@oakar.dev', 'button full')}${to('Resume', '/resume', 'button')}${to('GitHub', 'https://github.com/Mykal-Steele', 'button')}${to('LinkedIn', 'https://www.linkedin.com/in/oakaroo', 'button')}${to('Other versions', 'https://concepts.oakar.dev', 'button')}</p></div>
+    <p class="links">${to('me@oakar.dev', 'mailto:me@oakar.dev', 'button full')}${to('Resume', '/resume', 'button')}${to('GitHub', 'https://github.com/Mykal-Steele', 'button')}${to('LinkedIn', 'https://www.linkedin.com/in/oakaroo', 'button')}${to(otherVersions('should'), 'https://concepts.oakar.dev', 'button')}</p></div>
   ${picture(art.contact.without)}
 </div></div></section></div>
 </main>`;

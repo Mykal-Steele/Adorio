@@ -193,6 +193,10 @@ ol {
 section {
   padding: 0 var(--side) 88px;
 }
+footer {
+  padding: 0 var(--side) 32px;
+  font-weight: 700;
+}
 h2 {
   font-size: clamp(32px, 3.6vw, 56px);
   line-height: 1.05;

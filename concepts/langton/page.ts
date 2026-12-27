@@ -1,7 +1,7 @@
 import { portfolioData } from '../../src/views/Portfolio/data/portfolio';
 import { certificates, community, jobs, projects, skillNotes, smaller } from '../shared/facts';
 import { more } from '../shared/more';
-import { link, text, type Page } from '../shared/page';
+import { link, otherVersions, text, type Page } from '../shared/page';
 import { NARROW, tall, WIDE } from './layout';
 import { shapes } from './shapes';
 import { words } from './words';
@@ -103,7 +103,7 @@ ${projects
   <div class="intro">
     <p class="lead">For an internship in backend, infra or DevOps.</p>
     <div><p>A startup where I can learn a lot sounds great, and I don’t mind any country if I can work remote.</p>
-    <p class="links">${mail}${resume}${git}${to('LinkedIn', 'https://www.linkedin.com/in/oakaroo', 'button')}${to('Other versions', 'https://concepts.oakar.dev', 'button')}</p></div>
+    <p class="links">${mail}${resume}${git}${to('LinkedIn', 'https://www.linkedin.com/in/oakaroo', 'button')}${to(otherVersions('langton'), 'https://concepts.oakar.dev', 'button')}</p></div>
   </div>
 </section>
 </main>

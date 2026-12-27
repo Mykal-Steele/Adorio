@@ -1,6 +1,6 @@
 import { portfolioData } from '../../src/views/Portfolio/data/portfolio';
 import { certificates, community, jobs, projects, skillNotes, smaller } from '../shared/facts';
-import { link, text, type Page } from '../shared/page';
+import { link, otherVersions, text, type Page } from '../shared/page';
 import { clock, LONG, scenes } from './film';
 
 const to = (label: string, href: string, kind: string) =>
@@ -14,7 +14,7 @@ const reach = [
   ['Resume', '/resume', 'button'],
   ['GitHub', 'https://github.com/Mykal-Steele', 'button'],
   ['LinkedIn', 'https://www.linkedin.com/in/oakaroo', 'button'],
-  ['Other versions', 'https://concepts.oakar.dev', 'button'],
+  [otherVersions('minute'), 'https://concepts.oakar.dev', 'button'],
 ].map(([l, h, k]) => to(l, h, k));
 const start = (id: string) => scenes.find((s) => s.id === id)!.from;
 const [first] = scenes;

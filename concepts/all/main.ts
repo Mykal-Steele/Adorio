@@ -24,7 +24,7 @@ function load(host: string) {
 
 // The letters
 const tiles = all<HTMLAnchorElement>('.tile');
-const names = new Map(sites.map((s) => [s.host, s.name]));
+const names = new Map<string, string>(sites.map((s) => [s.host, s.name]));
 let busy = false;
 
 const hosts = sites.map((s) => s.host);

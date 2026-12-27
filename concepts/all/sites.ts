@@ -1,3 +1,5 @@
+import type { Host } from '../shared/page';
+
 // Every version that's online. host is its address, HOST.oakar.dev
 export const groups = [
   { key: 'watch', title: 'Scroll and watch' },
@@ -6,7 +8,7 @@ export const groups = [
 ] as const;
 
 export type Site = {
-  host: string;
+  host: Host;
   name: string;
   line: string;
   group: (typeof groups)[number]['key'];

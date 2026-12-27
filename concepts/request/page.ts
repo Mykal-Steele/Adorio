@@ -1,6 +1,6 @@
 import { portfolioData } from '../../src/views/Portfolio/data/portfolio';
 import { certificates, community, jobs, projects, skillNotes, smaller } from '../shared/facts';
-import { link, text, type Page } from '../shared/page';
+import { link, otherVersions, text, type Page } from '../shared/page';
 import { tell } from './tell';
 
 const to = (label: string, href: string, kind: string) =>
@@ -55,7 +55,7 @@ ${projects.map(part).join('')}
   <h2>Send one back.</h2>
   <p class="lead">I’m free from June 2027, for an internship in backend, infra or DevOps. A startup where I can learn a lot sounds great, and I don’t mind any country if I can work remote.</p>
   <a class="mail" href="mailto:me@oakar.dev">me@oakar.dev</a>
-  <p class="links">${reach}${to('Other versions', 'https://concepts.oakar.dev', 'button')}</p>
+  <p class="links">${reach}${to(otherVersions('request'), 'https://concepts.oakar.dev', 'button')}</p>
 </section>
 </main>`;
 
