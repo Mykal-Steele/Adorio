@@ -21,6 +21,21 @@ export const sites: { host: string; name: string; line: string; heavy?: true }[]
     line: 'Every project as a test. Red is how it goes without my part, green is with it.',
   },
   {
+    host: 'panels',
+    name: 'Panels',
+    line: 'A comic about what went wrong in each project, and how I fixed it.',
+  },
+  {
+    host: 'closer',
+    name: 'Closer',
+    line: 'Every picture has the next project inside it. Scroll and you go in.',
+  },
+  {
+    host: 'lines',
+    name: 'Lines',
+    line: 'One real line of code from each project, in cross-stitch.',
+  },
+  {
     host: 'everyone',
     name: 'Everyone',
     line: 'The people I made it all for walk into a new shape for each project.',
