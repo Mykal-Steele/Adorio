@@ -9,7 +9,6 @@ export const metadata: Metadata = {
     'Backend developer in Bangkok. I focus on backends and the setup that keeps them running, mostly with TypeScript, Express, Hono, Prisma, and Docker on Google Cloud.',
   keywords: [
     'Oakar Oo',
-    'Kruskal',
     'Mykal-Steele',
     'backend developer',
     'TypeScript',

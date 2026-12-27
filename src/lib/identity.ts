@@ -6,8 +6,8 @@ export const SITE_URL = 'https://oakar.dev';
 export const PERSON_ID = `${SITE_URL}/#person`;
 const WEBSITE_ID = `${SITE_URL}/#website`;
 
-export const ALTERNATE_NAMES = ['Kruskal', 'Mykal-Steele', 'OakarOo'];
-export const EMAILS = ['me@oakar.dev', 'mykal.stele@gmail.com'];
+export const ALTERNATE_NAMES = ['Mykal-Steele', 'OakarOo'];
+export const EMAILS = ['me@oakar.dev'];
 
 export const PROFILES = [
   { label: 'GitHub', url: 'https://github.com/Mykal-Steele' },

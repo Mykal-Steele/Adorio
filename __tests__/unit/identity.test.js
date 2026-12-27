@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { PERSON_ID, jsonLdScript, profilePageJsonLd, siteJsonLd } from '../../src/lib/identity.ts';
 
-// Search engines and AI tools should see Oakar Oo, Kruskal and Mykal-Steele, the
-// emails and every profile below as one person.
+// Search engines and AI tools should see Oakar Oo and Mykal-Steele, the public email
+// and every profile below as one person.
 const node = (type) => siteJsonLd()['@graph'].find((n) => n['@type'] === type);
 
 describe('person structured data', () => {
@@ -17,15 +17,11 @@ describe('person structured data', () => {
   test('should list every name the person goes by', () => {
     const person = node('Person');
     expect(person.name).toBe('Oakar Oo');
-    expect(person.alternateName).toEqual(
-      expect.arrayContaining(['Kruskal', 'Mykal-Steele', 'OakarOo']),
-    );
+    expect(person.alternateName).toEqual(['Mykal-Steele', 'OakarOo']);
   });
 
-  test('should list both emails', () => {
-    expect(node('Person').email).toEqual(
-      expect.arrayContaining(['me@oakar.dev', 'mykal.stele@gmail.com']),
-    );
+  test('should list only the public email', () => {
+    expect(node('Person').email).toEqual(['me@oakar.dev']);
   });
 
   test('should link every profile as a full https URL', () => {
@@ -77,9 +73,7 @@ describe('/llms.txt', () => {
     const text = await res.text();
     for (const s of [
       '# Oakar Oo',
-      'Kruskal',
       'Mykal-Steele',
-      'mykal.stele@gmail.com',
       'me@oakar.dev',
       'https://github.com/Mykal-Steele',
       'https://www.linkedin.com/in/oakaroo',
@@ -87,5 +81,6 @@ describe('/llms.txt', () => {
     ]) {
       expect(text).toContain(s);
     }
+    expect(text).not.toMatch(/gmail\.com|\bKruskal\b/);
   });
 });
