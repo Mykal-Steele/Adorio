@@ -52,6 +52,12 @@ export const sites: { host: string; name: string; line: string; heavy?: true }[]
     line: 'A chess knight jumps to the thing you’re about to press.',
   },
   {
+    host: 'marble',
+    name: 'Marble',
+    line: 'A wooden marble run. Each marble is a request that rolls through every project.',
+    heavy: true,
+  },
+  {
     host: 'tangle',
     name: 'Tangle',
     line: 'A mess of wires hangs in front of a lamp. Its shadow is a drawing.',
