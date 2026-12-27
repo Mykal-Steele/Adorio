@@ -32,7 +32,6 @@
 html {
   background: var(--bg);
   color: var(--ink);
-  scroll-behavior: smooth;
   scrollbar-color: #3b3f42 var(--bg);
   -webkit-text-size-adjust: 100%;
 }
@@ -462,11 +461,74 @@ ol li > div {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
   .live .board img,
   .live .board.whole img {
     transition: none;
+  }
+}
+
+/* Every part fills the window, and the page stops at each of them. See hand.ts */
+.at,
+.end {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 100svh;
+  pointer-events: none;
+}
+.live[data-hand='finger'] {
+  scroll-snap-type: y mandatory;
+}
+.live :is(.at, .end) {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.live :is(#top, #rule, .project) {
+  min-height: 100svh;
+  padding-block: 66px 26px;
+  scroll-margin-top: 0;
+}
+.live .board {
+  cursor: crosshair;
+}
+@media (min-width: 900px) and (max-height: 740px) {
+  .live #rule {
+    padding-block: 60px 0;
+  }
+  .live #rule .words {
+    font-size: 16px;
+    line-height: 1.42;
+  }
+  .live #rule .words > * + * {
+    margin-top: 10px;
+  }
+}
+@media (width < 900px) {
+  .live .project {
+    align-content: center;
+    padding-block: 60px 12px;
+  }
+  .live .project .words {
+    margin-top: 16px;
+  }
+  .live .project .words > * + * {
+    margin-top: 7px;
+  }
+  .live .project .words h2 {
+    font-size: 27px;
+  }
+  .live .project .words .line {
+    font-size: 18.5px;
+    line-height: 1.25;
+  }
+  .live .project .words p:not(.line) {
+    font-size: 16px;
+    line-height: 1.42;
+  }
+  .live .project .words .button {
+    margin-top: 12px;
+  }
+  .guests {
+    bottom: 8px;
   }
 }

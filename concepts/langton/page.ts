@@ -12,14 +12,13 @@ const mail = to('me@oakar.dev', 'mailto:me@oakar.dev', 'button full');
 const resume = to('Resume', '/resume', 'button');
 const git = to('GitHub', 'https://github.com/Mykal-Steele', 'button');
 
-// The whole picture of a project, except for the photo of the check-in box, which stands upright
+// The whole picture of a project. The ones that aren't here are drawn in tiles, see shapes.ts
 const sizes: Record<string, [number, number]> = {
   'nfc-attendance': [1536, 1024],
   'smartcity-financial': [1600, 874],
   adorio: [1440, 900],
   chronochunk: [2000, 1310],
   'coding-challenges': [1440, 900],
-  cognimax: [1600, 876],
   uniloom: [1440, 900],
   'create-adorex': [1440, 1091],
   social: [1440, 900],
@@ -27,8 +26,10 @@ const sizes: Record<string, [number, number]> = {
 const rows = (wide: number, narrow: number) => `style="--rw:${wide};--rn:${narrow}"`;
 
 function board(id: string) {
-  if (!sizes[id])
-    return `<div class="board" data-shape="sheet" ${rows(shapes.sheetWide.length, shapes.sheet.length)}></div>`;
+  if (!sizes[id]) {
+    const shape = id === 'cognimax' ? 'chess' : 'sheet';
+    return `<div class="board" data-shape="${shape}" ${rows(shapes[`${shape}Wide`].length, shapes[shape].length)}></div>`;
+  }
   const image = portfolioData.projects.find((p) => p.id === id)!.image!;
   const [w, h] = sizes[id];
   return `<div class="board" ${rows(tall(w, h, WIDE.board), tall(w, h, NARROW.board))}><img src="${image.src}" alt="${text(image.alt)}" width="${w}" height="${h}" loading="lazy"></div>`;
@@ -77,7 +78,7 @@ const body = `
     <p>That’s Langton’s Ant. On an empty wall it makes a mess for about 10,000 steps, and then it starts to build a bridge.</p>
     <p>I once wrote about React: “The concepts are really simple, yet you can use them to make complicated structures. I’d say it’s just like Langton’s Ant.”</p>
     <p class="play"><button class="button" type="button" hidden>Put down an ant</button><span class="count"></span></p>
-    <p class="more" hidden>Or press the wall, as often as you like. They all walk on the same tiles, so they get in each other’s way.</p>
+    <p class="more" hidden>Or press the wall or a picture, as often as you like. They all walk on the same tiles, so they get in each other’s way.</p>
   </div>
 </section>
 <div id="projects">
@@ -90,7 +91,7 @@ ${projects
   )
   .join('\n')}
 </div>
-<section class="list" id="more"><h2>Smaller things I made</h2>
+<section class="list read" id="more"><h2>Smaller things I made</h2>
   <ul>${[...smaller, ...more].map((s) => `<li><h3>${text(s.name)}</h3><p>${text(s.text)}</p>${s.href ? to(s.goes!, s.href, 'under') : ''}</li>`).join('')}</ul></section>
 <section class="list" id="work"><h2>Work</h2>
   <ol>${[...jobs, ...community].map((j) => `<li><p class="when">${text(j.when!)}</p><div><h3>${text(j.name)}</h3><p>${text(j.text)}</p></div></li>`).join('')}</ol></section>

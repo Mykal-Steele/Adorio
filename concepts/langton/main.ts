@@ -1,6 +1,7 @@
+import { hand } from '../shared/hand';
 import { board, bridge, classic, playTo, whoIsWhere, type Cell } from './ant';
 import { Guests } from './guests';
-import { boardAt, grid, runAt } from './layout';
+import { built, grid, runAt, stopsOf } from './layout';
 import { shapes } from './shapes';
 import { createWall, type Band, type Wall } from './wall';
 
@@ -53,6 +54,10 @@ function start(wall: Wall) {
   let pieces: Piece[] = [];
   let photos: Piece[] = [];
   let marks: { a: HTMLAnchorElement; top: number }[] = [];
+  let stops: number[] = [];
+  const parts = all<HTMLElement>('#top, #rule, .project');
+  const read = one<HTMLElement>('.read');
+  const rests: HTMLElement[] = [];
   let place = 0;
   let high = 0;
   let last = -9;
@@ -134,7 +139,8 @@ function start(wall: Wall) {
       return reach[r] + (reach[r + 1] - reach[r]) * (row - r);
     };
   }
-  const walker = (y: number) => (y + view * 0.62) / g.t;
+  // The bridge to the next picture begins at the lower edge of the window. A pull brings it on
+  const walker = (y: number) => (y + view * 0.93) / g.t;
 
   async function load(piece: Piece) {
     const p = piece.photo!;
@@ -181,6 +187,26 @@ function start(wall: Wall) {
       a,
       top: rect(document.getElementById(a.hash.slice(1))!).top,
     }));
+    const spans = parts.map((el) => {
+      const { top, bottom } = rect(el);
+      return { top, high: bottom - top };
+    });
+    stops = stopsOf(spans, view, rect(read).top);
+    // Where a phone's own snapping stops
+    // They're moved, not made again: with some of them gone a phone jumps to the ones that are left
+    for (const [i, top] of stops.entries()) {
+      const el = (rests[i] ??= document.createElement('i'));
+      el.className = i < stops.length - 1 ? 'at' : 'end';
+      el.style.top = `${top}px`;
+    }
+    for (const el of rests.splice(stops.length)) el.remove();
+    if (!rests[0].isConnected) page.append(...rests);
+    else rests.at(-1)!.before(...rests.filter((el) => !el.isConnected));
+    // How much of what stands in a part is there
+    const whole = (y: number, el: Element) => {
+      const { top, high } = spans[parts.indexOf(el.closest('#top, #rule, .project')!)];
+      return built(y, top, Math.max(top, top + high - view), view);
+    };
     long = page.offsetHeight;
     down = Math.ceil(long / t);
     high = Math.min(long, Math.ceil(view * 1.5));
@@ -216,9 +242,9 @@ function start(wall: Wall) {
         next += h + 3;
       });
     };
-    letters(one('.name'), g.wide ? ['nameWide'] : ['oakar', 'oo'], 5, (_, play) => {
+    letters(one('.name'), g.wide ? ['nameWide'] : ['oakar', 'oo'], 5, (y, play) => {
       const p = Math.min(1, Math.max(0, (clock() - 0.15) / NAME));
-      return play.path.length * (1 - (1 - p) ** 2.2);
+      return play.path.length * Math.min(whole(y, one('.name')), 1 - (1 - p) ** 2.2);
     });
     const when = one<HTMLElement>('.when.tiles');
     letters(when, g.wide ? ['whenWide'] : ['june', 'year'], 9, (y, play) => {
@@ -249,7 +275,7 @@ function start(wall: Wall) {
         to: spots[1].row,
         make: () => ({ mess: [], path, ants: 1 }),
         aim: (y) => {
-          const p = boardAt(row * t - y, rows[0] * t, view);
+          const p = whole(y, run);
           return p < 1 ? runAt(p, long_.road) : Math.max(long_.road, reach(walker(y) - top));
         },
         stays: true,
@@ -269,7 +295,7 @@ function start(wall: Wall) {
         from: row - 9,
         to: row + h + 9,
         make: () => board(w, h, 20 + i, shape),
-        aim: (y, play) => play.path.length * boardAt(row * t - y, h * t, view),
+        aim: (y, play) => play.path.length * whole(y, el),
         el,
         photo: img ? { img, cols: w, rows: h } : undefined,
       });
@@ -350,7 +376,8 @@ function start(wall: Wall) {
       }
       if (p === pieces[0] && time < NAME + 0.3 && !calm.matches) busy = true;
       if (p.photo && near) load(p);
-      p.el?.classList.toggle('whole', p.n >= end);
+      // The photo itself would hide what an ant does to it
+      p.el?.classList.toggle('whole', p.n >= end && !guests.ants.length);
       if (p.steps) {
         const says = p.n >= 1 ? `${Math.floor(p.n).toLocaleString('en')} steps` : '';
         if (count.textContent !== says) count.textContent = says;
@@ -460,7 +487,7 @@ function start(wall: Wall) {
   // Pressing the bare wall does the same, right there
   page.addEventListener('click', (e) => {
     const el = e.target as Element;
-    if (el.matches('main, section, #projects, .words, .intro, .tiles'))
+    if (el.matches('main, section, #projects, .words, .intro, .tiles, .board, .board img'))
       put(e.clientX, e.clientY + scrollY);
   });
 
@@ -485,10 +512,14 @@ function start(wall: Wall) {
   });
   watch.observe(page);
   watch.observe(root);
+  hand(() => stops, 900);
 }
 
 // Without the wall it's a normal page with text and pictures
-const plain = () => root.classList.remove('live');
+const plain = () => {
+  root.classList.remove('live');
+  delete root.dataset.hand;
+};
 try {
   const wall = createWall(canvas);
   if (wall) start(wall);

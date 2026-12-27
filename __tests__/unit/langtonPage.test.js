@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'bun:test';
 
 import { classic } from '../../concepts/langton/ant.ts';
-import { boardAt, grid, NARROW, runAt, tall, WIDE } from '../../concepts/langton/layout.ts';
+import { grid, NARROW, runAt, tall, WIDE } from '../../concepts/langton/layout.ts';
 import page from '../../concepts/langton/page.ts';
 import { shapes } from '../../concepts/langton/shapes.ts';
 import {
@@ -62,45 +62,6 @@ describe('the wall on every screen', () => {
 });
 
 describe('scrolling is time', () => {
-  const view = 810;
-  const high = 455;
-  it('should not have started when a picture comes in, and be whole when it’s in the middle', () => {
-    expect(boardAt(view, high, view)).toBe(0);
-    expect(boardAt((view - high) / 2, high, view)).toBe(1);
-    expect(boardAt(-high, high, view)).toBe(1);
-  });
-  it('should keep a picture whole for most of the time any of it is in the window', () => {
-    // Laptop, a big screen, a phone, and a low window
-    for (const [v, h] of [
-      [810, 455],
-      [950, 720],
-      [844, 260],
-      [620, 700],
-    ]) {
-      let seen = 0;
-      let whole = 0;
-      for (let top = v; top > -h; top--) {
-        seen++;
-        if (boardAt(top, h, v) === 1) whole++;
-      }
-      expect(whole / seen).toBeGreaterThan(0.65);
-    }
-  });
-  it('should have a low picture whole as soon as all of it is in the window', () => {
-    expect(boardAt(844 - 260, 260, 844)).toBe(1);
-  });
-  it('should also be whole in time when the picture is taller than the window', () => {
-    expect(boardAt(60, 900, 620)).toBe(1);
-  });
-  it('should only go forward while you scroll down', () => {
-    let last = 0;
-    for (let top = view; top > -high; top -= 5) {
-      const p = boardAt(top, high, view);
-      expect(p).toBeGreaterThanOrEqual(last);
-      last = p;
-    }
-    expect(last).toBe(1);
-  });
   it('should show the first steps of the long run one by one, and all of them at the end', () => {
     expect(runAt(0, 9977)).toBe(0);
     expect(runAt(0.05, 9977)).toBeLessThan(40);
@@ -122,12 +83,17 @@ describe('what the page has to hold before any script runs', () => {
     expect(gone(Object.values(skillNotes))).toEqual([]);
   });
   it('should have a real picture, with words for who can’t see it, for every project that has one', () => {
-    for (const { id } of projects.filter((p) => p.id !== 'hosting')) {
+    for (const { id } of projects.filter((p) => !['hosting', 'cognimax'].includes(p.id))) {
       const part = page.body.split(`id="${id}"`)[1].split('</section>')[0];
       const [, src, alt] = part.match(/<img src="([^"]+)" alt="([^"]+)"/);
       expect(existsSync(`public${src}`), src).toBe(true);
       expect(alt.length).toBeGreaterThan(20);
     }
+  });
+  it('should not show a chart where the chess engine looks faster than Stockfish', () => {
+    expect(page.body).not.toContain('/projects/cognimax/');
+    const part = page.body.split('id="cognimax"')[1].split('</section>')[0];
+    expect(part).toContain('data-shape="chess"');
   });
   it('should say who he is on the first screen, with a way on', () => {
     const top = page.body.slice(0, page.body.indexOf('id="rule"'));
