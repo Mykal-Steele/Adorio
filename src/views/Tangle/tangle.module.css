@@ -402,6 +402,11 @@
   margin: 1px 0 0;
 }
 
+/* The list says all of it, and the words would run onto the lit wall */
+.page[data-list] .stop p {
+  display: none;
+}
+
 /* ---- turning by button */
 
 .page[data-list] .turn button {
