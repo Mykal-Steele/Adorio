@@ -47,10 +47,7 @@ describe('walking', () => {
   });
 
   it('climbs a wall it walks into', () => {
-    const world = new World([
-      block(v(0, 0, 0), v(10, 1, 10)),
-      block(v(5, 3, 0), v(1, 8, 10)),
-    ]);
+    const world = new World([block(v(0, 0, 0), v(10, 1, 10)), block(v(5, 3, 0), v(1, 8, 10))]);
     const ant = new Walker(world, v(0, 1, 0), HIGH);
     for (let i = 0; i < 160; i++) ant.go(i ? ant.head.clone() : v(1, 0, 0), 0.05);
     expect(ant.up.x).toBeLessThan(-0.95);

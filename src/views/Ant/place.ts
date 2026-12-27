@@ -82,8 +82,7 @@ export const HOLE = { x: -7.5, z: -6.5, wide: 1.35 };
 const plain = block(v(0, FLOOR, 0), v(WIDE, THICK, DEEP), undefined, 0.03);
 const floor: Solid = {
   ...plain,
-  far: (x, y, z) =>
-    Math.max(plain.far(x, y, z), HOLE.wide - Math.hypot(x - HOLE.x, z - HOLE.z)),
+  far: (x, y, z) => Math.max(plain.far(x, y, z), HOLE.wide - Math.hypot(x - HOLE.x, z - HOLE.z)),
 };
 const table: Solid = { mid: v(0, 0, 0), reach: 200, far: (_x, y) => y };
 
@@ -319,5 +318,8 @@ export function plan() {
     if (typeof r === 'string') marks.push(way.marks[k]);
     else k++;
   }
-  return { world, way, marks, wires };
+  // Only the sheets, for everything that has to stay out of the walls
+  const shell = new World([table, back, floor, ...walls.map(solid)]);
+  return { world, shell, way, marks, wires };
 }
+export type Plan = ReturnType<typeof plan>;

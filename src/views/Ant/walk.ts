@@ -110,7 +110,8 @@ export function trail(world: World, marks: Vector3[], high: number) {
         since = 0;
       } else since++;
     }
-    if (best > high + 0.4) throw new Error(
+    if (best > high + 0.4)
+      throw new Error(
         `No way to mark ${i + 1}, ${best.toFixed(1)} left at ${ant.at.toArray().map((n) => n.toFixed(1))} for ${mark.toArray().map((n) => n.toFixed(1))}`,
       );
     ats.length -= Math.min(since, ats.length - 2);

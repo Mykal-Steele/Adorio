@@ -11,6 +11,8 @@ export const playfair = localFont({
     { path: './fonts/playfair-display-italic.woff2', weight: '500 700', style: 'italic' },
   ],
   variable: '--font-playfair',
+  // The home page uses neither this one nor Karla, so they don't hold up its first picture
+  preload: false,
   adjustFontFallback: 'Times New Roman',
   fallback: ['serif'],
 });
@@ -19,6 +21,7 @@ export const karla = localFont({
   src: './fonts/karla.woff2',
   weight: '400 700',
   variable: '--font-karla',
+  preload: false,
   fallback: ['sans-serif'],
 });
 
