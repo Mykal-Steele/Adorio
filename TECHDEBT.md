@@ -12,7 +12,7 @@ What was skipped in the light versions (`concepts/`), and how to fix it.
 
 ## These pages aren't part of the main site's checks
 - Added: 2026-12-27
-- Where: concepts/build.js, __tests__/unit/{takesTime,inksPage,allPage,requestLine}.test.js
+- Where: concepts/build.js, __tests__/unit/{takesTime,inksPage,allPage,requestLine,minuteFilm}.test.js
 - What was skipped: a CI job that builds the pages and runs their tests
 - Why: the branch isn't merged, and the build runs on Bun while CI's list is made for the main site
 - Risk: a change to portfolio.ts can break a page here without anyone noticing

@@ -31,7 +31,7 @@ export const projects: (Fact & { id: string })[] = [
   {
     id: 'adorio',
     name: 'Adorio',
-    text: 'This site and the apps on it. I build it, host it and deploy it myself.',
+    text: 'oakar.dev and the apps on it. I build it, host it and deploy it myself.',
     href: `${github}Mykal-Steele/Adorio`,
     goes: 'Code on GitHub',
   },
@@ -73,7 +73,7 @@ export const projects: (Fact & { id: string })[] = [
   {
     id: 'social',
     name: 'Social',
-    text: 'A feed for me and my classmates, with photos, likes and reply threads. The first app on this site.',
+    text: 'A feed for me and my classmates, with photos, likes and reply threads. The first app on oakar.dev.',
     href: '/social',
     goes: 'Open the feed',
   },
@@ -206,7 +206,7 @@ export const community: Fact[] = [
 // What he did with each skill. The longer stories are on the skills pages.
 export const skillNotes: Record<string, string> = {
   typescript:
-    'My main language. City wallet, the check-in box, Uniloom and this site are written in it.',
+    'My main language. City wallet, the check-in box, Uniloom and oakar.dev are written in it.',
   javascript: 'It clicked when I got async and await. Now I use it for quick scripts.',
   java: 'My first language at uni. Two years later I taught it to 18 first-years.',
   python:
@@ -215,12 +215,12 @@ export const skillNotes: Record<string, string> = {
   react:
     'My screens are built with it. It clicked when I started seeing components instead of just code.',
   nextjs:
-    'This site runs on it. The feed gets its first page from the server, and the rest as you scroll.',
+    'oakar.dev runs on it. The feed gets its first page from the server, and the rest as you scroll.',
   tailwindcss: 'I used it for most of my sites, and moved them from version 3 to 4.',
   nodejs: 'It runs my Express backends. Publishing create-adorex taught me how npm packages work.',
-  bun: 'What I reach for first now. Uniloom’s one-command setup and this site’s tests run on it.',
+  bun: 'What I reach for first now. Uniloom’s one-command setup and oakar.dev’s tests run on it.',
   express:
-    'This site’s backend, the check-in box and create-adorex run on it. I taught it as a mentor too.',
+    'oakar.dev’s backend, the check-in box and create-adorex run on it. I taught it as a mentor too.',
   nestjs: 'The newest one for me. I’m building a small practice API with it.',
   hono: 'City wallet and Uniloom’s API run on it. The frontend gets its calls from the backend, with types, so both sides always agree.',
   prisma: 'My usual way to a database. City wallet, the check-in box and create-adorex use it.',
@@ -228,16 +228,16 @@ export const skillNotes: Record<string, string> = {
     'City wallet, the check-in box and Uniloom run on it. One transaction makes sure nobody gets an account without a wallet.',
   sqlite: 'The class bot does its whole search inside it. create-adorex starts new projects on it.',
   mongodb:
-    'This site’s database. Without a schema the data got messy, so I added Mongoose schemas and Zod checks.',
-  docker: 'This site ships as one image, with Nginx, Express and Next.js in it.',
-  nginx: 'It stands in front of this site and sends /api to Express and the pages to Next.js.',
-  githubactions: 'Format, lint, build and tests all have to pass before this site deploys.',
+    'oakar.dev’s database. Without a schema the data got messy, so I added Mongoose schemas and Zod checks.',
+  docker: 'oakar.dev ships as one image, with Nginx, Express and Next.js in it.',
+  nginx: 'It stands in front of oakar.dev and sends /api to Express and the pages to Next.js.',
+  githubactions: 'Format, lint, build and tests all have to pass before oakar.dev deploys.',
   googlecloud:
-    'This site runs on Cloud Run in Singapore. GitHub deploys to it with no key stored anywhere.',
+    'oakar.dev runs on Cloud Run in Singapore. GitHub deploys to it with no key stored anywhere.',
   azure:
     'Most of my projects ran here until November 2026. A machine that did nothing cost $60 a month, so I made one that turns itself off.',
   cloudflare:
-    'Every visit to this site comes through it. If the main server goes down, a small program there switches to the spare.',
+    'Every visit to oakar.dev comes through it. If the main server goes down, a small program there switches to the spare.',
   git: 'In every project. I once saved commits that weren’t on any branch, with a rebase.',
   linux: 'My laptop runs Arch, every day. Fixing broken boots taught me how the system starts.',
   swagger:
