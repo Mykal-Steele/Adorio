@@ -70,7 +70,7 @@ describe('site name', () => {
 describe('page titles', () => {
   // these titles already end in "| Oakar Oo", so the layout template must not add it again
   test.each([
-    'src/app/(public)/page.tsx',
+    'src/app/(marble)/page.tsx',
     'src/app/(public)/projects/page.tsx',
     'src/app/(public)/contact/page.tsx',
     'src/app/(public)/certificates/page.tsx',
