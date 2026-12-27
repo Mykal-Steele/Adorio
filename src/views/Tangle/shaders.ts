@@ -65,12 +65,13 @@ export const wallFragment = /* glsl */ `
     vec3 warm = mix(vec3(1., .8, .52), vec3(.95, .48, .2), smoothstep(.15, 1.05, d));
     vec3 c = warm * wall * (beam * .8 * (1. - dim * .12) + .055 * exp(-d * .9)) * lit;
 
+    vec3 photo = vec3(0.);
     if (show > .003) {
       float m = move * move * (3. - 2. * move);
       float blur = (1. - show) + sin(m * 3.1416) * .8;
       vec4 a = slide(picA, ratios.x, -m, blur), b = slide(picB, ratios.y, 1. - m, blur);
       vec3 light = a.rgb * a.a * step(m, .999) + b.rgb * b.a;
-      c = mix(c, light * (.72 + wall * .28) * vec3(1.1, 1.04, .95) + c * .045, show);
+      photo = light * (.86 + wall * .14) * vec3(1., .98, .93);
     }
 
     vec2 uv = (at - box.xy) / box.zw * .5 + .5;
@@ -84,5 +85,7 @@ export const wallFragment = /* glsl */ `
     c *= 1. - mix(s * .8, s, sharp) * .93;
     gl_FragColor = vec4(c, 1.);
     #include <tonemapping_fragment>
+    // A photo keeps its own colours
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, photo + gl_FragColor.rgb * .05, show);
     #include <colorspace_fragment>
   }`;

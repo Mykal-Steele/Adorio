@@ -1,20 +1,9 @@
-// How the wires hang: they go where they belong, stop there, and make room for a hand.
-
-const REACH = 0.42;
-
-// How far a wire moves aside for a pointer, from the distance between the two. It depends on where
-// the wire belongs and not on where it is now, so a resting hand never keeps it moving.
-export function parted(x: number, y: number, z: number): [number, number, number] {
-  const far = (x * x + y * y + z * z) / (REACH * REACH);
-  if (far >= 1) return [0, 0, 0];
-  const push = 1.15 * (1 - far) * (1 - far);
-  return [x * push, y * push, z * push];
-}
+// How the wires hang: they go where they belong and stop there.
 
 // The springs that hold every point. A combed wire is tight, and only a plucked one may ring.
 export function springs(combed: number, ring: number) {
   const stiff = 62 + combed * 900;
-  const calm = 2 * Math.sqrt(stiff) * 0.82;
+  const calm = 2 * Math.sqrt(stiff) * 0.98;
   return { stiff, damp: calm + (4.2 - calm) * ring * combed };
 }
 

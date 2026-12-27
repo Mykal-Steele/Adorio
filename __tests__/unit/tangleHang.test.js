@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test';
-import { Ring, parted, springs } from '../../src/views/Tangle/hang.ts';
+import { Ring, springs } from '../../src/views/Tangle/hang.ts';
 
 // One wire of points, hanging where `goal` says, with a pointer resting at `hand`
-function hang({ from = 0, goal, hand = null, seconds, fps = 60, combed = 0, ring = 0 }) {
+function hang({ from = 0, goal, seconds, fps = 60, combed = 0, ring = 0 }) {
   const pos = goal.map(([x, y]) => [x + from, y + from]);
   const vel = goal.map(() => [0, 0]);
   const dt = 1 / fps;
@@ -12,8 +12,7 @@ function hang({ from = 0, goal, hand = null, seconds, fps = 60, combed = 0, ring
     for (let n = 0; n < parts; n++) {
       const { stiff, damp } = springs(combed, ring);
       goal.forEach(([gx, gy], i) => {
-        const [mx, my] = hand ? parted(gx - hand[0], gy - hand[1], 0) : [0, 0, 0];
-        [gx + mx, gy + my].forEach((to, axis) => {
+        [gx, gy].forEach((to, axis) => {
           vel[i][axis] += ((to - pos[i][axis]) * stiff - vel[i][axis] * damp) * (dt / parts);
           pos[i][axis] += vel[i][axis] * (dt / parts);
         });
@@ -29,30 +28,11 @@ describe('wires at rest', () => {
     it(`stand still two seconds after a big move, at ${fps} frames a second`, () => {
       expect(hang({ from: 3, goal: wire, seconds: 2, fps }).speed).toBeLessThan(0.002);
     });
-  it('stand still under a mouse that stays where it is', () => {
-    for (const hand of [
-      [0, 0],
-      [0.013, 0.02],
-      [0.5, -0.04],
-    ])
-      expect(hang({ goal: wire, hand, seconds: 2 }).speed).toBeLessThan(0.002);
-  });
-  it('arrive without swinging far past their place', () => {
-    expect(hang({ from: -3, goal: wire, seconds: 2 }).most).toBeLessThan(0.15);
+  it('arrive without swinging past their place', () => {
+    expect(hang({ from: -3, goal: wire, seconds: 2 }).most).toBeLessThan(0.02);
   });
   it('arrive combed without ringing when nobody plucked them', () => {
     expect(hang({ from: 1, goal: wire, seconds: 1, combed: 1 }).speed).toBeLessThan(0.01);
-  });
-});
-
-describe('a hand among the wires', () => {
-  it('moves them aside, away from itself', () => {
-    const [x] = parted(0.12, 0, 0);
-    expect(x).toBeGreaterThan(0.04);
-    expect(parted(-0.12, 0, 0)[0]).toBeCloseTo(-x);
-  });
-  it('leaves everything out of reach alone', () => {
-    expect(parted(0.6, 0.2, 0)).toEqual([0, 0, 0]);
   });
 });
 

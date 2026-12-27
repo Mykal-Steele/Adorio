@@ -22,14 +22,10 @@ export interface Stop {
   lines: string[];
   // Says what the shadow is, for people who can't see it
   shadow: string;
-  open?: string;
-  // The slide that's printed small next to the words
-  peek?: number;
   slides?: Slide[];
   story?: Part[];
   stack?: string[];
   links?: { label: string; href: string }[];
-  // Shown on the lit wall, once the wires are out of the way
   list?: Fact[];
 }
 
@@ -44,9 +40,14 @@ export const stops: Stop[] = [
     title: "I'm Oakar\u00a0Oo. I\u00a0build\u00a0backends.",
     lines: [
       "I'm a third-year Computer Science student at KMUTT in Bangkok, and a software engineer intern at Issa Compass. I'm looking for my next internship from June 2027, in backend, infra or DevOps.",
-      'Drag the wires to turn them. Each drawing is something I made.',
+      'Every shadow on this page comes from one bundle of jumper wires, like the ones inside my check-in box.',
     ],
     shadow: 'The shadow of the wires spells oakar.',
+    links: [
+      { label: 'See my projects', href: '#check-in-box' },
+      { label: 'Resume', href: '/resume' },
+      { label: 'Contact', href: '#say-hi' },
+    ],
   },
   {
     id: 'check-in-box',
@@ -57,8 +58,6 @@ export const stops: Stop[] = [
       "You tap your card on it and you're checked in to the class. It came 2nd at the KMUTT SIT IoT Hackathon in January 2026.",
     ],
     shadow: 'The shadow of a box with a slanted lid, and a card about to touch it.',
-    open: 'See the real one',
-    peek: 1,
     slides: [
       pic(
         'nfc-attendance/finished-box',
@@ -101,7 +100,6 @@ export const stops: Stop[] = [
       "The site you're on, and the small apps that live on it. I build it, host it and deploy it myself. It has had five hosts since February 2025.",
     ],
     shadow: 'The shadow of a small house on the back of a truck, its chimney still smoking.',
-    open: 'See the apps on it',
     slides: [
       pic('coding-challenges/cover', 'A coding problem open in the editor'),
       pic('adorio/cover', 'The old home page, dressed up as a code editor'),
@@ -140,7 +138,6 @@ export const stops: Stop[] = [
       'A chess engine that predicts what a player at a given rating is likely to do, and plays the move that works best against that. It was my research internship at the IC2 Lab at KMUTT.',
     ],
     shadow: 'The shadow of a chess knight, with an arrow for its next move.',
-    open: 'See how it did',
     slides: [
       pic('cognimax/win-rate', 'Bar chart of win rate, where both engines win nearly every game'),
     ],
@@ -168,7 +165,6 @@ export const stops: Stop[] = [
       'A Discord bot that read about 183 hours of our lectures. It answered with the slide, the page or the minute it came from.',
     ],
     shadow: 'The shadow of a speech bubble with a clock inside.',
-    open: 'See it answer',
     slides: [
       pic(
         'chronochunk/simulation',
@@ -203,7 +199,6 @@ export const stops: Stop[] = [
       'Practice problems I wrote for the first-year Java class I mentored. You solve them in the browser and your code is checked right away.',
     ],
     shadow: 'The shadow of a computer with its eyes closed, snoring.',
-    open: 'See a problem',
     slides: [
       pic('coding-challenges/cover', 'A problem called Generate Odd Numbers, open in the editor'),
     ],
@@ -228,7 +223,6 @@ export const stops: Stop[] = [
       'The money part of a smart city app that my class of more than 50 built together. I led the team of three. You top up with a real PromptPay QR code, send money to people, and pay for things like the metro.',
     ],
     shadow: 'The shadow of a wallet with a banknote and a baht coin.',
-    open: 'See the wallet',
     slides: [pic('smartcity-financial/top-up', 'The top-up screen, with a choice of amounts')],
     story: [
       {
@@ -255,7 +249,6 @@ export const stops: Stop[] = [
     ],
     shadow:
       'The shadow of an open parcel with a command line on the front and a file sticking out.',
-    open: 'See it on npm',
     slides: [pic('create-adorex/cover', 'The create-adorex page on npm')],
     story: [
       {
@@ -278,7 +271,6 @@ export const stops: Stop[] = [
       "What I'm building now, with friends. It's a work tracker for coding agents: people plan the work and sign it off, and the agents write the code.",
     ],
     shadow: 'The shadow of threads woven over and under each other.',
-    open: 'See it',
     slides: [pic('uniloom/cover', "Uniloom's home page")],
     story: [
       {
@@ -304,7 +296,6 @@ export const stops: Stop[] = [
       'A feed for me and my classmates, with photos, likes and reply threads. It was the first app on this site, in February 2025.',
     ],
     shadow: 'The shadow of two cards pinned to a wall, one with a photo and one with a heart.',
-    open: 'See the feed',
     slides: [pic('social/cover', 'The social feed, with posts pinned to a wall like taped cards')],
     story: [
       {
@@ -327,7 +318,6 @@ export const stops: Stop[] = [
       'Our first mobile app, a phone that works as a webcam, two games, and a few small tools.',
     ],
     shadow: 'The shadow of a phone, with its camera picture showing up on a laptop.',
-    open: 'See all seven',
     list: smaller,
   },
   {
@@ -350,8 +340,8 @@ export const stops: Stop[] = [
       "Since December 2026 I'm a software engineer intern at Issa Compass, a visa services platform. I ship features and fixes, build backend APIs, and fix concurrency bugs in production.",
     ],
     shadow: 'The shadow of a compass with its needle.',
-    open: 'See my other jobs',
-    list: jobs,
+    // The first one is in the words above
+    list: jobs.slice(1),
   },
   {
     id: 'certificates',
@@ -362,7 +352,6 @@ export const stops: Stop[] = [
       'Seven of them, from ISC2, Google, the University of Helsinki, Meta, Microsoft and EF SET. The newest one is Certified in Cybersecurity, from ISC2.',
     ],
     shadow: 'The shadow of a medal with a star and two ribbons.',
-    open: 'See all of them',
     list: [...certificates, ...community.filter((x) => !x.name.startsWith('Microsoft'))],
   },
   {
@@ -371,7 +360,7 @@ export const stops: Stop[] = [
     name: 'Skills',
     title: 'What I work with',
     lines: [
-      'Each wire is one thing I work with. A longer wire means more of my projects use it. Press a name for how I learned it.',
+      'Each wire is one thing I work with. The longer the wire, the more of my projects use it.',
     ],
     shadow: 'The wires hang straight and side by side, one for each thing I work with.',
   },
