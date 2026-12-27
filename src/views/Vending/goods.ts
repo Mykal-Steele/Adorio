@@ -80,7 +80,7 @@ export const goods: Good[] = [
     stack: stackOf('adorio'),
     facts: [
       ['Running since', 'Feb 2025'],
-      ['Homes so far', '5'],
+      ['Hosts so far', '5'],
       ['Unit tests', 'over 850'],
     ],
     note: {
@@ -111,16 +111,16 @@ export const goods: Good[] = [
     bg: '#5a2a17',
     ink: '#ffe6c4',
     net: 'Answers from our lectures',
-    what: 'A Discord bot for my classes, built on about 183 hours of our lectures. It answers from them and says where it found the answer.',
+    what: 'A Discord bot for my classes, built on about 183 hours of our lectures. I built it to say which minute or page each answer came from.',
     stack: stackOf('chronochunk'),
     facts: [
-      ['Lectures inside', 'about 183 hours'],
-      ['Embedding two courses', 'about $0.015'],
+      ['Built on', 'about 183 hours of lectures'],
+      ['Making two courses searchable', 'about $0.015'],
       ['Longest quiz', '100 questions'],
     ],
     note: {
       head: 'A bug I remember',
-      text: "One day it decided the word 'lol' was banned and answered everyone like a formal letter.",
+      text: "One night it decided the word 'lol' was banned and answered everyone like a formal letter.",
     },
     inside: [
       photo(
@@ -152,7 +152,7 @@ export const goods: Good[] = [
     bg: '#f4f3ee',
     ink: '#14161a',
     net: '2nd place, KMUTT SIT IoT Hackathon',
-    what: 'A box you tap your student card on to check in to class. Three of us built it in one hackathon week in January 2026, and it came 2nd.',
+    what: 'A box you tap your card on to check in to class. Three of us built it in one hackathon week in January 2026, and it came 2nd.',
     stack: stackOf('nfc-attendance'),
     facts: [
       ['Tap to checked in', 'under a second'],
@@ -168,7 +168,7 @@ export const goods: Good[] = [
         'nfc-attendance/finished-box',
         800 / 1067,
         'The finished white plastic box from above, with a touch screen and a buzzer in its slanted lid and pencil notes beside them',
-        'The finished box. Our pencil notes are still on the lid.',
+        'The finished box. You can still see pencil notes on the lid.',
       ),
       photo(
         'nfc-attendance/inside-case',
@@ -196,7 +196,7 @@ export const goods: Good[] = [
     bg: '#1e6b4a',
     ink: '#f7f1dc',
     net: 'My research internship',
-    what: 'A chess engine that guesses what someone at your rating will do next, then picks the move that works on them. It was my research internship at KMUTT.',
+    what: 'A chess engine that guesses what a player at a given rating will do next, then picks the move that works best against that. It was my research internship at KMUTT.',
     stack: stackOf('cognimax'),
     facts: [
       ['Games played', '4,120'],
@@ -212,7 +212,7 @@ export const goods: Good[] = [
         drawn: 'game',
         ratio: 1,
         alt: 'A chess board replaying one of its real games, which ends in checkmate on move 11',
-        text: "One of its real games, against a program that plays like a 1200. On move 3 it took a pawn and wrote down '89% chance you take back with the queen'. The queen took back. Mate on move 11.",
+        text: 'One of its real games, against a program that plays like a 1200. On move 3 it took a pawn and gave an 89% chance that the queen would take back. It did, and the game ended in mate on move 11.',
       },
       {
         drawn: 'honest',
@@ -230,8 +230,8 @@ export const goods: Good[] = [
     kind: 'bag',
     bg: '#0d3f8f',
     ink: '#fff3cf',
-    net: 'Top up, send, pay',
-    what: 'My class of more than 50 built one smart city app together. I led the three who made its wallet: PromptPay top-ups, transfers and payments.',
+    net: 'Wallet and payments',
+    what: 'My class of more than 50 built one smart city app together. I led the team of three that made its wallet: PromptPay top-ups, transfers and payments.',
     stack: stackOf('smartcity-financial'),
     facts: [
       ['API endpoints', '32'],
@@ -271,7 +271,7 @@ export const goods: Good[] = [
     facts: [
       ['Problems', '16'],
       ['Always on', 'about $60 a month'],
-      ['Asleep when nobody codes', 'about $6'],
+      ['Off when nobody uses it', 'about $6 a month'],
     ],
     note: {
       head: 'What it runs on',
@@ -293,7 +293,7 @@ export const goods: Good[] = [
         'coding-challenges/cover',
         1440 / 900,
         'A problem called Generate Odd Numbers, open in the editor',
-        'The class liked that the problems matched what they had just learned and what was on their quizzes. The machine behind it slept until someone opened a problem, so it cost about $6 a month and not $60.',
+        'The class liked that the problems matched what they had just learned and what was on their quizzes. The server was off until someone opened a problem. That took it from about $60 a month to about $6.',
       ),
     ],
     links: [{ label: 'Try a problem', href: '/coding' }],
@@ -305,7 +305,7 @@ export const goods: Good[] = [
     kind: 'bag',
     bg: '#ffd9c7',
     ink: '#a3140f',
-    net: 'One command, one backend',
+    net: 'Sets up a backend project',
     what: 'One command that sets up a backend project. About 30 to 40 students started their class projects with it.',
     stack: stackOf('create-adorex'),
     facts: [
@@ -341,7 +341,7 @@ export const goods: Good[] = [
     bg: '#dfe6df',
     ink: '#17352c',
     net: 'A work tracker for teams',
-    what: "What I'm building now, with friends. People plan small pieces of work and sign them off, and coding agents do the typing.",
+    what: "What I'm building now, with friends. People plan small pieces of work and sign them off, and coding agents write the code.",
     stack: stackOf('uniloom'),
     facts: [
       ['Main contributors', '3, one is me'],
@@ -357,7 +357,7 @@ export const goods: Good[] = [
         drawn: 'join',
         ratio: 1.25,
         alt: 'Four steps for someone new: open the invite link, ask to join and get a yes, run bun run setup, then bun run dev:local',
-        text: 'My part is how you get in: the invite links, and a setup of two commands on any computer. UniCorp is a group my friends made to try out what working at a company is like, with a proper PM and tickets.',
+        text: 'I built the invite links and the setup, which is two commands on Windows, macOS or Linux. UniCorp is a group my friends made to try out what working at a company is like, with a proper PM and tickets.',
       },
     ],
     links: [
@@ -384,7 +384,7 @@ export const goods: Good[] = [
         drawn: 'feed',
         ratio: 1.25,
         alt: 'The feed loading three pages. Before, posts jump to the other column with every page. Now they stay where they are',
-        text: 'Endless scrolling was a pain. Every new page shuffled the posts into other columns, so the one you were reading jumped away. Now each post gets a column and stays there.',
+        text: 'Infinite scroll was a pain. Every new page shuffled the posts into different columns. I fixed it by giving each post a fixed column.',
       },
     ],
     links: [{ label: 'Visit Social', href: '/social' }],
@@ -396,8 +396,8 @@ export const goods: Good[] = [
     kind: 'small',
     bg: '#b9d3c4',
     ink: '#5b150c',
-    net: 'One file, one link',
-    what: 'Drop a file in, get a link out. It counts who looked. You need an account for this one.',
+    net: 'File hosting',
+    what: 'Upload a file and get a link to it. Each file counts its views. You need an account for this one.',
     stack: stackOf('hosting'),
     facts: [
       ['Live since', 'June 2026'],
@@ -447,12 +447,9 @@ export const goods: Good[] = [
     net: 'Not complete',
     what: "A 2D game in Unity, from the year I started uni. Not complete, it's just movement and stuff.",
     stack: ['Unity'],
-    facts: [
-      ['Started', 'March 2024'],
-      ['Finished', 'no'],
-    ],
+    facts: [['Started', 'March 2024']],
     inside: [],
-    empty: 'Nothing to show inside. I never finished this one.',
+    empty: 'I never finished this one, so there are no pictures.',
     links: [{ label: 'See the code', href: `${github}Mykal-Steele/MistboundMain` }],
     stuck: true,
   },

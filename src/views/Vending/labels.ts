@@ -409,7 +409,7 @@ const art: Record<string, (g: G, d: Good) => void> = {
     g.lineTo(420, 712);
     g.stroke();
     g.fillStyle = '#fff3e2';
-    fit(g, 'Just add one command', W / 2, 900, 460, 48, plain);
+    fit(g, 'npm create adorex', W / 2, 900, 460, 48, plain);
     net(g, d, 1040);
   },
 

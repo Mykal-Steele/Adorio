@@ -99,7 +99,7 @@ export const feedCard = () =>
       round(g, x, y, 550, 118, 26);
       g.fill();
       if (mine) {
-        line(g, "You're reading this", x + 36, y + 61, text(50), '#ffffff');
+        line(g, 'Same post', x + 36, y + 61, text(50), '#ffffff');
       } else {
         g.fillStyle = '#e8173f';
         g.beginPath();

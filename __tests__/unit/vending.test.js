@@ -96,7 +96,7 @@ describe('the full list', () => {
 describe('how it talks', () => {
   it('should say what he built and led on the wallet first', () => {
     const wallet = goods.find((g) => g.id === 'smartcity-financial');
-    expect(wallet.what).toMatch(/I led the three/);
+    expect(wallet.what).toMatch(/I led the team of three/);
     expect(wallet.what).toMatch(/top-ups/);
     expect(wallet.inside[0].drawn).toBe('payments');
     expect(wallet.inside.map((c) => c.text + c.alt).join(' ')).not.toMatch(/is lost|get lost|gone/);
