@@ -134,6 +134,16 @@ export function lean(picks: number[]) {
   return { odds, best: odds.indexOf(Math.max(...odds)) };
 }
 
+// For every move you made, whether it had bet on that one before you made it
+export const foreseen = (picks: number[]) =>
+  picks.map((pick, i) => lean(picks.slice(0, i)).best === pick);
+
+// ---------------------------------------------------------------- the banned words
+
+// A press allows a word, and another press bans it again
+export const allowed = (presses: number[], words: number) =>
+  Array.from({ length: words }, (_, i) => presses.filter((p) => p === i).length % 2 === 1);
+
 // ---------------------------------------------------------------- two machines
 
 // 0 is Azure, 1 is the spare. Pushing one over wakes the other, and a fallen one can stand up again.

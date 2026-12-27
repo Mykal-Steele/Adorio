@@ -22,6 +22,8 @@ export interface Work {
   board: string;
   story: Part[];
   links: { label: string; href: string }[];
+  // The main things it's made with
+  tools: string;
 }
 
 const github = 'https://github.com/';
@@ -49,6 +51,7 @@ export const photos: Record<string, Photo> = {
 export const works: Work[] = [
   {
     id: 'check-in-box',
+    tools: 'ESP32, Express, Prisma, PostgreSQL, React',
     word: 'Check-in box',
     caption: 'Tap your card, you’re in. 2nd place at a KMUTT hackathon.',
     board: 'box',
@@ -77,6 +80,7 @@ export const works: Work[] = [
   },
   {
     id: 'city-wallet',
+    tools: 'Hono, Prisma, PostgreSQL, React',
     word: 'City wallet',
     caption: 'Two people pay at once. Neither payment gets lost.',
     board: 'wallet',
@@ -90,7 +94,7 @@ export const works: Work[] = [
         board: 'wallet',
       },
       {
-        text: 'You could top it up with real money, through a PromptPay QR code from SCB. I read their developer docs from 0 to 100 and wrote a lot of tests just to understand the flow.',
+        text: 'You could top it up with real money, through a PromptPay QR code from SCB, a Thai bank. I read their developer docs from 0 to 100 and wrote a lot of tests just to understand the flow.',
         board: 'wallet-photo',
       },
     ],
@@ -98,6 +102,7 @@ export const works: Work[] = [
   },
   {
     id: 'lazy-server',
+    tools: 'Express, Azure, Piston, Next.js',
     word: 'Lazy server',
     caption: 'Ran my students’ code, slept in between. $60 a month became $6.',
     board: 'server',
@@ -119,6 +124,7 @@ export const works: Work[] = [
   },
   {
     id: 'class-bot',
+    tools: 'Python, SQLite, Docker, Gemini',
     word: 'Class bot',
     caption: 'A Discord bot that knew our lectures. One night it banned “lol”.',
     board: 'bot',
@@ -128,7 +134,7 @@ export const works: Work[] = [
         board: 'bot-source',
       },
       {
-        text: 'It was also meant to learn from the day’s chats how to behave. One night it made up its own rules instead, and two of them banned “lol”, “bro” and “lmao” in our server. After that it answered my friends like a formal letter.',
+        text: 'It was also meant to learn from the day’s chats how to behave. One night it made up its own rules instead, and “lol”, “bro” and “lmao” were banned in our server. After that it answered my friends like a formal letter.',
         board: 'bot',
       },
       {
@@ -140,8 +146,9 @@ export const works: Work[] = [
   },
   {
     id: 'chess-engine',
+    tools: 'Python, PyTorch, pandas',
     word: 'Chess engine',
-    caption: 'It guesses your next move. Then I looked at the clocks.',
+    caption: 'It guesses what you’ll play next. The knight on this page does it too.',
     board: 'chess',
     story: [
       {
@@ -149,11 +156,11 @@ export const works: Work[] = [
         board: 'chess-guess',
       },
       {
-        text: 'At first it looked like it beat Stockfish. But mine took about 4.4 seconds a move, and Stockfish took 0.03. Give both the same time, and Stockfish wins at least as fast. That’s the result, after 4,120 games.',
+        text: 'After 4,120 games it looked like it beat Stockfish, the engine everyone measures theirs against. Then I looked at the clocks. Mine took about 4.4 seconds a move, and Stockfish took 0.03. Give both the same time, and mine doesn’t win any sooner.',
         board: 'chess',
       },
       {
-        text: 'I built it as a research intern at the IC2 Lab at KMUTT. What I took from it: write down the question and the goal before you run anything, and make sure someone else can run it again.',
+        text: 'I built it as a research intern at KMUTT, in the IC2 Lab. What I took from it: write down the question and the goal before you run anything, and make sure someone else can run it again.',
         board: 'chess-notes',
       },
     ],
@@ -161,8 +168,9 @@ export const works: Work[] = [
   },
   {
     id: 'this-site',
+    tools: 'Next.js, Express, MongoDB, Docker, Google Cloud',
     word: 'This site',
-    caption: 'Five homes in under two years. The spare one saved it.',
+    caption: 'Five hosts in under two years. The free spare saved it.',
     board: 'site',
     story: [
       {
@@ -186,6 +194,9 @@ export interface Small {
   id: string;
   word: string;
   caption: string;
+  tools: string;
+  // Where a press takes you
+  goes: string;
   href: string;
 }
 
@@ -193,70 +204,112 @@ export const smalls: Small[] = [
   {
     id: 'uniloom',
     word: 'Uniloom',
-    caption: 'My friends and I plan the work, coding agents write it. I built the invite links.',
+    caption:
+      'My friends and I made it. People plan, coding agents build. The invite links are mine.',
+    tools: 'TypeScript, Hono, Prisma, PostgreSQL',
+    goes: 'Code on GitHub',
     href: `${github}unishare-oss/uniloom`,
   },
   {
     id: 'create-adorex',
     word: 'create-adorex',
     caption: 'One command sets up a backend. It ends with “Good luck! XD”.',
+    tools: 'TypeScript, Express, Prisma, SQLite',
+    goes: 'Package on npm',
     href: 'https://www.npmjs.com/package/create-adorex',
   },
   {
     id: 'social',
     word: 'Social',
     caption: 'A feed for my class. A new photo doesn’t push the others around.',
+    tools: 'Next.js, Express, MongoDB',
+    goes: 'Opens the feed',
     href: '/social',
   },
   {
     id: 'hosting',
     word: 'Hosting',
     caption: 'Drop a file in, get a link out.',
+    tools: 'Next.js, Express, MongoDB',
+    goes: 'You need an account',
     href: '/hosting',
   },
   {
     id: 'rhythm-dots',
     word: 'Rhythm Dots',
-    caption: 'A rhythm game. Miss once and it’s over. Try it on the board.',
+    caption: 'A rhythm game. Miss once and it’s over. Try a small one on the board.',
+    tools: 'React',
+    goes: 'You need an account for the real one',
     href: '/rygame',
   },
   {
     id: 'cozytalk',
     word: 'CozyTalk',
-    caption: 'You get matched with a stranger, and you talk.',
+    caption: 'You get matched with a stranger, and you talk. Our first mobile app.',
+    tools: 'Flutter, Firebase',
+    goes: 'Code on GitHub',
     href: `${github}CozyTalk/CozyTalk`,
   },
   {
     id: 'vexta',
     word: 'Vexta',
     caption: 'Your phone, as a camera for your computer.',
+    tools: 'Flutter',
+    goes: 'Code on GitHub',
     href: `${github}Mykal-Steele/Vexta`,
   },
   {
     id: 'mistbound',
     word: 'Mistbound',
     caption: 'A 2D game from 2024. It’s just movement and stuff.',
+    tools: 'Unity',
+    goes: 'Code on GitHub',
     href: `${github}Mykal-Steele/MistboundMain`,
   },
 ];
 
-// The first thing worth knowing. The rest of the story is on the skills page.
-function start(story: string) {
-  // A sentence ends where a space follows, so the dot in Next.js isn't an end
-  const [first, ...rest] = story.split('\n\n')[0].split(/(?<=[.!?])\s+/);
-  let text = first;
-  for (const line of rest) {
-    if (text.length + line.length > 210) break;
-    text += ` ${line}`;
-  }
-  return text;
-}
-
-// The projects go by shorter names here than on the other pages
-const here = (story: string) =>
-  story
-    .replace('Smart City, NFC Attendance, and', 'City wallet, the check-in box and')
-    .replace('KMUTT started', 'my uni started');
+// What he did with each of them. The longer stories are on the skills pages.
+const notes: Record<string, string> = {
+  typescript:
+    'My main language. City wallet, the check-in box, Uniloom and this site are written in it.',
+  javascript: 'It clicked when I got async and await. Now I use it for quick scripts.',
+  java: 'My first language at uni. Two years later I taught it to 18 first-years.',
+  python:
+    'My first language ever, from before uni. The chess engine and the class bot are written in it.',
+  sql: 'I write it by hand when I have to look deep into a server, to see if something really worked.',
+  react:
+    'My screens are built with it. It clicked when I started seeing components instead of just code.',
+  nextjs:
+    'This site runs on it. The feed gets its first page from the server, and the rest as you scroll.',
+  tailwindcss: 'I used it for most of my sites, and moved them from version 3 to 4.',
+  nodejs: 'It runs my Express backends. Publishing create-adorex taught me how npm packages work.',
+  bun: 'What I reach for first now. Uniloom’s one-command setup and this site’s tests run on it.',
+  express:
+    'This site’s backend, the check-in box and create-adorex run on it. I taught it as a mentor too.',
+  nestjs: 'The newest one for me. I’m building a small practice API with it.',
+  hono: 'City wallet and Uniloom’s API run on it. The frontend gets its calls from the backend, with types, so the two never drift apart.',
+  prisma:
+    'My usual way to a database. Its “take 10 off” is what fixed the lost payments in City wallet.',
+  postgresql:
+    'City wallet, the check-in box and Uniloom run on it. One transaction makes sure nobody gets an account without a wallet.',
+  sqlite: 'The class bot does its whole search inside it. create-adorex starts new projects on it.',
+  mongodb:
+    'This site’s database. Without a schema the data got messy, so I added Mongoose schemas and Zod checks.',
+  docker: 'This site ships as one image, with Nginx, Express and Next.js in it.',
+  nginx: 'The front door of this site. It sends /api to Express and the pages to Next.js.',
+  githubactions: 'Format, lint, build and tests all have to pass before this site deploys.',
+  googlecloud:
+    'This site runs on Cloud Run in Singapore. GitHub deploys to it with no key stored anywhere.',
+  azure:
+    'Most of my projects ran here until November 2026. A machine that did nothing cost $60 a month, so I made one that turns itself off.',
+  cloudflare:
+    'Every visit to this site comes through it. If the main server goes down, a small program there switches to the spare.',
+  git: 'In every project. I once saved commits that weren’t on any branch, with a rebase.',
+  linux: 'My laptop runs Arch, every day. Fixing broken boots taught me how the system starts.',
+  swagger:
+    'In the smart city, the other teams tried our wallet’s endpoints in it without having to ask us.',
+  figma: 'I draw my sites in it before I build them.',
+};
 
 const groups: [group: string, title: string][] = [
   ['Languages', 'Languages'],
@@ -269,33 +322,54 @@ export const skills = groups.map(([group, title]) => ({
   title,
   list: portfolioData.skills
     .filter((skill) => skill.group === group)
-    .map(({ id, name, story }) => ({ id: `skill-${id}`, name, story: here(start(story)) })),
+    .map(({ id, name, story }) => ({
+      id: `skill-${id}`,
+      name,
+      story: notes[id] ?? story.split('\n\n')[0],
+    })),
 }));
 
+// `board` is what the board shows next to it
 export const jobs = [
   {
     when: 'Since December 2026',
     what: 'Software engineer intern, Issa Compass',
-    did: 'A visa services platform. I ship features and fixes, build backend APIs and fix concurrency bugs in production.',
+    did: 'A visa services platform. I ship features and fixes to the web app, the iOS app and the dashboards, build backend APIs, and fix concurrency bugs in production.',
+    board: 'passport',
   },
   {
     when: 'August to December 2026',
     what: 'Java mentor, KMUTT',
     did: '18 first-years. The ones who were stuck at the start wrote their own classes and objects by the end.',
+    board: 'mentor',
   },
   {
     when: 'June and July 2026',
-    what: 'Research intern, IC2 Lab',
-    did: 'I ran CogniMax, the chess engine, mostly on my own.',
+    what: 'Research intern, IC2 Lab at KMUTT',
+    did: 'My own project, the chess engine that guesses. I planned every run and wrote it down so someone else can repeat it.',
+    board: 'chess-guess',
+  },
+  {
+    when: 'January to June 2026',
+    what: 'Web development mentor, KMUTT',
+    did: 'I taught Express, Prisma and SQLite in class, and graded about 60 students at their final hackathon.',
+    board: 'create-adorex',
   },
   {
     when: 'Until 2028',
     what: 'Computer Science, KMUTT',
     did: 'I’m in my third year, in Bangkok. I also study business online.',
+    board: 'box-stage',
   },
 ];
 
+// What the line above the board says about each picture
+export const labels: Record<string, [name: string, tools: string]> = {};
+for (const { word, tools, board, story } of works)
+  for (const name of [board, ...story.map((part) => part.board)]) labels[name] = [word, tools];
+for (const { id, word, tools } of smalls) labels[id] = [word, tools];
+
 export const profiles = [
-  { id: 'github', label: 'GitHub', href: `${github}Mykal-Steele` },
+  { id: 'github', label: 'GitHub, as Mykal-Steele', href: `${github}Mykal-Steele` },
   { id: 'linkedin', label: 'LinkedIn', href: 'https://www.linkedin.com/in/oakaroo' },
 ];

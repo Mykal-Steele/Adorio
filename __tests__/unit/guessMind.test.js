@@ -212,6 +212,26 @@ describe('on the way to the board', () => {
   });
 });
 
+describe('a slow hand that points at the board', () => {
+  const board = { id: 'board', x: 900, y: 100, w: 500, h: 500, shy: true };
+  const go = (dx, dy) => {
+    const mind = new Mind();
+    mind.look([...words, board]);
+    for (let i = 0; i <= 12; i++) mind.hand(300 + dx * i, 700 + dy * i, clock + i * 16);
+    const now = clock + 12 * 16;
+    clock += 2000;
+    return [mind.toward('board', now), mind.toward('board', now + 400)];
+  };
+  it('counts while it moves that way, over whatever it crosses', () => {
+    expect(go(5, -2)).toEqual([true, false]);
+  });
+  it('does not count when it goes up, down or away', () => {
+    expect(go(0, -5)[0]).toBe(false);
+    expect(go(1, 4)[0]).toBe(false);
+    expect(go(-5, -1)[0]).toBe(false);
+  });
+});
+
 describe('telling a hand that crosses from one that stays', () => {
   it('is moving in the middle of a reach and not after it', () => {
     const mind = new Mind();

@@ -11,6 +11,10 @@ export const colour = {
   white: '#ffffff',
 };
 
+// The knight, 100 high, standing on 0, 0 and looking right
+export const horse =
+  'M-31 0 V-9 Q-31 -14 -26 -14 H-24 C-22 -22 -14 -28 -13 -38 C-24 -36 -30 -32 -33 -34 C-37 -24 -42 -44 -34 -60 C-29 -74 -18 -86 -3 -89 L-1 -99 L9 -89 C20 -86 27 -78 32 -68 L42 -55 C46 -49 43 -41 36 -40 C31 -39 28 -42 24 -43 C18 -44 13 -43 13 -38 C14 -29 22 -23 24 -14 H26 Q31 -14 31 -9 V0 Z';
+
 export type Pen = CanvasRenderingContext2D;
 export type Scene = (pen: Pen, t: number) => void;
 

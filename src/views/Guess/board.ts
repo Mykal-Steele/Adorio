@@ -105,6 +105,20 @@ export class Board {
     hand.taps.push({ ...at, t: (t - hand.since) / 1000 });
   }
 
+  // Whether there's something to press
+  get plays() {
+    return Boolean(acts[this.want]?.keys);
+  }
+
+  // A press from the keyboard comes down where a hand would
+  nudge(t: number) {
+    const keys = acts[this.want]?.keys;
+    if (!keys) return;
+    const [x, y] = keys[(this.hand?.taps.length ?? 0) % keys.length];
+    const hand = this.take(t, { x, y });
+    hand.taps.push({ x, y, t: (t - hand.since) / 1000 });
+  }
+
   // The eight keys of the rhythm game. True when the board took it.
   key(letter: string, t: number) {
     const lane = 'qweruiop'.indexOf(letter);

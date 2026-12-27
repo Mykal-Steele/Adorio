@@ -1,9 +1,9 @@
 import { box, clamp, colour, dot, fill, line, pop, say, scaled, step, type Pen } from './pen';
 import {
+  ask,
   banned,
   bets,
   goals,
-  lecture,
   machine,
   moves,
   numbers,
@@ -15,7 +15,20 @@ import {
   strip,
   tile,
 } from './scenes';
-import { apart, BEAT, checks, dots, FALL, LANES, lean, machines, odds, queued } from './toys';
+import {
+  allowed,
+  apart,
+  BEAT,
+  checks,
+  dots,
+  FALL,
+  foreseen,
+  LANES,
+  lean,
+  machines,
+  odds,
+  queued,
+} from './toys';
 import type { Tap } from './toys';
 
 // What the scenes on the board do when your hand is on them
@@ -36,6 +49,8 @@ export interface Act {
   // Needs no press, it already goes along with the hand
   follows?: boolean;
   draw?: Toy;
+  // Where the keyboard presses, one after the other
+  keys?: [x: number, y: number][];
 }
 
 const near = (tap: Tap, x: number, y: number, room: number) =>
@@ -146,44 +161,52 @@ const pick: Toy = (pen, t, { taps }) => {
   );
 };
 
-// Rub a word clean, and it bans it again
-const rub: Toy = (pen, t, { taps }) =>
+const rub: Toy = (pen, t, { taps }) => {
+  const pressed = taps
+    .map((tap) => ({ i: banned.findIndex(({ y }) => Math.abs(tap.y + 50 - y) < 85), t: tap.t }))
+    .filter((p) => p.i >= 0);
+  const free = allowed(
+    pressed.map((p) => p.i),
+    banned.length,
+  );
+  const last = pressed.at(-1);
   rules(
     pen,
-    banned.map(({ y }) => {
-      const last = taps.filter((tap) => Math.abs(tap.y - 50 - y + 100) < 85).at(-1);
-      return last ? pop(t, last.t + 0.9, last.t + 1.15) : 1;
+    free.map((ok, i) => {
+      const when = pressed.filter((p) => p.i === i).at(-1)?.t ?? -9;
+      return ok ? 1 - step(t, when, when + 0.16) : pop(t, when, when + 0.25);
     }),
     t,
+    free.every(Boolean) && last ? t - last.t - 0.15 : -1,
   );
-
-// The answer is only at one spot of the lecture
-const listen: Toy = (pen, _t, { x }) => {
-  const goes = clamp((x - 80) / 630) * 1.5;
-  const found = Math.abs(goes - 1) < 0.05;
-  lecture(pen, 1, found ? 1 : 0, 3, found ? 1 : goes);
 };
+
+const again: Toy = (pen, t, { taps }) => ask(pen, t - (taps.at(-1)?.t ?? 0));
 
 const bet: Toy = (pen, t, { taps }) => {
   const picks: { i: number; t: number }[] = [];
   for (const tap of taps) {
     const i = goals.findIndex((g) => near(tap, g.x, g.y, 105));
-    if (i >= 0 && tap.t > (picks.at(-1)?.t ?? -9) + 0.9) picks.push({ i, t: tap.t });
+    if (i >= 0 && tap.t > (picks.at(-1)?.t ?? -9) + 1.6) picks.push({ i, t: tap.t });
   }
   const last = picks.at(-1);
   const s = last ? t - last.t : 9;
-  // It learns once you've moved
-  const known = picks.filter((p) => t - p.t > 0.9).map((p) => p.i);
-  const { odds: chances } = lean(known);
-  const u = last ? step(s, 0, 0.22) - step(s, 0.95, 1.2) : 0;
+  const seen = foreseen(picks.map((p) => p.i));
+  const back = s > 1.6;
+  // It learns once you're back where you started
+  const before = picks.slice(0, back ? picks.length : -1).map((p) => p.i);
+  const { odds: chances, best } = lean(before);
+  const u = last ? step(s, 0, 0.22) - step(s, 1.6, 1.85) : 0;
   const to = last ? goals[last.i] : start;
-  bets(
-    pen,
-    chances,
-    () => 1,
-    (i) => (last?.i === i ? 1 - u : 1),
-    { x: start.x + (to.x - start.x) * u, y: start.y + (to.y - start.y) * u },
-  );
+  bets(pen, {
+    odds: chances,
+    bet: best,
+    out: back ? 0 : pop(s, 0.3, 0.6),
+    // Next to its bet, when you came down on it
+    you: { x: start.x + (to.x - start.x) * u, y: start.y + (to.y - start.y) * u },
+    words: !last ? 'Your move' : seen.at(-1) ? 'Saw it coming' : 'Didn’t see that',
+    count: last ? `It got ${seen.filter(Boolean).length} of ${seen.length}` : '',
+  });
 };
 
 const travel: Toy = (pen, t, { taps }) => {
@@ -249,20 +272,47 @@ const play: Toy = (pen, t, { taps }) => {
 };
 
 export const acts: Record<string, Act> = {
-  box: { hint: 'The card’s in your hand. Tap the box.', follows: true, draw: card },
-  wallet: { hint: 'Press to pay. As fast as you like.', draw: paying(false) },
-  'wallet-lost': { hint: 'Press twice, fast.', draw: paying(true) },
-  server: { hint: 'Press to wake it.', draw: lazy },
+  box: { hint: 'Hold your card to the box.', follows: true, draw: card, keys: [[400, 565]] },
+  wallet: { hint: 'Press to pay. As fast as you like.', draw: paying(false), keys: [[400, 250]] },
+  'wallet-lost': { hint: 'Press twice, fast.', draw: paying(true), keys: [[400, 250]] },
+  server: { hint: 'Press to wake it.', draw: lazy, keys: [[400, 400]] },
   'server-idle': { hint: '', follows: true, draw: bored },
-  'server-odd': { hint: 'Press the odd ones.', draw: pick },
-  bot: { hint: 'Press a word to allow it again.', draw: rub },
-  'bot-source': { hint: 'Move along the lecture to find it.', follows: true, draw: listen },
+  'server-odd': {
+    hint: 'Press the odd ones.',
+    draw: pick,
+    keys: [1, 3, 5, 7, 9].map((n) => [tile(n).x, tile(n).y]),
+  },
+  bot: {
+    hint: 'Press a word to allow it again.',
+    draw: rub,
+    keys: banned.map(({ y }) => [400, y - 50]),
+  },
+  'bot-source': { hint: 'Press to ask it again.', draw: again, keys: [[400, 170]] },
   'bot-rule': { hint: '' },
   chess: { hint: 'Press to start both clocks again.' },
-  'chess-guess': { hint: 'Make your move. It learns.', draw: bet },
+  'chess-guess': {
+    hint: 'Move to a black dot. It has already bet.',
+    draw: bet,
+    keys: goals.map(({ x, y }) => [x, y]),
+  },
   'chess-notes': { hint: '' },
-  site: { hint: 'Press to move house.', draw: travel },
-  'site-spare': { hint: 'Push one over.', draw: push },
-  'site-checks': { hint: 'Press to switch the server off or on.', draw: plug },
-  'rhythm-dots': { hint: 'Press here to play, then press the keys.', draw: play },
+  site: { hint: 'Press to move the site to its next home.', draw: travel, keys: [[400, 400]] },
+  'site-spare': {
+    hint: 'Push one over.',
+    draw: push,
+    keys: [
+      [220, 420],
+      [580, 420],
+    ],
+  },
+  'site-checks': {
+    hint: 'Press to switch the server off or on.',
+    draw: plug,
+    keys: [[400, 340]],
+  },
+  'rhythm-dots': {
+    hint: 'Press, then hit each key on the line.',
+    draw: play,
+    keys: [[400, 330]],
+  },
 };

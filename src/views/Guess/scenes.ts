@@ -1,9 +1,11 @@
+import { type } from './fonts';
 import {
   box,
   clamp,
   colour,
   dot,
   fill,
+  horse,
   line,
   pop,
   say,
@@ -189,9 +191,32 @@ export interface Machine {
   look: { x: number; y: number };
   // Somebody's code: how far in it is, and since when it has its tick
   page: { x: number; tick: number };
+  // How far the bill has come down, from 60 to 6
+  saved?: number;
 }
 
-export function machine(pen: Pen, { lazy, time, awake, look, page }: Machine) {
+// The nought drops off the bill
+function bill(pen: Pen, saved: number) {
+  const [size, y] = [76, 668];
+  const at = { align: 'left' as const };
+  pen.font = `880 ${size}px ${type.big}`;
+  const six = pen.measureText('$6').width;
+  const nought = pen.measureText('0').width;
+  const rest = pen.measureText(' a month').width;
+  const goes = step(saved, 0.25, 1);
+  const left = 400 - (six + rest + nought * (1 - goes)) / 2;
+  const ink = saved < 0.25 ? '#ffb4a8' : colour.white;
+  say(pen, '$6', left, y, size, ink, at);
+  say(pen, ' a month', left + six + nought * (1 - goes), y, size, ink, at);
+  if (saved >= 1) return;
+  pen.save();
+  pen.translate(left + six + nought / 2, y - 26 + saved * saved * 190);
+  pen.rotate(saved * 1.6);
+  say(pen, '0', 0, 26, size, '#ffb4a8');
+  pen.restore();
+}
+
+export function machine(pen: Pen, { lazy, time, awake, look, page, saved = 1 }: Machine) {
   fill(pen, lazy ? colour.dark : colour.light);
   const breath = Math.sin(time * 1.6) * 6 * (1 - awake);
   box(pen, 210, 270 - breath, 380, 290 + breath, 30, colour.ink);
@@ -224,20 +249,22 @@ export function machine(pen: Pen, { lazy, time, awake, look, page }: Machine) {
       }
     pen.globalAlpha = 1;
   }
-  say(pen, lazy ? '$6 a month' : '$60 a month', 400, 668, 76, lazy ? colour.white : colour.red);
+  if (lazy) bill(pen, saved);
+  else say(pen, '$60 a month', 400, 668, 76, colour.red);
 }
 
 const server =
   (lazy: boolean): Scene =>
   (pen, time) => {
-    const t = time % 7;
+    // Awake for nothing at first. Then it nods off, and only somebody's code wakes it.
+    const t = time % 10;
     machine(pen, {
       lazy,
       time,
-      awake: lazy ? step(t, 1.9, 2.1) - step(t, 5.1, 5.6) : 1,
-      look: { x: lazy ? -12 : Math.sin(time * 0.9) * 16, y: 0 },
-      // It comes in, runs, and goes back with a tick
-      page: { x: -230 + (step(t, 0.9, 1.8) - step(t, 4, 4.8)) * 280, tick: pop(t, 3.6, 4) },
+      awake: lazy ? 1 - step(t, 1.5, 1.9) + step(t, 5.4, 5.6) - step(t, 8.6, 9.1) : 1,
+      look: { x: lazy && t > 3 ? -12 : Math.sin(time * 0.9) * 16, y: 0 },
+      page: { x: -230 + (step(t, 4.4, 5.3) - step(t, 7.5, 8.3)) * 280, tick: pop(t, 7.1, 7.5) },
+      saved: clamp((t - 1.9) / 0.7),
     });
   };
 
@@ -268,8 +295,9 @@ export function numbers(
 }
 
 const odd: Scene = (pen, time) => {
-  const t = time % 6;
-  numbers(pen, (n) => (n % 2 ? pop(t, 0.6 + n * 0.28, 0.95 + n * 0.28) : 0), pop(t, 3.7, 4.1));
+  // It only shows how one is pressed. The rest is up to you.
+  const t = time % 5;
+  numbers(pen, (n) => (n === 1 ? pop(t, 0.8, 1.15) - step(t, 4.4, 4.7) : 0), 0);
 };
 
 // ---------------------------------------------------------------- the bot
@@ -280,10 +308,13 @@ export const banned = [
   { word: 'lmao', half: 260, y: 625 },
 ];
 
-// `struck` says for each word how far the red line has come
-export function rules(pen: Pen, struck: number[], time: number) {
+// `struck` says for each word how far the red line has come, `free` how long all of them have been
+// allowed
+export function rules(pen: Pen, struck: number[], time: number, free = -1) {
   fill(pen, colour.ink);
-  banned.forEach(({ word, half, y }, i) => {
+  banned.forEach(({ word, half, y: rests }, i) => {
+    const up = free > i * 0.1 ? Math.abs(Math.sin((free - i * 0.1) * 7)) : 0;
+    const y = rests - up * 34 * clamp(1.8 - free);
     const bar = struck[i];
     const shake = bar > 0 && bar < 0.999 ? Math.sin(time * 90) * 7 : 0;
     say(pen, word, 400 + shake, y, 170, bar > 0 ? '#6b776f' : colour.white);
@@ -332,15 +363,14 @@ export function lecture(pen: Pen, asked: number, answered: number, rows: number,
 }
 
 const botSource: Scene = (pen, time) => {
-  const t = time % 7;
-  lecture(
-    pen,
-    pop(t, 0.3, 0.6),
-    pop(t, 1.1, 1.5),
-    Math.floor((t - 1.2) / 0.3),
-    t > 2.5 ? step(t, 2.8, 4.2) : -1,
-  );
+  ask(pen, (time % 8) - 0.3);
 };
+
+// Somebody asks, it looks along the lecture, and answers from the minute it found
+export function ask(pen: Pen, t: number) {
+  const goes = step(t, 0.5, 1) * 1.35 - step(t, 1, 1.4) * 0.8 + step(t, 1.4, 1.9) * 0.45;
+  lecture(pen, pop(t, 0, 0.3), pop(t, 2.1, 2.5), Math.floor((t - 2.2) / 0.3), t > 0.5 ? goes : -1);
+}
 
 const botRule: Scene = (pen, time) => {
   const t = time % 6;
@@ -418,30 +448,36 @@ const chessNotes: Scene = (pen, time) => {
   });
 };
 
-const squares = (pen: Pen) => {
-  for (let i = 0; i < 16; i++) {
+const squares = (pen: Pen, up = 0) => {
+  for (let i = 0; i < 20; i++) {
     pen.fillStyle = (i + Math.floor(i / 4)) % 2 ? colour.mid : colour.light;
-    pen.fillRect((i % 4) * 200, Math.floor(i / 4) * 200, 200, 200);
+    pen.fillRect((i % 4) * 200, Math.floor(i / 4) * 200 - up, 200, 200);
   }
 };
 
-export const start = { x: 300, y: 700 };
+export const start = { x: 300, y: 600 };
 export const goals = [
-  { x: 100, y: 300 },
-  { x: 500, y: 300 },
-  { x: 700, y: 500 },
+  { x: 100, y: 200 },
+  { x: 500, y: 200 },
+  { x: 700, y: 400 },
 ];
 
-// Your knight has a few places to go. Thicker means more likely, and red is its bet.
-export function bets(
-  pen: Pen,
-  odds: number[],
-  grown: (i: number) => number,
-  there: (i: number) => number,
-  you: { x: number; y: number },
-) {
-  squares(pen);
-  const best = odds.indexOf(Math.max(...odds));
+export interface Bets {
+  // How likely each place looks to it. Thicker means more likely.
+  odds: number[];
+  grown?: number;
+  // The one it has bet on, and how far that has come out
+  bet: number;
+  out: number;
+  you: { x: number; y: number };
+  // What came of it, under the board
+  words?: string;
+  count?: string;
+}
+
+// You can go to three places. It bets on one before you move.
+export function bets(pen: Pen, { odds, grown = 1, bet, out, you, words, count }: Bets) {
+  squares(pen, 100);
   goals.forEach(({ x, y }, i) => {
     const bend = [start.x + (x - start.x) * 0.1, start.y + (y - start.y) * 0.75];
     pen.strokeStyle = colour.ink;
@@ -451,7 +487,7 @@ export function bets(
     pen.beginPath();
     pen.moveTo(start.x, start.y);
     for (let k = 1; k <= 24; k++) {
-      const u = (k / 24) * grown(i);
+      const u = (k / 24) * grown;
       pen.lineTo(
         (1 - u) ** 2 * start.x + 2 * u * (1 - u) * bend[0] + u * u * x,
         (1 - u) ** 2 * start.y + 2 * u * (1 - u) * bend[1] + u * u * y,
@@ -459,24 +495,36 @@ export function bets(
     }
     pen.stroke();
     pen.globalAlpha = 1;
-    scaled(pen, x, y, there(i), () => {
-      dot(pen, x, y, 62, i === best ? colour.red : colour.ink);
-      say(pen, '?', x, y + (i === best ? 32 : 24), i === best ? 90 : 66, colour.white);
-    });
+    dot(pen, x, y, 46, colour.ink);
   });
-  dot(pen, you.x, you.y, 66, colour.white);
+  const { x, y } = goals[bet];
+  scaled(pen, x, y, out, () => {
+    dot(pen, x, y, 88, colour.red);
+    if (Math.hypot(you.x - x, you.y - y) > 60) say(pen, 'its bet', x, y + 13, 44, colour.white);
+  });
+  dot(pen, you.x, you.y, 66, colour.ink);
+  dot(pen, you.x, you.y, 60, colour.white);
   say(pen, 'you', you.x, you.y + 13, 42, colour.ink);
+  if (!words) return;
+  box(pen, 410, 520, 370, count ? 160 : 110, 24, colour.ink);
+  say(pen, words, 595, 590, 44, colour.white);
+  if (count) say(pen, count, 595, 645, 34, colour.white, { big: false });
 }
 
 const chessGuess: Scene = (pen, time) => {
-  const t = time % 5;
-  bets(
-    pen,
-    [0.12, 0.64, 0.24],
-    (i) => step(t, 0.4 + i * 0.25, 1.2 + i * 0.25),
-    (i) => pop(t, 1.3 + i * 0.25, 1.7 + i * 0.25),
-    start,
-  );
+  const t = time % 6;
+  const goes = step(t, 2.6, 2.9);
+  bets(pen, {
+    odds: [0.12, 0.64, 0.24],
+    grown: step(t, 0.3, 1.1),
+    bet: 1,
+    out: pop(t, 1.5, 1.9) - step(t, 5.5, 5.8),
+    you: {
+      x: start.x + (goals[1].x - start.x) * goes,
+      y: start.y + (goals[1].y - start.y) * goes,
+    },
+    words: t > 3.1 && t < 5.6 ? 'Saw it coming' : '',
+  });
 };
 
 // ---------------------------------------------------------------- this site
@@ -744,6 +792,78 @@ const mist: Scene = (pen, time) => {
   line(pen, [328, y - 50, 328 - run * 22, y - 8], 18, colour.white);
 };
 
+// ---------------------------------------------------------------- where he worked
+
+const piece = (pen: Pen, x: number, y: number, size: number, ink: string) => {
+  pen.save();
+  pen.translate(x, y);
+  pen.scale(size, size);
+  pen.fillStyle = ink;
+  pen.fill(new Path2D(horse));
+  dot(pen, 13, -68, 6, ink === colour.white ? colour.ink : colour.white);
+  pen.restore();
+};
+
+const pawn = (pen: Pen, x: number, y: number, ink: string) => {
+  dot(pen, x, y - 70, 21, ink);
+  pen.fillStyle = ink;
+  pen.beginPath();
+  pen.moveTo(x - 13, y - 62);
+  pen.lineTo(x + 13, y - 62);
+  pen.lineTo(x + 27, y - 10);
+  pen.lineTo(x - 27, y - 10);
+  pen.fill();
+  box(pen, x - 33, y - 14, 66, 14, 7, ink);
+};
+
+// Eighteen pawns, and by the end each of them is something more
+const mentor: Scene = (pen, time) => {
+  const t = time % 9;
+  fill(pen, colour.dark);
+  for (let i = 0; i < 18; i++) {
+    const x = 105 + (i % 6) * 118;
+    const y = 290 + Math.floor(i / 6) * 170;
+    // Not in the order they stand in
+    const when = 0.8 + ((i * 7) % 18) * 0.27;
+    const up = Math.sin(clamp((t - when) / 0.36) * Math.PI) * 46;
+    if (t < when + 0.18) pawn(pen, x, y - up, '#8fc7a5');
+    else piece(pen, x, y - up, 1.02, colour.white);
+  }
+};
+
+// A passport, and the stamp that comes down on it
+const passport: Scene = (pen, time) => {
+  const t = time % 5;
+  fill(pen, colour.light);
+  box(pen, 150, 190, 500, 420, 26, colour.dark);
+  box(pen, 172, 212, 456, 376, 12, colour.white);
+  box(pen, 206, 250, 150, 190, 10, '#b9c9b4');
+  dot(pen, 281, 320, 34, colour.mid);
+  box(pen, 231, 366, 100, 74, 34, colour.mid);
+  [170, 120, 150].forEach((w, i) =>
+    line(pen, [395, 275 + i * 46, 395 + w, 275 + i * 46], 13, '#b9c9b4'),
+  );
+  for (let i = 0; i < 2; i++) line(pen, [212, 500 + i * 40, 588, 500 + i * 40], 13, '#b9c9b4');
+  const down = step(t, 0.9, 1.15) - step(t, 1.45, 1.9);
+  const inked = t > 1.15 && t < 4.7;
+  if (inked) {
+    pen.save();
+    pen.translate(500, 480);
+    pen.rotate(-0.2);
+    pen.strokeStyle = colour.red;
+    pen.lineWidth = 12;
+    pen.beginPath();
+    pen.arc(0, 0, 82, 0, 7);
+    pen.stroke();
+    line(pen, [-34, 4, -8, 30, 40, -28], 17, colour.red);
+    pen.restore();
+  }
+  const y = 120 + down * 270;
+  const away = step(t, 1.5, 2) * 380;
+  box(pen, 470 + away, y - 150, 60, 170, 24, colour.ink);
+  box(pen, 410 + away, y, 180, 60, 16, colour.ink);
+};
+
 const hi: Scene = (pen, time) => {
   const t = time % 4;
   fill(pen, colour.light);
@@ -792,6 +912,8 @@ export const scenes: Record<string, Scene> = {
   cozytalk: cozy,
   vexta,
   mistbound: mist,
+  passport,
+  mentor,
   hi,
   blank,
 };

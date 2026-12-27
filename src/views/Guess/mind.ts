@@ -120,6 +120,23 @@ export class Mind {
     return Math.hypot(last.x - from.x, last.y - from.y) / Math.max(1, last.t - from.t) > faster;
   }
 
+  // Whether the hand moves in the direction of this one, however slowly
+  toward(id: string, t: number) {
+    const target = this.targets.find((one) => one.id === id);
+    if (!target || !this.moving(t, 0.1)) return false;
+    const a = this.trail[0];
+    const b = this.trail[this.trail.length - 1];
+    const dx = b.x - a.x;
+    if (Math.sign(target.x - b.x) !== Math.sign(dx) || !dx) return false;
+    const y = b.y + ((b.y - a.y) / dx) * (target.x - b.x);
+    return y > target.y && y < target.y + target.h;
+  }
+
+  // Whether it's about to come down on this spot
+  lands(x: number, y: number, room: number) {
+    return this.aim !== null && Math.hypot(this.aim.x - x, this.aim.y - y) < room;
+  }
+
   // Whether the hand is on its way to this one, and will come down inside it
   bound(id: string) {
     const target = this.targets.find((one) => one.id === id);

@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { jobs, photos, profiles, skills, smalls, works, type Work } from './content';
+import { jobs, labels, photos, profiles, skills, smalls, works, type Work } from './content';
 import { fontsReady } from './fonts';
+import { horse } from './pen';
 import { Play } from './play';
 import s from './guess.module.css';
 
@@ -45,6 +46,7 @@ export default function Guess() {
   const [open, setOpen] = useState<string | null>(null);
   const [score, setScore] = useState({ his: 0, all: 0 });
   const [hint, setHint] = useState('');
+  const [label, setLabel] = useState(labels[works[0].board]);
   const beaten = score.all > 3 && score.his * 2 < score.all;
 
   // The words you didn't press leave the board, up from above it and down from below, so nothing
@@ -59,7 +61,9 @@ export default function Guess() {
         const r = row.getBoundingClientRect();
         if (!r.width || r.bottom < 0 || r.top > innerHeight) continue;
         const copy = row.cloneNode(true) as HTMLElement;
-        copy.querySelectorAll('[data-guess]').forEach((el) => el.removeAttribute('data-guess'));
+        // Only something to look at, so the knight and the board mustn't take it for the real one
+        for (const el of [copy, ...copy.querySelectorAll('*')])
+          for (const name of ['data-guess', 'data-part', 'data-board']) el.removeAttribute(name);
         copy.querySelector(`[data-word="${id}"]`)?.setAttribute('style', 'visibility:hidden');
         copy.style.setProperty('margin', '0', 'important');
         // It keeps its looks only inside the same kind of list
@@ -99,6 +103,9 @@ export default function Guess() {
           .finished.finally(() => falling.remove());
       }
     flushSync(() => setOpen(id));
+    // The second press of a double click would select what's here now
+    page.style.userSelect = 'none';
+    setTimeout(() => (page.style.userSelect = ''), 500);
     window.scrollTo({ top: 0, behavior: 'instant' });
     play.current?.changed();
     const story = page.querySelector<HTMLElement>(`#${id}`);
@@ -188,6 +195,7 @@ export default function Guess() {
     play.current = game;
     game.onScore = (his, all) => setScore({ his, all });
     game.onHint = setHint;
+    game.onShow = (name) => setLabel(labels[name] ?? ['', '']);
     let gone = false;
     void fontsReady()
       .catch(() => {})
@@ -205,6 +213,14 @@ export default function Guess() {
       game.end();
     };
   }, [enter]);
+
+  // So the browser's own history can tell them apart
+  const first = useRef('');
+  useEffect(() => {
+    first.current ||= document.title;
+    const work = works.find((w) => w.id === open);
+    document.title = work ? `${work.word}, by Oakar Oo` : first.current;
+  }, [open]);
 
   useEffect(() => {
     const moved = () => {
@@ -239,17 +255,12 @@ export default function Guess() {
                 Issa&nbsp;Compass. I’m looking for my next internship from June&nbsp;2027.
               </p>
               <p className={s.quick}>
-                <a href="/resume" data-guess="resume-top" data-shy="">
-                  Resume
-                </a>
-                <a href={`mailto:${mail}`} data-guess="email-top" data-shy="">
-                  Email
-                </a>
+                <a href="/resume">Resume</a>
+                <a href={`mailto:${mail}`}>Email</a>
               </p>
               <p className={s.tap}>
-                {score.all
-                  ? `The knight saw ${score.his} of ${score.all} coming.`
-                  : 'The knight guesses where you’re going.'}
+                I built a chess engine that guesses your next move. The knight does the same: he
+                stands on the name he thinks you’ll tap.
               </p>
             </header>
             <ul className={s.words}>
@@ -263,11 +274,27 @@ export default function Guess() {
                     onClick={(e) => go(e, work.id)}
                   >
                     <Letters>{work.word}</Letters>
-                    <span className={s.caption}>{work.caption}</span>
+                    <span className={s.caption}>
+                      {work.caption}
+                      <small>{work.tools}</small>
+                    </span>
                   </a>
                 </li>
               ))}
             </ul>
+
+            <section className={s.jobs} id="work">
+              <h2>Where I’ve worked and studied</h2>
+              <ul>
+                {jobs.map((job) => (
+                  <li key={job.what} data-row="" data-part={job.board}>
+                    <span>{job.when}</span>
+                    <h3>{job.what}</h3>
+                    <p>{job.did}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
 
             <section className={s.smalls}>
               <h2>Smaller things</h2>
@@ -281,21 +308,11 @@ export default function Guess() {
                       {...outside(small.href)}
                     >
                       <Letters>{small.word}</Letters>
-                      <span className={s.caption}>{small.caption}</span>
+                      <span className={s.caption}>
+                        {small.caption} <b>{small.goes}</b>
+                        <small>{small.tools}</small>
+                      </span>
                     </a>
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <section className={s.jobs} id="work">
-              <h2>Where I’ve worked and studied</h2>
-              <ul>
-                {jobs.map((job) => (
-                  <li key={job.what} data-row="">
-                    <span>{job.when}</span>
-                    <h3>{job.what}</h3>
-                    <p>{job.did}</p>
                   </li>
                 ))}
               </ul>
@@ -303,6 +320,7 @@ export default function Guess() {
 
             <section className={s.skills} id="skills">
               <h2>What I work with</h2>
+              <p>Pick one, and the board says what I’ve done with it.</p>
               {skills.map(({ title, list }) => (
                 <div key={title} data-row="">
                   <h3>{title}</h3>
@@ -329,11 +347,13 @@ export default function Guess() {
               <h2>
                 {score.all > 3
                   ? `You made ${score.all} moves. The knight saw ${score.his || 'none'} of them coming.`
-                  : 'The knight has one more guess.'}
+                  : 'I’m looking for an internship from June 2027.'}
               </h2>
               <p>
-                {beaten ? 'So he gives up. ' : ''}Write me about an internship from June 2027 in
-                backend, infra or DevOps, or tell me how you beat him.
+                {beaten ? 'So he gives up. ' : ''}
+                {score.all > 3
+                  ? 'Write me about an internship from June 2027 in backend, infra or DevOps, or tell me how you beat him.'
+                  : 'In backend, infra or DevOps. Write me, or tell me how to beat the knight.'}
               </p>
               <a
                 className={s.mail}
@@ -371,33 +391,31 @@ export default function Guess() {
 
         <aside className={s.side} aria-label="The board">
           <div className={s.board}>
-            <canvas ref={canvas} aria-hidden="true" />
+            <canvas
+              ref={canvas}
+              role="img"
+              aria-label={hint || label[0] || 'The board'}
+              tabIndex={hint ? 0 : -1}
+            />
             <div className={s.card} ref={card} id="skill-story" data-on="no">
               <b />
               <p />
             </div>
-            <span className={s.files} aria-hidden="true">
-              <i>a</i>
-              <i>b</i>
-              <i>c</i>
-              <i>d</i>
-            </span>
-            <span className={s.ranks} aria-hidden="true">
-              <i>4</i>
-              <i>3</i>
-              <i>2</i>
-              <i>1</i>
-            </span>
-            <p className={s.hint} data-on={hint ? 'yes' : 'no'}>
-              {hint || (score.all ? `The knight saw ${score.his} of ${score.all} coming.` : '')}
+            <p className={s.label} aria-hidden="true">
+              <b>{label[0]}</b> {label[1]}
             </p>
+            <div className={s.bar}>
+              <p className={s.hint}>
+                {hint}
+                <span>{hint ? '' : open ? label[1] : count(score, 'taps')}</span>
+              </p>
+              <a href={`mailto:${mail}`}>Email</a>
+            </div>
           </div>
           <div className={s.under}>
             <p>
-              {score.all
-                ? `The knight saw ${score.his} of ${score.all} coming.`
-                : 'The knight guesses where you’re going.'}
-              <small>What he learns stays on this page.</small>
+              {score.all ? count(score, 'moves') : 'The knight guesses where you’re going.'}
+              <small>I built a chess engine that does that with moves.</small>
             </p>
             <nav aria-label="Quick links">
               <a href="/resume" data-guess="resume" data-shy="">
@@ -415,10 +433,7 @@ export default function Guess() {
         <div className={s.knight} ref={knight} data-eye="open">
           <svg viewBox="-50 -100 100 104" width="74" height="77">
             <g ref={body}>
-              <path
-                className={s.body}
-                d="M-31 0 V-9 Q-31 -14 -26 -14 H-24 C-22 -22 -14 -28 -13 -38 C-24 -36 -30 -32 -33 -34 C-37 -24 -42 -44 -34 -60 C-29 -74 -18 -86 -3 -89 L-1 -99 L9 -89 C20 -86 27 -78 32 -68 L42 -55 C46 -49 43 -41 36 -40 C31 -39 28 -42 24 -43 C18 -44 13 -43 13 -38 C14 -29 22 -23 24 -14 H26 Q31 -14 31 -9 V0 Z"
-              />
+              <path className={s.body} d={horse} />
               <path className={s.mane} d="M-9 -80 C-20 -74 -26 -62 -26 -48 M-22 -8 H22" />
               <g className={s.eye}>
                 <circle cx="13" cy="-68" r="7.5" />
@@ -434,6 +449,12 @@ export default function Guess() {
     </div>
   );
 }
+
+const count = ({ his, all }: { his: number; all: number }, what: string) => {
+  if (!all) return 'The knight guesses what you’ll tap.';
+  if (all === 1) return his ? 'He saw that coming.' : 'He didn’t see that coming.';
+  return `He saw ${his || 'none'} of your ${all} ${what} coming.`;
+};
 
 const outside = (href: string) =>
   href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {};
@@ -463,6 +484,7 @@ function Story({
           {photos[part.board] && <span className={s.said}>Photo: {photos[part.board].alt}</span>}
         </div>
       ))}
+      <p className={s.tools}>Built with {work.tools}.</p>
       <ul className={s.links}>
         {work.links.map((link) => (
           <li key={link.href}>

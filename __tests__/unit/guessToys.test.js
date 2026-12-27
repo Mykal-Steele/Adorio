@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import {
+  allowed,
   apart,
   checks,
   dots,
+  foreseen,
   lean,
   machines,
   odds,
@@ -111,6 +113,29 @@ describe('leaning towards what you pick', () => {
   it('changes its mind after two picks of another one', () => {
     expect(lean([0]).best).toBe(1);
     expect(lean([0, 0]).best).toBe(0);
+  });
+});
+
+describe('the engine’s bet before you move', () => {
+  it('bets on the middle one first, and is right when you go there', () => {
+    expect(foreseen([1])).toEqual([true]);
+    expect(foreseen([2])).toEqual([false]);
+  });
+  it('has learned after two of the same', () => {
+    expect(foreseen([0, 0, 0])).toEqual([false, false, true]);
+  });
+  it('is caught out when you change', () => {
+    expect(foreseen([1, 1, 1, 0]).at(-1)).toBe(false);
+  });
+});
+
+describe('the banned words', () => {
+  it('stay allowed once you allowed them', () => {
+    expect(allowed([0], 3)).toEqual([true, false, false]);
+    expect(allowed([0, 2, 1], 3)).toEqual([true, true, true]);
+  });
+  it('are banned again by a second press', () => {
+    expect(allowed([1, 0, 1], 3)).toEqual([true, false, false]);
   });
 });
 

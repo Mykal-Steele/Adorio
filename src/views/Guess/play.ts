@@ -33,6 +33,8 @@ const BESIDE = 0.46;
 export class Play {
   onScore: (his: number, all: number) => void = () => {};
   onHint: (hint: string) => void = () => {};
+  // Which picture the board shows now
+  onShow: (name: string) => void = () => {};
 
   private mind = new Mind();
   private knight = new Knight();
@@ -52,8 +54,10 @@ export class Play {
   private time = 0;
   private card = '';
   private hint = '';
-  // The scene you stayed with, and the one that's up now
-  private shown = { name: '', kept: '', since: 0 };
+  // What the board shows belongs to a word or a part of the page: the one you stayed with, and the
+  // one that's up now
+  private shown: { at: HTMLElement | null; kept: HTMLElement | null; name: string; since: number } =
+    { at: null, kept: null, name: '', since: 0 };
   private mouse = false;
   private again = 0;
   private blink = 2500;
@@ -104,6 +108,15 @@ export class Play {
       'click',
       (e) => (e as PointerEvent).pointerType === 'touch' && this.pressed(e),
       quiet,
+    );
+    canvas.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        this.board.nudge(this.time);
+      },
+      { signal },
     );
     addEventListener(
       'keydown',
@@ -165,10 +178,7 @@ export class Play {
   private under(x: number, y: number): string | null {
     for (const el of document.elementsFromPoint(x, y)) {
       if (this.parts.knight.contains(el)) continue;
-      const on = el.closest<HTMLElement>('[data-guess]');
-      // The room around a word isn't the word
-      if (on === el && on.querySelector('[data-letters]')) return null;
-      return on?.dataset.guess ?? null;
+      return el.closest<HTMLElement>('[data-guess]')?.dataset.guess ?? null;
     }
     return null;
   }
@@ -304,17 +314,27 @@ export class Play {
     return { left: r.left + scrollX, top: r.top + scrollY, width: r.width, height: r.height };
   }
 
+  private frameBox() {
+    return (this.parts.canvas.parentElement ?? this.parts.canvas).getBoundingClientRect();
+  }
+
+  // On a phone the board lies over the top of the page. This is where it ends.
+  private roof(board = this.frameBox()) {
+    return board.width > innerWidth * 0.7 ? board.bottom : 0;
+  }
+
   private collect() {
     if (!this.dirty) return;
     this.dirty = false;
     this.targets.clear();
     const list: Target[] = [];
     // What's behind the board on a phone can't be pressed
-    const board = (this.parts.canvas.parentElement ?? this.parts.canvas).getBoundingClientRect();
-    const roof = board.width > innerWidth * 0.7 ? board.bottom : 0;
+    const board = this.frameBox();
+    const roof = this.roof(board);
     for (const el of this.parts.root.querySelectorAll<HTMLElement>('[data-guess]')) {
       const r = el.getBoundingClientRect();
-      if (!r.width || r.top < roof + 4 || r.bottom > innerHeight - 4) continue;
+      // Right under the board there's no room for him to stand
+      if (!r.width || r.top < roof + (roof ? 44 : 4) || r.bottom > innerHeight - 4) continue;
       const id = el.dataset.guess as string;
       this.targets.set(id, el);
       list.push({
@@ -385,7 +405,8 @@ export class Play {
   }
 
   private send() {
-    const el = (this.goal && this.targets.get(this.goal)) || this.parts.canvas;
+    const aimed = this.goal ? this.targets.get(this.goal) : null;
+    const el = aimed?.isConnected ? aimed : this.parts.canvas;
     if (el === this.parts.canvas) this.knight.wants = 1;
     // On the board he stands on its top edge
     this.seat =
@@ -415,11 +436,18 @@ export class Play {
     let goal = over && !this.mind.moving(t) ? over.id : this.mind.guess(t);
     // Small links next to the board only when the hand really goes there
     if (goal && !over && this.mind.shy(goal)) goal = null;
+    // A hand that comes for him finds him where he was
+    const wanted =
+      this.mouse &&
+      knight.mode === 'sits' &&
+      !over?.counted &&
+      this.mind.moving(t, 0.02) &&
+      this.mind.lands(knight.x - scrollX, knight.y - scrollY - 38 * knight.size, 34 * knight.size);
     const free = knight.mode === 'sits' || knight.mode === 'jumps' || knight.mode === 'away';
     const lost = this.seat && !this.seat.el.isConnected;
     if (
       free &&
-      !(this.touching && this.seat) &&
+      !((this.touching || wanted) && this.seat) &&
       (goal !== this.goal || !this.seat || lost) &&
       t - this.jumped > 50
     ) {
@@ -494,47 +522,75 @@ export class Play {
     parts.pupil.style.transform = `translate(${(Math.cos(look) * 2.6).toFixed(2)}px, ${(Math.sin(look) * 2.6).toFixed(2)}px)`;
   }
 
-  // The part whose words are closest to where people read
-  private reading(parts: HTMLElement[]) {
-    const board = (this.parts.canvas.parentElement ?? this.parts.canvas).getBoundingClientRect();
-    const roof = board.width > innerWidth * 0.7 ? board.bottom : 0;
+  // How far something is from where people read
+  private far(part: HTMLElement) {
+    const roof = this.roof();
     const eyes = roof + (innerHeight - roof) * 0.42;
-    const far = (part: HTMLElement) => {
-      const r = (part.firstElementChild ?? part).getBoundingClientRect();
-      return Math.max(r.top - eyes, eyes - r.bottom, 0);
-    };
-    return parts.reduce((a, b) => (far(b) < far(a) ? b : a));
+    const r = part.getBoundingClientRect();
+    return Math.max(r.top - eyes, eyes - r.bottom, 0);
+  }
+
+  private closest(parts: HTMLElement[]): HTMLElement | null {
+    if (!parts.length) return null;
+    return parts.reduce((a, b) => (this.far(b) < this.far(a) ? b : a));
+  }
+
+  private seen(el: HTMLElement | null) {
+    const r = el?.isConnected ? el.getBoundingClientRect() : null;
+    return Boolean(r?.width && r.bottom > this.roof() && r.top < innerHeight);
+  }
+
+  private all(what: string) {
+    return [...this.parts.root.querySelectorAll<HTMLElement>(what)].filter(
+      (el) => el.offsetParent !== null,
+    );
+  }
+
+  // Which word or part of the page the board belongs to at this moment
+  private source(t: number): HTMLElement | null {
+    const { shown, over } = this;
+    const aimed = this.goal ? this.targets.get(this.goal) : null;
+    const el = aimed?.dataset.board ? aimed : null;
+    const story = this.all('article [data-part]');
+    if (story.length) {
+      if (el && over) return el;
+      const words = story.map((part) => (part.firstElementChild ?? part) as HTMLElement);
+      return this.closest(words)?.closest<HTMLElement>('[data-part]') ?? null;
+    }
+    const here = this.seen(shown.at) ? shown.at : null;
+    // Words on the way to the board are only crossed
+    if (here && this.mouse && this.mind.toward('board', t)) return here;
+    if (el && over) return el;
+    const kept = this.seen(shown.kept) ? shown.kept : null;
+    const there = this.mouse && this.pointer && this.parts.canvas.matches(':hover');
+    if (kept && (there || this.goal === 'board')) return kept;
+    const parts = this.all('[data-part]').filter((part) => this.seen(part));
+    const read = this.closest(parts);
+    if (read && !this.far(read)) return read;
+    if (el) return el;
+    return here ?? this.closest(this.all('[data-part], [data-board]'));
   }
 
   private show(t: number) {
-    const el = this.goal ? this.targets.get(this.goal) : null;
-    const reading = [...this.parts.root.querySelectorAll<HTMLElement>('[data-part]')].filter(
-      (p) => p.offsetParent !== null,
-    );
-    let name = el?.dataset.board;
-    if (reading.length && !(name && this.over)) {
-      name = this.reading(reading).dataset.part;
-    }
-    // It changed on the way here, so it goes back to what the hand set out from
     const { shown } = this;
-    const there = this.mouse && this.pointer && this.parts.canvas.matches(':hover');
-    if ((there || this.goal === 'board') && !this.over && !reading.length)
-      name = shown.kept || name;
-    if (name && name !== shown.name) Object.assign(shown, { name, since: t });
+    const at = this.source(t);
+    if (at && at !== shown.at) Object.assign(shown, { at, since: t });
     if ((this.over?.counted && this.over.id === this.goal) || t - shown.since > 900)
-      shown.kept = shown.name;
-    const canvas = this.rect(this.parts.canvas);
+      shown.kept = shown.at;
+    const name = shown.at?.dataset.part ?? shown.at?.dataset.board;
     if (name) {
+      const canvas = this.rect(this.parts.canvas);
       this.board.show(name, t, [
         Math.max(0, Math.min(1, (this.knight.x - canvas.left) / canvas.width)),
         Math.max(0, Math.min(1, (this.knight.y - canvas.top) / canvas.height)),
       ]);
-      const text = name === 'blank' ? (el?.dataset.text ?? '') : '';
+      if (name !== shown.name) this.onShow((shown.name = name));
+      const text = name === 'blank' ? (shown.at?.dataset.text ?? '') : '';
       if (text !== this.card) {
         this.card = text;
         this.parts.card.dataset.on = text ? 'yes' : 'no';
         if (text) {
-          this.parts.card.children[0].textContent = el?.textContent ?? '';
+          this.parts.card.children[0].textContent = shown.at?.textContent ?? '';
           this.parts.card.children[1].textContent = text;
         }
       }
