@@ -17,7 +17,7 @@ export const tell: Record<string, { head: string; text: string; more?: string }>
   },
   chronochunk: {
     head: 'It reads the lectures so you don’t have to.',
-    text: 'You ask in Discord, and the bot answers from our own classes. It had about 183 hours of recordings, cut into pieces of 75 seconds. One search looked for meaning and one for exact words, and the answer came with the minute it was from.',
+    text: 'You asked in Discord, and the bot answered from our own classes. It had about 183 hours of recordings, cut into pieces of 75 seconds. One search looked for meaning and one for exact words, and the answer came with the minute it was from.',
   },
   'coding-challenges': {
     head: 'The computer slept until you needed it.',

@@ -342,7 +342,7 @@ export const scenes: Made[] = [
     ground: sky,
     words: ink,
     title: 'ChronoChunk',
-    line: 'A Discord bot that answers from our own lectures, with the exact minute.',
+    line: 'A Discord bot that answered from our own lectures, with the exact minute.',
     parts: [
       ...Array.from({ length: 10 }, (_, i) =>
         part(

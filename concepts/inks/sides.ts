@@ -26,7 +26,7 @@ export const sides: Record<string, Side> = {
     more: 'A class of more than 50 built the city. I led the team of three that did the money. The bank’s API was the hard part: I read all their docs and wrote a lot of tests just to understand the flow from 0 to 100.',
   },
   chronochunk: {
-    see: 'You ask in Discord, and the bot answers from our own lectures.',
+    see: 'You asked in Discord, and the bot answered from our own lectures.',
     build:
       'I had it read about 183 hours of recordings, cut into pieces of 75 seconds. Two searches ran at once, one for meaning and one for exact words, and the answer came with the minute of the lecture it was from.',
     more: 'It once made up its own rules. Two of them banned “lol”, “bro” and “lmao”, so it answered my friends like a formal letter.',

@@ -38,7 +38,7 @@ export const projects: (Fact & { id: string })[] = [
   {
     id: 'chronochunk',
     name: 'ChronoChunk',
-    text: 'A Discord bot for my classes. It answers from our own lectures and says where it found the answer.',
+    text: 'A Discord bot for my classes. It answered from our own lectures and said where it found the answer.',
     href: `${github}Mykal-Steele/ChronoChunk`,
     goes: 'Code on GitHub',
   },
