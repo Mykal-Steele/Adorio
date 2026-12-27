@@ -327,14 +327,19 @@ export function hand(stops: () => number[], ms = 480): Hand {
     if (Math.abs(near - scrollY) > 2) travel(near, 260);
   };
 
-  root.dataset.hand = matchMedia('(hover: none)').matches ? 'finger' : 'wheel';
+  const resting = () => (matchMedia('(hover: none)').matches ? 'finger' : 'wheel');
+  root.dataset.hand = resting();
   addEventListener('wheel', wheel, { passive: false });
   addEventListener('keydown', key);
   addEventListener('touchstart', finger, { passive: true });
   addEventListener('touchend', lift, { passive: true });
   addEventListener('scrollend', settle);
   return {
-    to: (y, time = ms) => travel(y, time),
+    to(y, time = ms) {
+      // The browser's own snapping would jump there at once
+      root.dataset.hand = 'pull';
+      travel(y, time, out, () => (root.dataset.hand = resting()));
+    },
     stop() {
       end();
       delete root.dataset.hand;

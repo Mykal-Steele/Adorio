@@ -84,6 +84,14 @@ describe('which picture you are at while you scroll', () => {
       for (const near of [-90, 0, 90]) expect(depth(y + near, tops)).toBe(Math.max(0, i));
     });
   });
+  it('should start to zoom with the first small pull when the page goes from stop to stop', () => {
+    // A pull shows a tenth of the way before the page gives way
+    expect(depth(0, tops, 0)).toBe(0);
+    expect(depth(1000, tops, 0)).toBe(1);
+    expect(depth(50, tops, 0)).toBeGreaterThan(0.004);
+    expect(depth(110, tops, 0)).toBeGreaterThan(depth(50, tops, 0) * 2);
+    expect(depth(110, tops, 0)).toBeLessThan(0.08);
+  });
   it('should move without a jump and never go back while you scroll down', () => {
     let last = 0;
     for (let y = 0; y <= 3200; y += 5) {

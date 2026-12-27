@@ -311,6 +311,41 @@ dd {
   min-height: 100svh;
   align-content: center;
 }
+/* One project, one window. The menu and the strip stand over it, so the words stay between them */
+.fit .stop:not(#contact) {
+  min-height: 100svh;
+  scroll-margin-top: 0;
+}
+.fit .stop:not(#contact),
+.fit .after {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.fit[data-hand='finger'] {
+  scroll-snap-type: y mandatory;
+}
+.fit[data-hand] {
+  scroll-behavior: auto;
+}
+@media (min-width: 861px) and (max-height: 730px) {
+  body {
+    font-size: 16.5px;
+  }
+  .words {
+    padding-top: 70px;
+    padding-bottom: 88px;
+  }
+  .words h2 {
+    font-size: 42px;
+  }
+  .shot img {
+    width: 68px;
+    height: 51px;
+  }
+  .shots {
+    margin: 14px 0;
+  }
+}
 dialog {
   margin: auto;
   padding: 14px;
@@ -381,10 +416,12 @@ dialog button {
 @media (max-width: 860px) {
   :root {
     --half: 100vw;
-    --high: 40svh;
+    /* What the words don't need */
+    --high: clamp(140px, 100svh - 524px, 46svh);
   }
   body {
-    font-size: 17px;
+    font-size: 16px;
+    line-height: 1.42;
   }
   header {
     padding: 0 6px;
@@ -439,25 +476,29 @@ dialog button {
   .words,
   #top .words {
     min-height: 0;
-    padding: 18px var(--side) 70px;
+    padding: 14px var(--side) 12px;
   }
   h1 {
-    font-size: 19vw;
-    margin-bottom: 10px;
+    font-size: 17vw;
+    margin-bottom: 8px;
   }
-  h2 {
-    font-size: 36px;
+  .words h2 {
+    font-size: 30px;
+    margin-bottom: 7px;
   }
   .lead {
-    font-size: 20px;
-    margin-bottom: 9px;
+    font-size: 18.5px;
+    margin-bottom: 7px;
+  }
+  .words p + p:not(.lead) {
+    margin-top: 8px;
   }
   .shot img {
-    width: 60px;
-    height: 46px;
+    width: 56px;
+    height: 42px;
   }
   .shots {
-    margin: 14px 0;
+    margin: 10px 0;
   }
   .into {
     font-size: 15px;

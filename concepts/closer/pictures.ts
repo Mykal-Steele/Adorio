@@ -54,7 +54,7 @@ export const pictures: Record<string, Picture> = {
     w: 800,
     h: 1067,
     photo: true,
-    look: [0.5, 0.36],
+    look: [0.5, 0.22],
     fill: ['#57524a', '#3d3730'],
     // Its screen
     spot: {

@@ -1,3 +1,4 @@
+import { hand, type Hand } from '../shared/hand';
 import { pictures, type Picture } from './pictures';
 import { stops } from './tell';
 import { depth, inside, path, rest, view } from './zoom';
@@ -27,6 +28,9 @@ let sharp = 1;
 let tops: number[] = [];
 let marks: { id: string; y: number }[] = [];
 let far = 0;
+// One window for every project, when all their words fit into one
+let moves: Hand | undefined;
+let end = 0;
 let asked = false;
 let shown = -1;
 
@@ -82,7 +86,7 @@ function draw(d: number) {
 }
 
 function where(y: number) {
-  if (y < far) return depth(y, tops);
+  if (y < far) return depth(y, tops, moves && 0);
   // At the end it goes all the way back out to the first picture
   const p = Math.min(1, Math.max(0, (y - far) / (root.scrollHeight - innerHeight - far)));
   return last * (1 - p * p * (3 - 2 * p));
@@ -107,10 +111,10 @@ function frame() {
       const { x, y: top, k } = inside(path(list[i], stage), stage);
       // Whole, even when the spot is at the edge
       into.hidden = false;
-      const half = into.offsetWidth / 2 + 10;
-      const mid = x + (stage.w * k) / 2;
-      into.style.left = `${Math.min(stage.w - half, Math.max(half, mid))}px`;
-      into.style.top = `${top + (stage.h * k) / 2}px`;
+      const keep = (at: number, size: number, room: number) =>
+        `${Math.min(room - size / 2 - 10, Math.max(size / 2 + 10, at))}px`;
+      into.style.left = keep(x + (stage.w * k) / 2, into.offsetWidth, stage.w);
+      into.style.top = keep(top + (stage.h * k) / 2, into.offsetHeight, stage.h);
     }
   }
   into.hidden = i === last || Math.abs(d - i) > 0.002 || y >= far;
@@ -151,20 +155,41 @@ function measure() {
     canvas.height = Math.round(r.height * sharp);
   }
   c.imageSmoothingQuality = 'high';
+  root.classList.add('fit');
+  const fits = parts.every((el) => el.offsetHeight <= root.clientHeight + 1);
+  root.classList.toggle('fit', fits);
+  if (fits) moves ??= hand(() => [...tops, end], 900);
+  else {
+    moves?.stop();
+    moves = undefined;
+  }
   tops = parts.map((el, i) =>
-    narrow.matches || !i ? el.offsetTop : el.offsetTop + (el.offsetHeight - innerHeight) / 2,
+    fits || narrow.matches || !i ? topOf(el) : topOf(el) + (el.offsetHeight - innerHeight) / 2,
   );
+  end = topOf(one('.after'));
   marks = [...parts, ...all<HTMLElement>('.rest > section'), contact].map((el) => ({
     id: el.id,
     y: topOf(el),
   }));
-  far = contact.offsetTop;
+  far = topOf(contact);
   shown = -1;
   ask();
 }
 
 root.classList.add('live');
 measure();
+document.fonts.ready.then(measure);
+// To the next picture or the one before it goes through the zoom, further away it's there at once
+document.addEventListener('click', (e) => {
+  const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+  const goal = parts.findIndex((el) => el.id === a?.hash.slice(1));
+  if (!a || goal < 0 || !moves || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  history.replaceState(null, '', a.hash);
+  if (scrollY < end - 2 && Math.abs(goal - depth(scrollY, tops, 0)) <= 1.01)
+    moves.to(tops[goal], 900);
+  else scrollTo({ top: tops[goal], behavior: 'instant' });
+});
 addEventListener('scroll', ask, { passive: true });
 new ResizeObserver(measure).observe(document.body);
 addEventListener('resize', measure);

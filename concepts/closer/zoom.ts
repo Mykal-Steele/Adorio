@@ -84,12 +84,13 @@ export function view(pic: Picture, stage: Stage, t: number) {
 
 // Which picture you're at. A whole number is a picture at rest, 2.5 is halfway into the fourth one.
 // tops are the scroll positions where each part's words are in the middle.
+// still is how much of the way a picture rests before and after its stop.
 const REST = 0.16;
-export function depth(y: number, tops: number[]) {
+export function depth(y: number, tops: number[], still = REST) {
   if (y <= tops[0]) return 0;
   const i = tops.findLastIndex((top) => top <= y);
   if (i >= tops.length - 1) return tops.length - 1;
   const p = (y - tops[i]) / (tops[i + 1] - tops[i]);
-  const t = Math.min(1, Math.max(0, (p - REST) / (1 - REST * 2)));
+  const t = Math.min(1, Math.max(0, (p - still) / (1 - still * 2)));
   return i + t * t * (3 - 2 * t);
 }

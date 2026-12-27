@@ -62,6 +62,7 @@ ${shown
 </div></section>`,
   )
   .join('')}
+<div class="after">
 <div class="rest">
 <section id="more"><h2>More things I made</h2>
   <ul>${[{ ...hosting, text: 'Drop in a file and get a short link to it. Each file counts how often it’s opened. It’s been up since June 2026.' }, ...smaller].map((s) => `<li${s.name === 'Hosting' ? ' id="hosting"' : ''}><h3>${text(s.name)}</h3><p>${text(s.text)}</p>${to(s.goes!, s.href!, 'under')}</li>`).join('')}</ul></section>
@@ -78,6 +79,7 @@ ${shown
   <p>A startup where I can learn a lot sounds great, and I don’t mind any country if I can work remote.</p>
   <p class="links">${mail}${resume}${git}${to('LinkedIn', 'https://www.linkedin.com/in/oakaroo', 'button')}${to(otherVersions('closer'), 'https://concepts.oakar.dev', 'button')}</p>
 </div></section>
+</div>
 </main>
 <dialog aria-label="Picture"><img alt=""><p></p><button type="button">Close</button></dialog>`;
 
