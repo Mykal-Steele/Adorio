@@ -198,8 +198,11 @@ function start(wall: Wall) {
       const el = (rests[i] ??= document.createElement('i'));
       el.className = i < stops.length - 1 ? 'at' : 'end';
       el.style.top = `${top}px`;
+      el.style.height = '';
     }
     for (const el of rests.splice(stops.length)) el.remove();
+    // The reading is one long stop, so a phone doesn't pull it back to its beginning
+    rests.at(-1)!.style.height = `${page.offsetHeight - stops.at(-1)!}px`;
     if (!rests[0].isConnected) page.append(...rests);
     else rests.at(-1)!.before(...rests.filter((el) => !el.isConnected));
     // How much of what stands in a part is there
