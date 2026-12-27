@@ -18,35 +18,26 @@ import {
 } from './kit';
 import type { Bench, Machine } from './machine';
 import { button, hitBox } from './parts';
+import { asking } from './stops';
 
-// The Discord bot. Every word it doesn't like gets a rule and a stamp, until somebody asks
-// it whose message the rule came from.
+// The Discord bot. Ask it, and the piece of the lectures with the answer goes under the stamp.
 
 interface Said {
   you: boolean;
   text: string;
   from?: string;
 }
-const words = ['lol', 'bro', 'lmao'] as const;
-type Word = (typeof words)[number];
-
-// A question I asked it, and part of its answer (chronochunk/simulation.webp)
 const lecture: Said[] = [
-  { you: true, text: 'how is {1…9} stored?' },
-  {
-    you: false,
-    text: 'In blocks of 3: {1,2,3} {4,5,6} {7,8,9}',
-    from: 'Lecture, 27 Aug 2026, at 1:40:40',
-  },
+  // A question I asked it, and part of its answer (chronochunk/simulation.webp)
+  { you: true, text: asking.question },
+  { you: false, text: asking.reply, from: asking.from },
 ];
-const casual: Record<Word, string> = { lol: 'lol', bro: 'yo', lmao: 'lmao' };
 
 export function createBot(bench: Bench): Machine {
-  const { kit, sound, calm, narrow, damage, say, offer, saved, wait, shake } = bench;
+  const { kit, sound, narrow, damage, say, offer, saved, wait, shake } = bench;
   const root = new THREE.Group();
   const g = group(root, narrow ? 0 : 0.1, 0, narrow ? -0.15 : 0);
 
-  let strict = true;
   let busy = false;
   let said: Said[] = lecture;
 
@@ -121,8 +112,8 @@ export function createBot(bench: Bench): Machine {
     1024,
   );
   face.mesh.position.set(0, h / 2 + 0.18, THICK + 0.01);
-  const tell = (one: Said) => {
-    said = [...said.slice(-4), one];
+  const show = (lines: number) => {
+    said = lecture.slice(0, lines);
     face.redraw();
   };
 
@@ -144,32 +135,27 @@ export function createBot(bench: Bench): Machine {
   add(box(1.0, 0.26, 0.42), kit.red, head, 0, -0.24, 0);
   const swing = new Spring(-0.62, 300, 20);
 
-  // The rules it wrote
-  const rules = words.map((word, i) => {
+  // Pieces of the lectures
+  const cards = asking.pieces.map((piece, i) => {
     const at = group(g);
-    let stamped = false;
-    let asked = false;
+    let found = false;
     const { map, redraw } = paint(560, 300, (c, W, H) => {
       c.fillStyle = '#fbfaf6';
       c.fillRect(0, 0, W, H);
       c.textAlign = 'center';
       c.fillStyle = '#35353a';
-      c.font = `${asked ? 82 : 86}px ${type.pencil}`;
-      c.fillText(asked ? 'who wrote it?' : `never say “${word}”`, W / 2, 108);
-      if (asked) {
-        c.fillStyle = '#c4151c';
-        c.fillText('the bot', W / 2, 224);
-      } else if (stamped) {
-        c.save();
-        c.translate(W / 2, 212);
-        c.rotate(-0.07 + i * 0.05);
-        c.strokeStyle = c.fillStyle = '#c4151c';
-        c.lineWidth = 9;
-        c.strokeRect(-150, -56, 300, 100);
-        c.font = `400 86px ${type.cut}`;
-        c.fillText('Banned', 0, 28);
-        c.restore();
-      }
+      c.font = `110px ${type.pencil}`;
+      c.fillText(piece, W / 2, 118);
+      if (!found) return;
+      c.save();
+      c.translate(W / 2, 212);
+      c.rotate(-0.07);
+      c.strokeStyle = c.fillStyle = '#c4151c';
+      c.lineWidth = 9;
+      c.strokeRect(-150, -56, 300, 100);
+      c.font = `400 86px ${type.cut}`;
+      c.fillText('Found', 0, 28);
+      c.restore();
     });
     add(box(1.55, 0.045, 0.83), kit.plain, at);
     const top = add(
@@ -182,181 +168,66 @@ export function createBot(bench: Bench): Machine {
     );
     top.rotation.x = -Math.PI / 2;
     top.castShadow = false;
-    at.visible = false;
-    const size = new Spring(0, 200, 18);
-    const spring = new Spring3(new THREE.Vector3(), 130, 16);
-    const turn = new Spring(0, 90, 12);
-    const flip = new Spring(0, 110, 13);
     const lie: [number, number, number] = narrow
       ? [-1.15 + i * 0.12, 0.05 + i * 0.05, 0.55 + i * 0.32]
       : [2.45 + (i % 2) * 0.2, 0.05 + i * 0.05, 0.75 + i * 0.5];
+    const spring = new Spring3(new THREE.Vector3(...lie), 130, 16);
+    const turn = new Spring(0, 90, 12);
+    turn.to = [0.12, -0.1, 0.05][i];
     return {
-      word,
       at,
-      size,
       spring,
       turn,
-      flip,
       lie,
-      get stamped() {
-        return stamped;
-      },
-      mark(kind: 'new' | 'stamp' | 'ask') {
-        stamped = kind === 'stamp' || (kind === 'ask' && stamped);
-        asked = kind === 'ask';
+      mark(on: boolean) {
+        found = on;
         redraw();
       },
     };
   });
 
-  // Keys
-  const keyX = narrow ? 1.45 : 1.33;
-  const keys = words.map((word, i) => {
-    const key = button(kit, g, { w: narrow ? 1.0 : 0.95, d: 0.75, label: word, size: 0.4 });
-    key.group.position.set((i - 1) * keyX - (narrow ? 0 : 1.65), 0, narrow ? 2.55 : 1.45);
-    return key;
-  });
+  // The key
+  const key = button(kit, g, { w: 1.6, d: 0.75, label: 'Ask it', size: 0.4 });
+  key.group.position.set(narrow ? 0 : -1.65, 0, narrow ? 2.55 : 1.45);
 
-  const written = () => rules.filter((r) => r.stamped);
-  function buttons() {
-    if (strict && written().length)
-      offer(...words.map((x) => `Say ${x}`), 'Ask who made these rules');
-    else if (strict) offer(...words.map((x) => `Say ${x}`));
-    else offer(...words.map((x) => `Say ${x}`), 'Ask it about class', 'Let it make rules again');
-  }
-
-  function speak(word: Word) {
+  function ask() {
     if (busy) return;
-    const i = words.indexOf(word);
-    keys[i].tap();
-    sound.click();
-    tell({ you: true, text: word });
-    if (!strict) {
-      busy = true;
-      wait(() => {
-        busy = false;
-        tell({ you: false, text: casual[word] });
-        sound.tok(0.8);
-        say('No rules, so it talks normally again.');
-      }, 600);
-      return;
-    }
-    const rule = rules[i];
-    damage.lol++;
-    saved();
-    if (rule.stamped) {
-      busy = true;
-      wait(() => {
-        busy = false;
-        tell({ you: false, text: `“${word}” is banned by rule ${written().indexOf(rule) + 1}.` });
-        rule.spring.go(rule.lie[0], 0.5, rule.lie[2]);
-        wait(() => rule.spring.go(...rule.lie), 180);
-        sound.tok(0.8);
-        say('It has a rule against that word now.');
-      }, 600);
-      return;
-    }
     busy = true;
-    say('The bot is adding a rule.');
-    rule.mark('new');
+    key.tap();
+    sound.click();
+    damage.asked++;
+    saved();
+    const card = cards[asking.answer];
+    card.mark(false);
+    show(1);
     const { x, z } = post.position;
-    rule.spring.set(x, 0.42, z + 0.3);
-    rule.turn.set(0);
-    rule.flip.set(0);
-    rule.size.set(0);
-    rule.size.to = 1;
+    card.spring.go(x, 0.42, z + 0.3);
+    card.turn.to = 0;
     sound.slide();
     wait(() => (swing.to = 0.2), 750);
     wait(() => {
       sound.stamp();
       shake(0.35);
-      rule.mark('stamp');
+      card.mark(true);
     }, 860);
     wait(() => (swing.to = -0.62), 1080);
     wait(() => {
-      rule.spring.go(...rule.lie);
-      rule.turn.to = [0.12, -0.1, 0.05][i];
+      card.spring.go(...card.lie);
+      card.turn.to = 0.05;
       sound.slide();
-      tell({ you: false, text: `“${word}” is not permitted here.` });
-      say(
-        written().length < 2
-          ? `Now “${word}” is banned. After that it answered like a formal letter.`
-          : 'The bot added another rule.',
-      );
+      show(2);
+      say(asking.says);
       busy = false;
-      buttons();
     }, 1420);
   }
 
-  function ask() {
-    if (busy) return;
-    busy = true;
-    tell({ you: true, text: 'who made these rules?' });
-    sound.click();
-    const made = written();
-    made.forEach((rule, n) => {
-      wait(
-        () => {
-          rule.flip.to += Math.PI * 2;
-          rule.spring.go(rule.lie[0], 0.9, rule.lie[2]);
-          sound.slide();
-          wait(() => rule.mark('ask'), 170);
-          wait(() => rule.spring.go(...rule.lie), 260);
-        },
-        500 + n * 260,
-      );
-    });
-    const end = 900 + made.length * 260;
-    wait(() => {
-      tell({ you: false, text: 'Nobody asked for them. They came from my own messages.' });
-      say('The fix: a rule only counts if a real person asked for it.');
-      sound.tok(0.8);
-    }, end);
-    wait(() => {
-      strict = false;
-      made.forEach((rule) => {
-        rule.spring.go(rule.lie[0] + 0.3, 0.05, rule.lie[2] + 0.5);
-        rule.size.to = 0;
-        rule.mark('new');
-      });
-      sound.slide();
-      busy = false;
-      say('So all of them are gone.');
-      buttons();
-    }, end + 2300);
-  }
-
-  function lesson() {
-    if (busy) return;
-    busy = true;
-    tell(lecture[0]);
-    sound.click();
-    wait(() => {
-      busy = false;
-      tell(lecture[1]);
-      sound.tok(0.8);
-      say('A real answer it gave, with the minute of the lecture it came from.');
-    }, 800);
-  }
-
-  function again() {
-    if (busy) return;
-    strict = true;
-    say('This is the old version, from before the fix.');
-    buttons();
-  }
-
-  buttons();
+  offer('Ask it');
 
   return {
     group: root,
     size: narrow ? [4.9, 6.9, 1.9] : [7.7, 4.8, 2.3],
     hits: [
-      ...keys.map((key, i) => ({
-        mesh: key.mesh,
-        name: () => `Say ${words[i]}`,
-        press: () => speak(words[i]),
-      })),
+      { mesh: key.mesh, name: () => 'Ask it', press: ask },
       {
         mesh: hitBox(1.2, 0.9, 0.7, head),
         name: () => 'Bang the stamp',
@@ -370,35 +241,23 @@ export function createBot(bench: Bench): Machine {
           }, 110);
         },
       },
-      ...rules.map((rule) => ({
-        mesh: hitBox(1.6, 0.3, 0.9, rule.at),
-        name: () => (rule.stamped && strict && !busy ? 'Where did this rule come from?' : null),
-        press: () => {
-          if (rule.stamped && strict) ask();
-        },
+      ...cards.map((card) => ({
+        mesh: hitBox(1.6, 0.3, 0.9, card.at),
+        name: () => (busy ? null : 'Ask it'),
+        press: ask,
       })),
     ],
     step(dt) {
       arm.rotation.x = Math.min(0.24, swing.step(dt));
-      keys.forEach((key) => key.step(dt));
-      for (const rule of rules) {
-        const k = rule.size.step(dt);
-        rule.at.visible = k > 0.02;
-        rule.at.scale.setScalar(Math.max(0.01, k));
-        rule.at.position.copy(rule.spring.step(dt));
-        rule.at.rotation.set(calm ? 0 : rule.flip.step(dt), rule.turn.step(dt), 0);
+      key.step(dt);
+      for (const card of cards) {
+        card.at.position.copy(card.spring.step(dt));
+        card.at.rotation.set(0, card.turn.step(dt), 0);
       }
     },
-    act(name) {
-      if (name === 'Ask who made these rules') ask();
-      else if (name === 'Ask it about class') lesson();
-      else if (name === 'Let it make rules again') again();
-      else speak(name.replace('Say ', '') as Word);
-    },
+    act: ask,
     tell(part) {
-      if (part === 0 && strict && !written().length) speak('lol');
-      if (part === 1 && strict && written().length) ask();
-      if (part === 2 && !strict) lesson();
+      if (part === 0 || part === 3) ask();
     },
   };
 }

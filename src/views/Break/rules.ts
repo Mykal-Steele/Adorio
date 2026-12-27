@@ -136,7 +136,7 @@ export interface Damage extends Hosts {
   down: number;
   taps: number;
   awake: number;
-  lol: number;
+  asked: number;
   fair: number;
   mended: boolean;
 }
@@ -148,7 +148,7 @@ export const noDamage = (): Damage => ({
   down: 0,
   taps: 0,
   awake: 0,
-  lol: 0,
+  asked: 0,
   fair: 0,
   mended: false,
 });

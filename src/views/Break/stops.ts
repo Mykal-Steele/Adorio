@@ -30,6 +30,17 @@ const picture = (path: string, w: number, h: number, alt: string) => ({
   alt,
 });
 
+// The question on the class bot’s screen, and the pieces of the lectures on the table. The answer
+// comes from one of them.
+export const asking = {
+  pieces: ['Slide 12', 'Page 80', '1:40:40'],
+  answer: 2,
+  question: 'how is {1…9} stored?',
+  reply: 'In blocks of 3: {1,2,3} {4,5,6} {7,8,9}',
+  from: 'Lecture, 27 Aug 2026, at 1:40:40',
+  says: 'It found that in the lecture, at 1:40:40.',
+};
+
 export const home: Stop = {
   spot: 'name',
   id: 'adorio',
@@ -172,10 +183,10 @@ export const stops: Stop[] = [
     spot: 'bot',
     id: 'chronochunk',
     name: 'ChronoChunk',
-    title: 'A class bot that wrote its own rules',
-    lead: 'ChronoChunk is my Discord bot. I built it to answer questions from our own lectures. At night it also learned from the day’s chats how to behave, and one night it banned “lol”.',
+    title: 'A class bot that says where it found it',
+    lead: 'ChronoChunk is my Discord bot. It answers questions from our own lectures, with the slide, the page or the minute, so anyone can check.',
     tools: 'Python, SQLite, Docker, Gemini',
-    first: 'This is the old version. Say “lol” to it and it writes a rule.',
+    first: 'Ask it. The answer comes with the minute it’s from.',
     more: 'How it works',
     story: [
       {
@@ -187,14 +198,12 @@ export const stops: Stop[] = [
           'The bot explaining how a file is split into blocks, with lecture timestamps as sources',
         ),
       },
+      { text: 'My friends mostly use it to sum up a busy channel.' },
       {
-        text: 'It made up four rules, all from its own messages. Two of them banned “lol”, “bro” and “lmao”, and after that it answered my friends like a formal letter.',
+        text: 'The hard part was how much there is to read. It was too much at once, and old topics kept coming back into answers.',
       },
       {
-        text: 'Now it needs a real message from a real person before it can write a rule, and you can take the rule back.',
-      },
-      {
-        text: 'If I built it again, I’d plan the data handling first. At the start I just kept patching, and old topics kept coming back.',
+        text: 'Now everything’s in one SQLite database, every slide is described once, and a question reads only the parts it needs. Looking through 50,000 pieces takes about 0.05 s.',
       },
     ],
     links: [{ label: 'See the code', href: `${github}Mykal-Steele/ChronoChunk` }],

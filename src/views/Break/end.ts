@@ -85,11 +85,11 @@ export function createEnd(bench: Bench): Machine {
   );
   add(box(1.05, 0.042, 0.16), kit.plain, card, 0, 0.002, -0.25);
 
-  const slip = piece(() => damage.lol > 0, 1.4, 0.45, 0.35);
+  const slip = piece(() => damage.asked > 0, 1.4, 0.45, 0.35);
   add(box(1.1, 0.04, 0.6), kit.plain, slip);
-  const word = pencil(slip, 'never say “lol”', 0.2, { align: 'center', tilt: 0 });
-  word.rotation.x = -Math.PI / 2;
-  word.position.set(0, 0.03, 0.02);
+  const note = pencil(slip, 'at 1:40:40', 0.2, { align: 'center', tilt: 0 });
+  note.rotation.x = -Math.PI / 2;
+  note.position.set(0, 0.03, 0.02);
 
   const pile = piece(() => damage.awake >= 1, -0.25, -0.62, 0);
   for (let i = 0; i < 5; i++)
