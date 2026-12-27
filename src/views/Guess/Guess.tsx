@@ -447,7 +447,7 @@ export default function Guess() {
             <div className={s.bar}>
               <p className={s.hint}>
                 {hint}
-                <span>{hint ? '' : label[0]}</span>
+                <span>{hint ? '' : label[0] || 'Oakar Oo'}</span>
               </p>
               <a href={`mailto:${mail}`}>Email</a>
             </div>
