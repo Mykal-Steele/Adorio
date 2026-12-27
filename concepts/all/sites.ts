@@ -20,6 +20,12 @@ export const sites: Site[] = [
     line: 'Ants turn tiles over by one small rule, and that puts every picture together.',
   },
   {
+    host: 'water',
+    group: 'watch',
+    name: 'Water',
+    line: 'There’s a tap on the menu. Letters pour out and run over everything I made.',
+  },
+  {
     host: 'oo',
     group: 'watch',
     name: 'Oo',
