@@ -1,29 +1,38 @@
+import { pileUp } from '../shared/deck';
 import { paint } from './paint';
 import { FACES, FRAMES, LOOKS, person } from './person';
-import { isPhone, near, NEAREST, people, room, stand, type Face, type Spot } from './places';
-import { pair, walk, WALK_MAX } from './walk';
+import { isPhone, near, NEAREST, people, room, stand, zone, type Face, type Spot } from './places';
+import { stops } from './stops';
+import { around, cast, walk } from './walk';
 
+const one = <T extends Element>(s: string) => document.querySelector<T>(s)!;
 const all = <T extends Element>(s: string) => [...document.querySelectorAll<T>(s)];
-const canvas = document.querySelector('canvas')!;
+const root = document.documentElement;
+const canvas = one<HTMLCanvasElement>('canvas');
 const c = canvas.getContext('2d')!;
-const parts = all<HTMLElement>('main > section');
+const cards = all<HTMLElement>('.card');
+const leaves = [one<HTMLElement>('.hello'), ...all<HTMLElement>('.index, .card .words')];
+const parts = all<HTMLElement>('.read > section');
 const links = all<HTMLAnchorElement>('nav a[href^="#"]');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+// Seconds a jump takes, when the page didn't come there step by step
+const JUMP = 0.7;
 
 const z = { w: 0, h: 0 };
 let sharp = 1;
-let scene = '';
-let before = '';
-let began = 0;
-// How big people are, now and when they set off
+let last = 0;
+let row: string[] = [];
+let places: Spot[][] = [];
+// Where the page is in the row of scenes, with everything in between
+let aim = 0;
+let way = 1;
 let big = 1;
-let was = 1;
-let from: { x: number; y: number }[] = [];
-let to: Spot[] = [];
-// Where each one is now, and how far they stepped aside for the pointer
+let jump: { began: number; from: { x: number; y: number }[]; scene: string; big: number } | null =
+  null;
 const now = Array.from({ length: people }, () => ({
   x: 0,
   y: 0,
+  // How far they are from their place because of the hand
   ax: 0,
   ay: 0,
   face: 'front' as Face,
@@ -33,6 +42,11 @@ const now = Array.from({ length: people }, () => ({
 const look = now.map((_, i) => (i * 13 + (i >> 3)) % LOOKS);
 const late = now.map((_, i) => ((i * 61) % 100) / 100);
 const hand = { x: -999, y: -999, on: false };
+// Who comes to which place around the hand, while it holds the floor
+let called: Map<number, { x: number; y: number }> | null = null;
+
+const seen = () => ({ w: root.clientWidth, h: innerHeight });
+const clamp = (n: number, from = 0, to = 1) => Math.min(Math.max(n, from), to);
 
 const sheet = document.createElement('canvas');
 const cell = { w: 0, h: 0 };
@@ -69,13 +83,9 @@ function floor(id: string, seen: number) {
   c.restore();
 }
 
-function draw(t: number) {
+function crowd() {
   const tall = room(z).tall * big;
-  c.setTransform(sharp, 0, 0, sharp, 0, 0);
-  c.clearRect(0, 0, z.w, z.h);
-  floor(before, 1 - t / 0.35);
-  floor(scene, Math.min(Math.max((t - 0.25) / 0.45, 0), 1));
-  const row = now.map((_, i) => i).sort((a, b) => now[a].y + now[a].ay - now[b].y - now[b].ay);
+  const order = now.map((_, i) => i).sort((a, b) => now[a].y + now[a].ay - now[b].y - now[b].ay);
   c.fillStyle = 'rgb(18 48 90 / 0.2)';
   c.beginPath();
   for (const p of now) {
@@ -85,149 +95,218 @@ function draw(t: number) {
   c.fill();
   const w = (cell.w / sharp / NEAREST) * big;
   const h = (cell.h / sharp / NEAREST) * big;
-  for (const i of row) {
+  for (const i of order) {
     const p = now[i];
     const at = (FACES.indexOf(p.face) * FRAMES + p.step) * cell.w;
-    c.drawImage(
-      sheet,
-      at,
-      look[i] * cell.h,
-      cell.w,
-      cell.h,
-      p.x + p.ax - w / 2,
-      p.y + p.ay - h * 0.955,
-      w,
-      h,
-    );
+    const [x, y] = [p.x + p.ax - w / 2, p.y + p.ay - h * 0.955];
+    c.drawImage(sheet, at, look[i] * cell.h, cell.w, cell.h, x, y, w, h);
   }
 }
 
+const toward = (dx: number, dy: number): Face =>
+  Math.abs(dx) > Math.abs(dy) * 0.8 ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'front' : 'back';
+
 let frame = 0;
-function move(ms: number) {
+function draw(ms: number) {
   frame = 0;
-  const t = calm.matches ? WALK_MAX : (ms - began) / 1000;
-  big = was + (near(scene) - was) * Math.min(t / 1.4, 1);
+  if (!root.classList.contains('live')) return;
+  const dt = Math.min((ms - last) / 1000, 0.05);
+  last = ms;
+  const k = Math.min(Math.floor(aim), row.length - 2);
+  const t = calm.matches ? Math.round(aim - k) : aim - k;
+  let u = jump ? clamp((ms - jump.began) / 1000 / JUMP) : 1;
+  if (calm.matches) u = 1;
+  big = near(row[k]) + (near(row[k + 1]) - near(row[k])) * t;
+  if (jump) big = jump.big + (big - jump.big) * u;
   const tall = room(z).tall * big;
-  const space = tall * 1.7;
-  let busy = t < WALK_MAX;
+  let busy = u < 1;
+
   now.forEach((p, i) => {
-    const a = from[i];
-    const b = to[i];
-    const at = walk(a, b, late[i], t);
+    const [a, b] = [places[k][i], places[k + 1][i]];
+    let at = walk(a, b, late[i], t);
+    let [dx, dy] = [(b.x - a.x) * way, (b.y - a.y) * way];
+    if (jump && u < 1) {
+      const from = jump.from[i];
+      [dx, dy] = [at.x - from.x, at.y - from.y];
+      at = walk(from, at, late[i], u);
+    }
     p.x = at.x;
     p.y = at.y;
-    // People make room for the pointer, and go back when it leaves
-    const dx = at.x - hand.x;
-    const dy = at.y - tall * 0.4 - hand.y;
-    const far = Math.hypot(dx, dy);
-    const push = hand.on && far < space ? (space - far) / (far || 1) : 0;
-    const wx = dx * push;
-    const wy = dy * push * 0.8;
-    const mx = (wx - p.ax) * 0.16;
-    const my = (wy - p.ay) * 0.16;
-    const stepping = Math.abs(mx) + Math.abs(my) > 0.12;
+
+    // Called over, they go to the hand. Otherwise they make room for it.
+    const [hx, hy] = [hand.x - at.x, hand.y - at.y + tall * 0.4];
+    const far = Math.hypot(hx, hy);
+    const spot = called?.get(i);
+    const push = !spot && hand.on && far < tall * 1.5 ? (far - tall * 1.5) / (far || 1) : 0;
+    const wx = (spot ? hand.x + spot.x - at.x : hx * push) - p.ax;
+    const wy = (spot ? hand.y + spot.y + tall * 0.4 - at.y : hy * push) - p.ay;
+    const left = Math.hypot(wx, wy);
+    const go = Math.min(left * (1 - Math.exp(-dt * 11)), 1500 * dt);
+    const stepping = left > 0.6;
     if (stepping) {
-      p.ax += mx;
-      p.ay += my;
+      p.ax += (wx / left) * go;
+      p.ay += (wy / left) * go;
       busy = true;
+    } else {
+      p.ax += wx;
+      p.ay += wy;
     }
-    if (!at.there && at.gone > 0) {
-      p.face =
-        Math.abs(b.x - a.x) > Math.abs(b.y - a.y) * 0.8
-          ? b.x > a.x
-            ? 'right'
-            : 'left'
-          : b.y > a.y
-            ? 'front'
-            : 'back';
+    if (at.gone > 0 && !at.there) {
+      p.face = toward(dx, dy);
       p.step = Math.floor(at.gone / (tall * 0.3) + i) % FRAMES;
     } else {
-      p.face = b.face;
-      p.step = stepping ? Math.floor(ms / 90 + i) % FRAMES : 0;
+      const [lx, ly] = [hand.x - at.x - p.ax, hand.y - at.y - p.ay + tall * 0.5];
+      const seen = hand.on && (spot || Math.hypot(lx, ly) < tall * 4);
+      p.face = stepping && left > tall * 0.4 ? toward(wx, wy) : seen ? toward(lx, ly) : b.face;
+      if (!stepping && !seen && t < 0.5) p.face = a.face;
+      p.step = stepping && left > 3 ? Math.floor(ms / 80 + i) % FRAMES : 0;
     }
   });
-  draw(t);
+
+  c.setTransform(sharp, 0, 0, sharp, 0, 0);
+  c.clearRect(0, 0, z.w, z.h);
+  const come = jump ? clamp((u - 0.25) / 0.45) : 1;
+  if (jump) floor(jump.scene, 1 - u / 0.35);
+  if (row[k] === row[k + 1]) floor(row[k], come);
+  else {
+    floor(row[k], (1 - t / 0.35) * come);
+    floor(row[k + 1], clamp((t - 0.55) / 0.35) * come);
+  }
+  crowd();
+  if (jump && u === 1) jump = null;
   if (busy) wake();
 }
-const wake = () => (frame ||= requestAnimationFrame(move));
-
-function go(id: string) {
-  if (id === scene) return;
-  before = scene;
-  scene = id;
-  was = big;
-  from = now.map(({ x, y }) => ({ x, y }));
-  const places = stand(id, z);
-  to = pair(from, places).map((i) => places[i]);
-  began = performance.now();
-  wake();
+function wake() {
+  if (frame) return;
+  frame = requestAnimationFrame(draw);
 }
 
-function where() {
-  const here =
-    parts.findLast(
-      (s) => s.getBoundingClientRect().top < innerHeight * (isPhone(z) ? 0.72 : 0.5),
-    ) ?? parts[0];
-  go(here.id);
-  const menu =
-    here.id === 'smaller' || (here.classList.contains('part') && here.id !== 'contact')
-      ? 'projects'
-      : here.id === 'certificates'
-        ? 'skills'
-        : here.id;
+// On a laptop the list is on the first screen too
+const shows = (leaf: number) => (isPhone(z) ? leaf : Math.max(leaf - 1, 0));
+function words(q: number) {
+  leaves.forEach((el, i) => {
+    const off = q - shows(i);
+    const seen = clamp(1.12 - Math.abs(off) * 2.4);
+    el.style.opacity = seen.toFixed(3);
+    el.style.translate = calm.matches ? '' : `0 ${(-off * z.h * 0.3).toFixed(1)}px`;
+    el.style.pointerEvents = seen > 0.6 ? 'auto' : 'none';
+  });
+}
+
+function menu(id: string) {
   for (const a of links)
-    if (a.hash === `#${menu}`) a.setAttribute('aria-current', 'true');
+    if (a.hash === `#${id}`) a.setAttribute('aria-current', 'true');
     else a.removeAttribute('aria-current');
 }
 
-function size(first = false) {
-  z.w = document.documentElement.clientWidth;
-  z.h = innerHeight;
-  sharp = Math.min(devicePixelRatio, 2);
-  canvas.width = z.w * sharp;
-  canvas.height = z.h * sharp;
-  canvas.style.height = `${z.h}px`;
-  drawEveryone();
-  if (first)
-    // Everybody comes in from around the edges of the name
-    stand('top', z).forEach((s, i) => {
-      now[i].x = s.x + (late[i] - 0.5) * z.w * 0.7;
-      now[i].y = s.y - (((i * 37) % 100) / 100) * z.h * 0.25;
-    });
-  else {
-    const id = scene;
-    scene = '';
-    go(id);
-    began -= WALK_MAX * 1000;
+function move(q: number, deep: number) {
+  const list = row.length - parts.length;
+  let to = q;
+  if (deep >= innerHeight - 1) {
+    const here = parts.findLastIndex((s) => s.getBoundingClientRect().top < innerHeight * 0.5);
+    to = list + Math.max(here, 0);
+    menu({ smaller: 'projects', certificates: 'skills' }[row[to]] ?? row[to]);
+  } else {
+    if (deep > 0) to = list - 1 + deep / innerHeight;
+    menu(q < 0.5 ? '' : 'projects');
   }
+  words(q);
+  if (to === aim) return;
+  if (Math.abs(to - aim) > 0.6)
+    jump = {
+      began: performance.now(),
+      from: now.map(({ x, y }) => ({ x, y })),
+      scene: row[Math.round(aim)],
+      big,
+    };
+  way = Math.sign(to - aim);
+  aim = to;
+  wake();
 }
 
-document.documentElement.classList.add('live');
-size(true);
-where();
-document.fonts.load('800 100px Parkinsans').then(wake);
-addEventListener('scroll', where, { passive: true });
-addEventListener('resize', () => {
-  // A phone's address bar sliding away isn't a new size
-  if (document.documentElement.clientWidth === z.w && Math.abs(innerHeight - z.h) < 120) return;
-  size();
-  where();
+function size() {
+  const { w, h } = seen();
+  if (w === z.w && h === z.h) return;
+  const first = !z.w;
+  Object.assign(z, { w, h });
+  sharp = Math.min(devicePixelRatio, 2);
+  canvas.width = w * sharp;
+  canvas.height = h * sharp;
+  canvas.style.height = `${h}px`;
+  row = [...stops(isPhone(z)).map((s) => s.scene), ...parts.map((s) => s.id)];
+  places = cast(row.map((id) => stand(id, z)));
+  aim = Math.min(aim, row.length - 1);
+  jump = null;
+  drawEveryone();
+  if (first) {
+    // Everybody comes in from around the edges of the name
+    const from = places[0].map((s, i) => ({
+      x: s.x + (late[i] - 0.5) * w * 0.7,
+      y: s.y - (((i * 37) % 100) / 100) * h * 0.25,
+    }));
+    jump = { began: performance.now(), from, scene: '', big: 1 };
+  }
+  wake();
+}
+
+pileUp({
+  ids: () => stops(isPhone(seen())).map((s) => s.ids.join(' ')),
+  ms: 620,
+  cards: leaves,
+  shows,
+  fits() {
+    for (const el of leaves) el.style.translate = '';
+    const w = seen();
+    // Under this height the crowd would be too small to make out
+    if (isPhone(w) && zone(w) < 190) return false;
+    return cards.every((el) => el.scrollHeight <= el.clientHeight + 1);
+  },
+  measure: size,
+  move,
+});
+
+function reach(e: PointerEvent) {
+  const y = isPhone(z) ? clamp(e.clientY, 70, zone(z) - 12) : e.clientY;
+  Object.assign(hand, { x: e.clientX, y, on: true });
+  wake();
+}
+function call() {
+  const tall = room(z).tall * big;
+  const ring = around(people, tall);
+  const far = (i: number) => Math.hypot(now[i].x - hand.x, now[i].y - hand.y);
+  const here = now.map((_, i) => i).filter((i) => now[i].x > 0 && now[i].x < z.w);
+  here.sort((a, b) => far(a) - far(b));
+  called = new Map(here.map((who, i) => [who, ring[i]]));
+  wake();
+}
+let soon: ReturnType<typeof setTimeout>;
+function letGo(away: boolean) {
+  clearTimeout(soon);
+  called = null;
+  if (away) hand.on = false;
+  wake();
+}
+addEventListener('pointerdown', (e) => {
+  if (e.button || !(e.target as Element).closest('main')) return;
+  if ((e.target as Element).closest('a, p, h2, h3, li, dl')) return;
+  const touch = e.pointerType !== 'mouse';
+  // A swipe begins with a finger on the floor too
+  soon = setTimeout(
+    () => {
+      reach(e);
+      call();
+    },
+    touch ? 160 : 0,
+  );
 });
 addEventListener(
   'pointermove',
   (e) => {
-    Object.assign(hand, { x: e.clientX, y: e.clientY, on: true });
-    wake();
+    if (e.pointerType === 'mouse' || called) reach(e);
   },
   { passive: true },
 );
-for (const kind of ['pointerleave', 'pointercancel', 'blur'] as const)
-  (kind === 'pointerleave' ? document.documentElement : window).addEventListener(kind, () => {
-    hand.on = false;
-    wake();
-  });
-addEventListener('pointerup', (e) => {
-  if (e.pointerType === 'mouse') return;
-  hand.on = false;
-  wake();
-});
+addEventListener('pointerup', (e) => letGo(e.pointerType !== 'mouse'));
+addEventListener('pointercancel', () => letGo(true));
+addEventListener('blur', () => letGo(true));
+root.addEventListener('pointerleave', () => letGo(true));

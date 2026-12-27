@@ -13,12 +13,15 @@ type Dot = [number, number];
 
 export const isPhone = (z: Size) => z.w < 860;
 
+// How much of a phone the crowd has, at the top. --crowd in style.css says the same
+export const zone = (z: Size) => Math.min(z.h * 0.45, z.h - 420);
+
 // The square the crowd uses next to the words, or above them on a phone
 export function room(z: Size) {
   if (isPhone(z)) {
-    const high = z.h * 0.41;
-    const q = Math.min(z.w - 24, high - 16);
-    return { x: (z.w - q) / 2, y: 56 + (high - q) / 2 - 8, q, tall: 21 };
+    const top = 52;
+    const q = Math.min(z.w - 24, zone(z) - top - 6);
+    return { x: (z.w - q) / 2, y: top, q, tall: Math.min(21, q * 0.068) };
   }
   const left = z.w * 0.46;
   const q = Math.min(z.w - left - 40, z.h - 110);
@@ -242,17 +245,18 @@ export function stand(id: string, z: Size): Spot[] {
   let here: Spot[];
   if (id === 'top') {
     if (isPhone(z)) {
-      const k = (z.w - 48) / oakar.wide;
+      const k = Math.min((z.w - 48) / oakar.wide, (zone(z) - 84) / 2.24);
+      const left = (z.w - k * oakar.wide) / 2;
       here = [
-        ...oakar.dots.map(([a, b]) => spot(24 + a * k, 76 + k + b * k)),
-        ...oo.dots.map(([a, b]) => spot(24 + a * k, 76 + k * 2.3 + b * k)),
+        ...oakar.dots.map(([a, b]) => spot(left + a * k, 74 + k + b * k)),
+        ...oo.dots.map(([a, b]) => spot(left + a * k, 74 + k * 2.24 + b * k)),
       ];
     } else {
       const space = 0.62;
       const wide = oakar.wide + space + oo.wide;
       const k = Math.min((z.w - 130) / wide, z.h * 0.3);
       const left = (z.w - wide * k) / 2;
-      const base = 104 + k;
+      const base = 130 + k;
       here = [
         ...oakar.dots.map(([a, b]) => spot(left + a * k, base + b * k)),
         ...oo.dots.map(([a, b]) => spot(left + (oakar.wide + space + a) * k, base + b * k)),
@@ -267,7 +271,7 @@ export function stand(id: string, z: Size): Spot[] {
   const rest = people - here.length;
   for (let i = 0; i < rest; i++)
     here.push(
-      spot(z.w + 50 + (i % 5) * 26, (z.h * (isPhone(z) ? 0.45 : 1) * (i + 0.5)) / rest, 'left'),
+      spot(z.w + 50 + (i % 5) * 26, ((isPhone(z) ? zone(z) : z.h) * (i + 0.5)) / rest, 'left'),
     );
   return here;
 }

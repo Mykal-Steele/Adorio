@@ -5,14 +5,16 @@ import { hand, type Hand } from './hand';
 // Below the deck it scrolls freely. Without a script, or when a card doesn't fit the window, the
 // cards just follow each other.
 interface Options {
-  // One per stop. A link to #id goes to the first stop that has it
-  ids: string[];
+  // One per stop, with a space between two. A link to #id goes to the first stop that has it.
+  // Asked again when the window gets a new size, because a phone can need other stops
+  ids: string[] | (() => string[]);
   // How much of the page brings the next card, in svh
   gap?: number;
   // How long a step takes with the wheel or the keys
   ms?: number;
-  // Card k is under the keyboard's focus: which stop shows it
+  // What the keyboard can reach, and the stop that shows it. Without shows, card k is at stop k
   cards?: HTMLElement[];
+  shows?(k: number): number;
   // False when the words don't fit on this window
   fits(): boolean;
   measure?(): void;
@@ -29,25 +31,46 @@ export interface Deck {
   rest(stop: number): void;
 }
 
-export function pileUp({ ids, gap = 55, ms, cards, fits, measure, move }: Options): Deck {
+export function pileUp({
+  ids,
+  gap = 55,
+  ms,
+  cards,
+  shows = (k) => k,
+  fits,
+  measure,
+  move,
+}: Options): Deck {
   const one = <T extends Element>(s: string) => document.querySelector<T>(s);
   const root = document.documentElement;
   const deck = one<HTMLElement>('.deck')!;
   const read = one<HTMLElement>('.read')!;
   const first = one<HTMLElement>('main > .first');
+  const wanted = () => (typeof ids === 'function' ? ids() : ids);
+  const known = new Set(wanted().flatMap((s) => s.split(' ')));
   const named = [...document.querySelectorAll<HTMLElement>('.pin [id]')].filter((el) =>
-    ids.includes(el.id),
+    known.has(el.id),
   );
   const names = named.map((el) => el.id);
   root.style.setProperty('--gap', `${gap}svh`);
-  deck.style.setProperty('--cards', String(ids.length));
-  const spots = ids.map((id, k) => {
-    const at = document.createElement('i');
-    at.className = 'at';
-    at.style.top = `calc(var(--gap) * ${k})`;
-    if (id && ids.indexOf(id) === k) at.dataset.id = id;
-    return at;
-  });
+  let spots: HTMLElement[] = [];
+  function mark() {
+    const seen = new Set<string>();
+    for (const at of spots) at.remove();
+    spots = wanted().map((list, k) => {
+      const at = document.createElement('i');
+      at.className = 'at';
+      at.style.top = `calc(var(--gap) * ${k})`;
+      for (const id of list.split(' ')) {
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        at.append(Object.assign(document.createElement('i'), { id }));
+      }
+      return at;
+    });
+    deck.style.setProperty('--cards', String(spots.length));
+    deck.append(...spots);
+  }
 
   let live = false;
   let moves: Hand | undefined;
@@ -56,11 +79,11 @@ export function pileUp({ ids, gap = 55, ms, cards, fits, measure, move }: Option
   let end = 0;
   let waiting = false;
   const resting = () => (matchMedia('(hover: none)').matches ? 'finger' : 'wheel');
-  const q = () => Math.min(Math.max((scrollY - top) / step, 0), ids.length - 1);
+  const q = () => Math.min(Math.max((scrollY - top) / step, 0), spots.length - 1);
   const stops = () => {
     const over = first ? first.offsetHeight - innerHeight : 0;
     const before = first ? (over > 2 ? [0, over] : [0]) : [];
-    return [...before, ...ids.map((_, k) => top + k * step), end];
+    return [...before, ...spots.map((_, k) => top + k * step), end];
   };
   const show = () => {
     waiting = false;
@@ -76,11 +99,8 @@ export function pileUp({ ids, gap = 55, ms, cards, fits, measure, move }: Option
     live = on;
     root.classList.toggle('live', on);
     named.forEach((el, i) => (el.id = on ? '' : names[i]));
-    for (const at of spots) {
-      if (at.dataset.id) at.id = on ? at.dataset.id : '';
-      if (on) deck.append(at);
-      else at.remove();
-    }
+    if (on) mark();
+    else for (const at of spots) at.remove();
     if (on) moves ??= hand(stops, ms);
     else {
       moves?.stop();
@@ -88,6 +108,9 @@ export function pileUp({ ids, gap = 55, ms, cards, fits, measure, move }: Option
     }
   }
   function fit() {
+    // The browser may follow a card to its new place and leave the first screen
+    if (scrollY < 3 && !location.hash)
+      requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'instant' }));
     pinned(true);
     if (!fits()) return pinned(false);
     step = spots.length > 1 ? spots[1].offsetTop - spots[0].offsetTop : 1;
@@ -120,7 +143,7 @@ export function pileUp({ ids, gap = 55, ms, cards, fits, measure, move }: Option
   cards?.forEach((el, k) =>
     el.addEventListener('focusin', (e) => {
       if (live && (e.target as Element).matches(':focus-visible'))
-        scrollTo({ top: top + k * step, behavior: 'instant' });
+        scrollTo({ top: top + shows(k) * step, behavior: 'instant' });
     }),
   );
   const goal = location.hash.slice(1);

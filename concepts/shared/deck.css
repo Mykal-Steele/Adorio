@@ -16,6 +16,10 @@
   height: 100svh;
   pointer-events: none;
 }
+.at i {
+  position: absolute;
+  inset: 0;
+}
 .live[data-hand='finger'] {
   scroll-snap-type: y mandatory;
 }

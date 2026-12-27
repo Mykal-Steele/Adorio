@@ -2,7 +2,8 @@ import { describe, expect, it } from 'bun:test';
 
 import { people, stand, scenes } from '../../concepts/everyone/places.ts';
 import page from '../../concepts/everyone/page.ts';
-import { pair, walk, WALK_MAX } from '../../concepts/everyone/walk.ts';
+import { around, cast, walk } from '../../concepts/everyone/walk.ts';
+import { stops } from '../../concepts/everyone/stops.ts';
 import {
   certificates,
   community,
@@ -67,18 +68,63 @@ describe('walking from one place to the next', () => {
   const a = { x: 100, y: 100 };
   const b = { x: 900, y: 500 };
   it('should start where they are and end exactly where they should be', () => {
-    expect(walk(a, b, 0.2, 0)).toMatchObject({ x: 100, y: 100 });
-    expect(walk(a, b, 0.2, WALK_MAX)).toMatchObject({ x: 900, y: 500, there: true });
+    for (const late of [0, 0.4, 1]) {
+      expect(walk(a, b, late, 0)).toMatchObject({ x: 100, y: 100, gone: 0 });
+      expect(walk(a, b, late, 1)).toMatchObject({ x: 900, y: 500, there: true });
+    }
   });
-  it('should all be there in time, however far they go', () => {
-    expect(WALK_MAX).toBeLessThanOrEqual(2.6);
-    expect(walk({ x: -300, y: 0 }, { x: 3000, y: 2000 }, 1, WALK_MAX).there).toBe(true);
+  it('should never turn back on the way, so scrolling back walks them back', () => {
+    for (const late of [0, 0.4, 1]) {
+      let last = 0;
+      for (let t = 0; t <= 1; t += 0.01) {
+        const { gone } = walk(a, b, late, t);
+        expect(gone).toBeGreaterThanOrEqual(last);
+        last = gone;
+      }
+    }
   });
-  it('should give each person one place and each place one person', () => {
-    const from = stand('top', sizes.laptop);
-    const to = stand('social', sizes.laptop);
-    const got = pair(from, to);
-    expect([...got].sort((x, y) => x - y)).toEqual(from.map((_, i) => i));
+  it('should not send everybody off at the same moment', () => {
+    expect(walk(a, b, 0, 0.2).gone).toBeGreaterThan(walk(a, b, 1, 0.2).gone);
+  });
+  it('should give each person one place in every scene, the same one each time you pass', () => {
+    const all = scenes.map((id) => stand(id, sizes.laptop));
+    const got = cast(all);
+    const key = (s) => `${s.x.toFixed(3)} ${s.y.toFixed(3)}`;
+    got.forEach((places, k) => expect(places.map(key).sort()).toEqual(all[k].map(key).sort()));
+    expect(cast(all)).toEqual(got);
+  });
+});
+
+describe('calling them over by holding the floor', () => {
+  const tall = 40;
+  const ring = around(people, tall);
+  it('should have room for everybody without standing on each other or on the hand', () => {
+    expect(ring.length).toBe(people);
+    ring.forEach((p, i) => {
+      expect(Math.hypot(p.x, p.y)).toBeGreaterThan(tall * 0.5);
+      for (let j = 0; j < i; j++)
+        expect(Math.hypot(p.x - ring[j].x, p.y - ring[j].y)).toBeGreaterThan(tall * 0.35);
+    });
+  });
+  it('should fill up from the inside, so five people stand close too', () => {
+    for (const p of ring.slice(0, 5)) expect(Math.hypot(p.x, p.y)).toBeLessThan(tall * 1.6);
+  });
+});
+
+describe('the stops', () => {
+  it('should give every project its own, in the order of the list', () => {
+    for (const phone of [true, false]) {
+      const named = stops(phone).flatMap((s) => s.ids);
+      expect(named.filter((id) => projects.some((p) => p.id === id))).toEqual(
+        projects.map((p) => p.id),
+      );
+      expect(new Set(named).size).toBe(named.length);
+    }
+  });
+  it('should have the list of projects on the first screen, or one step after it on a phone', () => {
+    expect(stops(true).findIndex((s) => s.ids.includes('projects'))).toBe(1);
+    expect(stops(false).findIndex((s) => s.ids.includes('projects'))).toBe(1);
+    expect(stops(true).length).toBe(stops(false).length + 1);
   });
 });
 
@@ -97,7 +143,9 @@ describe('what the page has to hold before any script runs', () => {
     expect(words).toContain('I love working on things people actually use.');
   });
   it('should say who he is and list the ten projects on the first screen', () => {
-    const top = page.body.slice(0, page.body.indexOf('class="part"'));
+    const end = page.body.indexOf('class="card part"');
+    expect(end).toBeGreaterThan(0);
+    const top = page.body.slice(0, end);
     for (const s of ['Oakar Oo', 'KMUTT in Bangkok', 'Issa Compass', 'June 2027', 'me@oakar.dev'])
       expect(top).toContain(s);
     for (const { id } of projects) expect(top).toContain(`href="#${id}"`);

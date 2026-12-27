@@ -1,6 +1,6 @@
 import { portfolioData } from '../../src/views/Portfolio/data/portfolio';
 import { certificates, community, jobs, projects, skillNotes, smaller } from '../shared/facts';
-import { link, text, type Page } from '../shared/page';
+import { link, otherVersions, text, type Page } from '../shared/page';
 import { tell } from './tell';
 
 const to = (label: string, href: string, kind: string) =>
@@ -17,18 +17,22 @@ const body = `
 <header><nav aria-label="Main"><a href="#projects">Projects</a><a href="#work">Work</a><a href="#skills">Skills</a><a href="#contact">Contact</a>${to('Resume', '/resume', '')}</nav></header>
 <canvas aria-hidden="true"></canvas>
 <main>
-<section class="first" id="top">
+<div class="deck"><div class="pin">
+<section class="card first" id="top">
   <h1>Oakar Oo</h1>
   <div class="hello">
     <p class="lead">I’m Oakar Oo, and I build backends. “I love working on things people actually use.” So here are the people.</p>
     <p>I’m a third-year Computer Science student at KMUTT in Bangkok and a software engineer intern at Issa Compass. I’m looking for my next internship from June 2027.</p>
     <p class="links">${mail}${resume}${git}</p>
   </div>
-  <ol class="index" id="projects">${projects.map((p) => `<li><a href="#${p.id}">${text(p.name)}</a></li>`).join('')}</ol>
+  <div class="index" id="projects">
+    <ol>${projects.map((p) => `<li><a href="#${p.id}">${text(p.name)}</a></li>`).join('')}</ol>
+    <p class="call">Hold the floor and they come to you.</p>
+  </div>
 </section>
 ${projects
   .map(
-    (p) => `<section class="part" id="${p.id}"><div class="words">
+    (p) => `<section class="card part" id="${p.id}"><div class="words">
   <p class="name">${text(p.name)}</p>
   <h2>${text(tell[p.id].who)}</h2>
   ${tell[p.id].text.map((t) => `<p>${text(t)}</p>`).join('')}
@@ -36,6 +40,8 @@ ${projects
 </div></section>`,
   )
   .join('')}
+</div></div>
+<div class="read">
 <section class="lists" id="smaller"><h2>Smaller things</h2>
   <ul>${smaller.map((s) => `<li><h3>${text(s.name)}</h3><p>${text(s.text)}</p>${to(s.goes!, s.href!, 'under')}</li>`).join('')}</ul></section>
 <section class="lists" id="work"><h2>Work</h2>
@@ -47,8 +53,9 @@ ${projects
 <section class="part" id="contact"><div class="words">
   <h2>I’m free from June 2027.</h2>
   <p>For an internship in backend, infra or DevOps. A startup where I can learn a lot sounds great, and I don’t mind any country if I can work remote.</p>
-  <p class="links">${mail}${resume}${git}${to('LinkedIn', 'https://www.linkedin.com/in/oakaroo', 'button')}${to('Other versions', 'https://concepts.oakar.dev', 'button')}</p>
+  <p class="links">${mail}${resume}${git}${to('LinkedIn', 'https://www.linkedin.com/in/oakaroo', 'button')}${to(otherVersions('everyone'), 'https://concepts.oakar.dev', 'button')}</p>
 </div></section>
+</div>
 </main>`;
 
 const page: Page = {

@@ -1,3 +1,5 @@
+@import '../shared/deck.css';
+
 @font-face {
   font-family: Parkinsans;
   src: url('/fonts/parkinsans.woff2') format('woff2');
@@ -8,6 +10,8 @@
   --floor: #b7ddec;
   --navy: #12305a;
   --side: clamp(18px, 4.4vw, 76px);
+  /* What the crowd has on a phone. zone() in places.ts says the same */
+  --crowd: min(45svh, 100svh - 420px);
 }
 * {
   box-sizing: border-box;
@@ -43,6 +47,25 @@ canvas {
   width: 100%;
   pointer-events: none;
 }
+/* On a window the words don't fit in, the page is only words */
+html:not(.live) canvas,
+html:not(.live) .call {
+  display: none;
+}
+.live .card {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+}
+/* A press on the floor calls people over, so it doesn't select anything */
+.live main {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.live main :is(p, h2, h3, dl, li) {
+  user-select: text;
+  -webkit-user-select: text;
+}
 header {
   position: fixed;
   inset: 0 0 auto;
@@ -74,7 +97,7 @@ main {
 }
 .first {
   min-height: 100svh;
-  padding: calc(104px + min(18vw, 30svh) + 5svh) var(--side) 40px;
+  padding: calc(126px + min(18vw, 30svh) + 4svh) var(--side) 40px;
   display: grid;
   grid-template-columns: 1.25fr 1fr;
   gap: 10px 7vw;
@@ -120,9 +143,12 @@ h1 {
   background: var(--navy);
   color: #fff;
 }
-.index {
+.index ol {
   columns: 2;
   column-gap: 24px;
+}
+.call {
+  margin-top: 14px;
 }
 .index a {
   display: block;
@@ -133,13 +159,10 @@ h1 {
   text-underline-offset: 6px;
 }
 .part {
-  min-height: 118svh;
+  min-height: 100svh;
   display: grid;
   align-items: center;
   padding: 100px 58vw 60px var(--side);
-}
-#contact {
-  min-height: 100svh;
 }
 .name {
   font-weight: 700;
@@ -239,26 +262,36 @@ dd {
   .first {
     grid-template-columns: 1fr;
     min-height: 0;
-    padding: calc(45svh + 8px) var(--side) 60px;
+    padding: 60px var(--side);
+  }
+  .live .first {
+    padding: calc(var(--crowd) + 8px) var(--side) 0;
+  }
+  .live .first > :is(.hello, .index) {
+    grid-area: 1 / 1;
   }
   h1 {
-    top: 60px;
+    position: static;
     font-size: 27vw;
     width: min-content;
   }
-  .index {
-    margin-top: 14px;
+  .live h1 {
+    position: absolute;
+  }
+  .part {
+    padding: 60px var(--side);
+    min-height: 0;
   }
   .live .part {
     min-height: 100svh;
-    padding: calc(45svh + 10px) var(--side) 30px;
+    padding: calc(var(--crowd) + 10px) var(--side) 12px;
     align-items: start;
   }
   /* The words go under the crowd, the lists go over it */
   .live canvas {
     z-index: 2;
     background: var(--floor);
-    clip-path: inset(0 0 55% 0);
+    clip-path: inset(0 0 calc(100% - var(--crowd)) 0);
   }
   .live .lists {
     position: relative;
@@ -266,8 +299,8 @@ dd {
     background: var(--floor);
   }
   h2 {
-    font-size: 34px;
-    margin: 2px 0 12px;
+    font-size: clamp(28px, 4.2svh, 34px);
+    margin: 2px 0 10px;
   }
   .name {
     font-size: 17px;
