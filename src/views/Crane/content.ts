@@ -171,8 +171,16 @@ export const crates = [
     caption: 'A feed for my class. It’s the first app I put on this site.',
     href: '/social',
   },
-  { word: 'Hosting', caption: 'Drop a file in, get a link out.', href: '/hosting' },
-  { word: 'Rhythm Dots', caption: 'A rhythm game. Miss once and it’s over.', href: '/rygame' },
+  {
+    word: 'Hosting',
+    caption: 'Drop a file in, get a link out. You need an account.',
+    href: '/hosting',
+  },
+  {
+    word: 'Rhythm Dots',
+    caption: 'A rhythm game. Miss once and it’s over. You need an account.',
+    href: '/rygame',
+  },
   {
     word: 'CozyTalk',
     caption: 'You get matched with a stranger, and you talk.',
