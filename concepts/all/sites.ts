@@ -1,6 +1,11 @@
 // Every version that's online. host is its address, HOST.oakar.dev
 export const sites: { host: string; name: string; line: string; heavy?: true }[] = [
   {
+    host: 'langton',
+    name: 'Langton',
+    line: 'Ants turn tiles over by one small rule, and that puts every picture together.',
+  },
+  {
     host: 'oo',
     name: 'Oo',
     line: 'The two circles at the end of my name act out everything I’ve made.',
