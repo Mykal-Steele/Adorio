@@ -23,6 +23,8 @@ export const WINDOW = { left: -1.8, right: 0.85, bottom: 1.05, top: 4.32 };
 export const MIDDLE = (WINDOW.left + WINDOW.right) / 2;
 export const GLASS_Z = 0.715;
 export const PITCH = 0.34;
+// Where the first packet of a row stands
+export const SHELF_Z = 0.02;
 export const SHELF: Record<string, number> = { A: 3.42, B: 2.5, C: 1.78, D: 1.1 };
 export const PANEL_X = 1.4;
 export const TRAY_X = -0.52;
@@ -57,13 +59,6 @@ export interface Skins {
   front: THREE.MeshStandardMaterial;
   back: THREE.MeshStandardMaterial;
   side: THREE.MeshStandardMaterial;
-  // Lines are only readable up close once this has been drawn at full size
-  sharp: boolean;
-}
-
-export interface Key {
-  mesh: THREE.Mesh;
-  pressed: number;
 }
 
 export interface Slot {
@@ -72,12 +67,6 @@ export interface Slot {
   y: number;
   packs: THREE.Group[];
   coil: THREE.Mesh;
-  off: number;
-  lift: number;
-  over: number;
-  wobble: number;
-  wobbleV: number;
-  turns: number;
 }
 
 // One loop of the coil, seen from the front, holds the packet up from behind
@@ -92,13 +81,12 @@ export class Machine {
   readonly group = new THREE.Group();
   readonly slots: Slot[] = [];
   readonly hits: THREE.Object3D[] = [];
-  readonly keys: Record<string, Key> = {};
-  readonly flap = new THREE.Group();
+  private readonly flap = new THREE.Group();
   readonly sticker: THREE.Group;
   readonly display: THREE.Mesh;
   private readonly skins = new Map<Item, Skins>();
   private readonly crumple = new THREE.CanvasTexture(creases());
-  private readonly geometries: Record<Good['kind'], THREE.BufferGeometry>;
+  readonly geometries: Record<Good['kind'], THREE.BufferGeometry>;
   private readonly canSide = new THREE.CylinderGeometry(
     CAN.r,
     CAN.r,
@@ -281,27 +269,12 @@ export class Machine {
   }
 
   private sign() {
-    const phone = this.phone;
     const map = drawn(1560, 260, (g) => {
       g.fillStyle = '#ffc93a';
       g.fillRect(0, 0, 1560, 260);
       g.fillStyle = '#17130a';
       g.textBaseline = 'middle';
-      fit(
-        g,
-        'Oakar Oo',
-        54,
-        134,
-        phone ? 1040 : 690,
-        phone ? 200 : 140,
-        (s) => `400 ${s}px ${faces.dela}`,
-        'left',
-      );
-      if (phone) return;
-      g.textAlign = 'right';
-      g.font = text(50);
-      g.fillText('Backend developer, Bangkok', 1502, 100);
-      g.fillText('Internship from June 2027', 1502, 168);
+      fit(g, 'Oakar Oo', 780, 134, 1040, 200, (s) => `400 ${s}px ${faces.dela}`);
     });
     box(this.group, [3.8, 0.68, 0.12], standard('#15181b', { roughness: 0.5 }), [0, 4.68, FRONT_Z]);
     const face = new THREE.Mesh(
@@ -346,26 +319,8 @@ export class Machine {
           ? standard('#ffffff', { ...paper, map: texture(stickerBack(0.8)) })
           : standard(color, { ...paper, ...folds, roughness: 0.85, envMapIntensity: 0.25 }),
       side: standard(item !== 'sticker' && item.kind === 'box' ? '#0a7cff' : color, paper),
-      sharp: false,
     };
     this.skins.set(item, skins);
-    return skins;
-  }
-
-  // Full size drawing, for something that's about to be held
-  sharpen(item: Item) {
-    const skins = this.skin(item);
-    if (skins.sharp || item === 'sticker') return skins;
-    skins.sharp = true;
-    const map = texture(item.kind === 'can' ? canWrap(item, 1) : front(item, 1));
-    skins.front.map?.dispose();
-    skins.front.map = skins.front.emissiveMap = map;
-    if (item.kind !== 'box') {
-      skins.front.roughness = 0.34;
-      skins.front.metalness = 0.25;
-      skins.front.envMapIntensity = 0.55;
-      skins.front.bumpScale = 5;
-    }
     return skins;
   }
 
@@ -431,12 +386,6 @@ export class Machine {
         y,
         packs: [],
         coil: spiral,
-        off: 0,
-        lift: 0,
-        over: 0,
-        wobble: 0,
-        wobbleV: 0,
-        turns: 0,
       };
       for (let i = 0; i < 3; i++) {
         const pack = this.make(item);
@@ -472,19 +421,11 @@ export class Machine {
     }
   }
 
-  // Puts a row of packets where the coil has pushed them
-  settle(slot: Slot, except: THREE.Group | null = null) {
+  // Puts a row of packets one behind the other
+  private settle(slot: Slot) {
     slot.packs.forEach((pack, i) => {
-      if (pack === except) return;
-      const lift = i ? 0 : slot.lift;
-      pack.position.set(
-        slot.x,
-        slot.y + heightOf(slot.item) / 2 + lift * 0.035,
-        0.02 + (slot.off - i) * PITCH + lift * 0.05,
-      );
-      pack.rotation.set(lift * 0.05 + slot.wobble * (i + 1) * 0.4, 0, 0);
+      pack.position.set(slot.x, slot.y + heightOf(slot.item) / 2, SHELF_Z - i * PITCH);
     });
-    slot.coil.rotation.z = -slot.turns * Math.PI * 2;
   }
 
   private panel() {
@@ -524,13 +465,10 @@ export class Machine {
           [PANEL_X - 0.175 + i * 0.35, 3.5 - j * 0.333, FRONT_Z + 0.045],
         );
         mesh.userData = { key: letter };
-        this.keys[letter] = { mesh, pressed: 0 };
         this.hits.push(mesh);
       }),
     );
-    const coin = box(this.group, [0.42, 0.3, 0.03], this.steel, [PANEL_X, 2.02, FRONT_Z + 0.01]);
-    coin.userData = { coin: true };
-    this.hits.push(coin);
+    box(this.group, [0.42, 0.3, 0.03], this.steel, [PANEL_X, 2.02, FRONT_Z + 0.01]);
     box(this.group, [0.2, 0.025, 0.012], dark, [PANEL_X, 2.05, FRONT_Z + 0.03]);
     return display;
   }
@@ -578,10 +516,8 @@ export class Machine {
       }),
     );
     door.position.y = -0.27;
-    door.userData = { flap: true };
     this.flap.add(door);
     this.group.add(this.flap);
-    this.hits.push(door);
   }
 
   private glass() {

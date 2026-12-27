@@ -26,10 +26,11 @@ function moving(
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
-  const g = canvas.getContext('2d')!;
+  const g = canvas.getContext('2d', { willReadFrequently: true })!;
   let last = -1;
   return {
     canvas,
+    ends: end,
     at(seconds) {
       // Thirty pictures a second are plenty for a card
       const now = seconds > STILL ? end : Math.round((seconds % length) * 30) / 30;
@@ -272,7 +273,7 @@ export function problemCard(): LiveCard {
   const canvas = document.createElement('canvas');
   canvas.width = 1250;
   canvas.height = 1000;
-  const g = canvas.getContext('2d')!;
+  const g = canvas.getContext('2d', { willReadFrequently: true })!;
   g.textBaseline = 'middle';
   // Keeps < and = apart, some fonts join them into one sign
   g.letterSpacing = '0.5px';

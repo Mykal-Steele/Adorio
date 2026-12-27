@@ -120,10 +120,6 @@ export class Sound {
     this.tone(330, 210, 0.12 * k, 0.08);
   }
 
-  scrape() {
-    this.burst(3200, 0.8, 0.05, 0.16);
-  }
-
   thud(k: number) {
     this.tone(130, 46, 0.75 * k, 0.2);
     this.burst(420, 0.8, 0.55 * k, 0.11, 'lowpass');
@@ -165,46 +161,11 @@ export class Sound {
     this.burst(5200, 0.9, 0.03, 0.1, 'bandpass', 0.05);
   }
 
-  // Plastic legs over wet concrete
-  drag() {
-    for (let i = 0; i < 5; i++)
-      this.burst(520 + i * 40, 5, 0.09, 0.09, 'bandpass', i * 0.075 + Math.random() * 0.02);
-  }
-
   purr() {
     for (let i = 0; i < 52; i++) {
       const swell = 0.6 + 0.4 * Math.sin(i / 7);
       this.burst(150, 1.2, 0.34 * swell, 0.034, 'lowpass', i * 0.046);
     }
-  }
-
-  coin() {
-    this.tone(2300, 2250, 0.1, 0.35, 'triangle');
-    this.tone(3150, 3100, 0.07, 0.28, 'triangle', 0.07);
-  }
-
-  // A motorbike somewhere behind you
-  pass() {
-    const { ctx, out } = this;
-    if (!this.on || !ctx || !out) return;
-    const t = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const filter = ctx.createBiquadFilter();
-    const level = ctx.createGain();
-    const where = ctx.createStereoPanner();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(94, t);
-    osc.frequency.linearRampToValueAtTime(72, t + 3.2);
-    filter.type = 'lowpass';
-    filter.frequency.value = 300;
-    level.gain.setValueAtTime(0.0001, t);
-    level.gain.linearRampToValueAtTime(0.045, t + 1.5);
-    level.gain.linearRampToValueAtTime(0.0001, t + 3.2);
-    where.pan.setValueAtTime(-0.9, t);
-    where.pan.linearRampToValueAtTime(0.9, t + 3.2);
-    osc.connect(filter).connect(level).connect(where).connect(out);
-    osc.start(t);
-    osc.stop(t + 3.2);
   }
 
   // The two notes the real box plays when a card is accepted

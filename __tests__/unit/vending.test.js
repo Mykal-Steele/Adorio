@@ -3,12 +3,12 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { portfolioData } from '../../src/views/Portfolio/data/portfolio';
-import { FullList } from '../../src/views/Vending/FullList.tsx';
+import { Reading } from '../../src/views/Vending/Reading.tsx';
+import { big, small } from '../../src/views/Vending/way';
 import { goods, cans, goodByCode } from '../../src/views/Vending/goods';
 import { certificates, community, jobs, projects, smaller } from '../../src/views/facts/facts.ts';
 import { boardAfter, game } from '../../src/views/Vending/chess';
 import { bangkokClock, skyAt } from '../../src/views/Vending/hour';
-import { jagged, liftAt, tearTo } from '../../src/views/Vending/tear';
 import {
   checks,
   moved,
@@ -34,7 +34,7 @@ describe('what the machine sells', () => {
     const codes = [...goods, ...cans].map((g) => g.code);
     expect(new Set(codes).size).toBe(codes.length);
     for (const code of codes) expect(code).toMatch(/^[A-D][1-4]$/);
-    expect(goodByCode('A3').id).toBe('nfc-attendance');
+    expect(goodByCode('A1').id).toBe('nfc-attendance');
     expect(goodByCode('E9')).toBeUndefined();
   });
 
@@ -58,8 +58,10 @@ describe('what the machine sells', () => {
     expect(words).toContain('at least as fast');
   });
 
-  it('should only get stuck on the game that was never finished', () => {
-    expect(goods.filter((g) => g.stuck).map((g) => g.id)).toEqual(['mistbound']);
+  it('should have the strongest projects at eye level, in the order the page goes through them', () => {
+    const codes = [...big, ...small].map((i) => goods[i].code);
+    expect(codes).toEqual([...codes].sort());
+    expect(projects.map((p) => p.id).slice(0, big.length)).toEqual(big.map((i) => goods[i].id));
   });
 });
 
@@ -71,21 +73,33 @@ const source = readdirSync(folder)
   .map(read)
   .join('\n');
 
-describe('the full list', () => {
-  const list = renderToStaticMarkup(createElement(FullList, { shown: true, show: () => {} }));
-  const has = (words) => list.includes(renderToStaticMarkup(words));
+describe('the reading at the end', () => {
+  const page = renderToStaticMarkup(createElement(Reading));
+  const has = (words) => page.includes(renderToStaticMarkup(words));
 
-  it('should show every project, job, community and certificate, with what it is', () => {
-    for (const { name, text } of [...projects, ...smaller, ...jobs, ...community, ...certificates])
+  it('should show every job, community and certificate, with what it is', () => {
+    for (const { name, text } of [...jobs, ...community, ...certificates])
       expect([name, has(name) && has(text)]).toEqual([name, true]);
-    expect(projects.length + smaller.length).toBe(
-      portfolioData.projects.length + portfolioData.otherProjects.length,
-    );
     expect(certificates).toHaveLength(portfolioData.certificates.length);
   });
 
-  it('should show every skill', () => {
-    for (const { name } of portfolioData.skills) expect([name, has(name)]).toEqual([name, true]);
+  it('should show every project that has no packet', () => {
+    const sold = goods.map((g) => g.name);
+    const rest = smaller.filter(({ name }) => !sold.includes(name));
+    expect(rest.length + goods.length).toBe(
+      portfolioData.projects.length + portfolioData.otherProjects.length,
+    );
+    for (const { name, text, href } of rest)
+      expect([name, has(name) && has(text) && page.includes(`href="${href}"`)]).toEqual([
+        name,
+        true,
+      ]);
+  });
+
+  it('should say how to reach him and what he looks for', () => {
+    expect(page).toContain('mailto:me@oakar.dev');
+    expect(page).toContain('June 2027');
+    expect(page).toContain('href="/resume"');
   });
 
   it('should have the resume one press away from anywhere', () => {
@@ -132,11 +146,11 @@ describe('what the buttons and links are called', () => {
   });
 
   it('should say in the first words that the check-in box came second', () => {
-    expect(goodByCode('A3').what).toMatch(/2nd|second/);
+    expect(goodByCode('A1').what).toMatch(/2nd|second/);
   });
 
   it('should tell the story of the spare in the first words about Adorio', () => {
-    expect(goodByCode('A1').what).toMatch(/spare/);
+    expect(goodByCode('A3').what).toMatch(/spare/);
   });
 });
 
@@ -252,22 +266,8 @@ describe('the sky over the machine', () => {
   });
 });
 
-describe('tearing a packet open', () => {
-  it('should follow the finger across the packet and never go backwards', () => {
-    expect(tearTo(0, 0.4)).toBeCloseTo(0.4, 5);
-    expect(tearTo(0.4, 0.2)).toBeCloseTo(0.4, 5);
-    expect(tearTo(0.9, 1.4)).toBe(1);
-  });
-
-  it('should lift only the part that is already torn', () => {
-    expect(liftAt(0.8, 0.5)).toBe(0);
-    expect(liftAt(0.1, 0.5)).toBeGreaterThan(liftAt(0.4, 0.5));
-  });
-
-  it('should tear along a rough line that is the same every time', () => {
-    const line = Array.from({ length: 27 }, (_, i) => jagged(i));
-    expect(line).toEqual(Array.from({ length: 27 }, (_, i) => jagged(i)));
-    expect(new Set(line).size).toBeGreaterThan(10);
-    for (const y of line) expect(Math.abs(y)).toBeLessThanOrEqual(1);
+describe('the page in search results', () => {
+  it('should only use the names he goes by', () => {
+    expect(readFileSync('src/app/(vending)/page.tsx', 'utf8')).not.toMatch(/kruskal/i);
   });
 });

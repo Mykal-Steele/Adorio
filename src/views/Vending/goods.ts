@@ -45,7 +45,6 @@ export interface Good {
   inside: Card[];
   empty?: string;
   links: { label: string; href: string }[];
-  stuck?: boolean;
 }
 
 export interface Can {
@@ -69,7 +68,7 @@ const photo = (path: string, ratio: number, alt: string, text: string): Card => 
 
 export const goods: Good[] = [
   {
-    code: 'A1',
+    code: 'A3',
     id: 'adorio',
     name: 'Adorio',
     kind: 'bag',
@@ -104,7 +103,7 @@ export const goods: Good[] = [
     links: [{ label: 'See the code', href: `${github}Mykal-Steele/Adorio` }],
   },
   {
-    code: 'A2',
+    code: 'A4',
     id: 'chronochunk',
     name: 'ChronoChunk',
     kind: 'bag',
@@ -145,7 +144,7 @@ export const goods: Good[] = [
     links: [{ label: 'See the code', href: `${github}Mykal-Steele/ChronoChunk` }],
   },
   {
-    code: 'A3',
+    code: 'A1',
     id: 'nfc-attendance',
     name: 'NFC Attendance',
     kind: 'box',
@@ -189,7 +188,7 @@ export const goods: Good[] = [
     ],
   },
   {
-    code: 'A4',
+    code: 'B2',
     id: 'cognimax',
     name: 'CogniMax',
     kind: 'bag',
@@ -224,7 +223,7 @@ export const goods: Good[] = [
     links: [{ label: 'Code and report', href: `${github}Mykal-Steele/CogniMax` }],
   },
   {
-    code: 'B1',
+    code: 'A2',
     id: 'smartcity-financial',
     name: 'Smart City wallet',
     kind: 'bag',
@@ -259,7 +258,7 @@ export const goods: Good[] = [
     links: [{ label: 'See the code', href: `${github}CSC290-2025/backend` }],
   },
   {
-    code: 'B2',
+    code: 'B1',
     id: 'coding-challenges',
     name: 'Coding Challenges',
     kind: 'bag',
@@ -299,7 +298,7 @@ export const goods: Good[] = [
     links: [{ label: 'Try a problem', href: '/coding' }],
   },
   {
-    code: 'B3',
+    code: 'B4',
     id: 'create-adorex',
     name: 'create-adorex',
     kind: 'bag',
@@ -334,7 +333,7 @@ export const goods: Good[] = [
     ],
   },
   {
-    code: 'B4',
+    code: 'B3',
     id: 'uniloom',
     name: 'Uniloom',
     kind: 'bag',
@@ -451,7 +450,6 @@ export const goods: Good[] = [
     inside: [],
     empty: 'I never finished this one, so there are no pictures.',
     links: [{ label: 'See the code', href: `${github}Mykal-Steele/MistboundMain` }],
-    stuck: true,
   },
 ];
 
@@ -480,4 +478,3 @@ export const cans: Can[] = cansOf.map((can) => ({
 export const stock: (Good | Can)[] = [...goods, ...cans];
 
 export const goodByCode = (code: string) => stock.find((thing) => thing.code === code);
-export const goodById = (id: string) => stock.find((thing) => thing.id === id);

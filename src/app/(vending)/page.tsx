@@ -9,7 +9,6 @@ export const metadata: Metadata = {
     'Backend developer in Bangkok. I focus on backends and the setup that keeps them running, mostly with TypeScript, Express, Hono, Prisma, and Docker on Google Cloud.',
   keywords: [
     'Oakar Oo',
-    'Kruskal',
     'Mykal-Steele',
     'backend developer',
     'TypeScript',
@@ -39,7 +38,6 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    creator: '@kruskal_oakar',
     title: 'Oakar Oo | Backend Developer',
     description:
       'Software engineer intern at Issa Compass, studying CS at KMUTT in Bangkok. Looking for a software engineering internship from June 2027.',
@@ -50,8 +48,8 @@ export const metadata: Metadata = {
 export default function LandingPage() {
   return (
     <>
-      <link rel="preload" as="image" href="/vending/night.webp" media="(min-width: 760px)" />
-      <link rel="preload" as="image" href="/vending/night-phone.webp" media="(max-width: 759px)" />
+      <link rel="preload" as="image" href="/vending/still.webp" media="(min-aspect-ratio: 85/100)" />
+      <link rel="preload" as="image" href="/vending/still-phone.webp" media="(max-aspect-ratio: 85/100)" />
       <JsonLd data={profilePageJsonLd()} />
       <Vending />
     </>

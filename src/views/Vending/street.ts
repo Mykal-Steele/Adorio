@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { Cat } from './cat';
 import type { Sky } from './hour';
 import { paint, type G } from './labels';
 
@@ -28,10 +27,6 @@ export function box(
   parent.add(mesh);
   return mesh;
 }
-
-// The red stool is the cat's. The blue one is yours.
-const CAT_STOOL = new THREE.Vector3(3, 0, 0.1);
-export const SEAT = new THREE.Vector3(4.05, 0, 1.5);
 
 const vertexShader = `
 uniform mat4 textureMatrix;
@@ -105,32 +100,17 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
 }`;
 
+// Everything around the machine. It's drawn once, so nothing in here moves
 export class Street {
-  private readonly time = { value: 0 };
   private readonly floor: Reflector;
   private readonly hemisphere = new THREE.HemisphereLight();
   private readonly lamp = new THREE.SpotLight('#ff9d4a', 160, 22, 0.7, 0.9, 1.7);
   private readonly bulb: THREE.MeshBasicMaterial;
   private readonly halo: THREE.MeshBasicMaterial;
-  private readonly passing = new THREE.SpotLight('#ffe9c8', 0, 40, 0.42, 0.8, 1.1);
-  private readonly rainDay = { value: 0 };
-  readonly seat: THREE.Group;
-  readonly cat = new Cat();
-  private nextPass = 9;
-  private passT = -1;
-  onPass: () => void = () => {};
-  readonly hits: THREE.Object3D[] = [];
-  private readonly leaves = new THREE.Group();
-  private dial!: THREE.Mesh;
-  private sway = { a: 0, v: 0 };
-  private dialV = 0;
   private paint!: THREE.MeshStandardMaterial;
-  private flicker = 0;
-  private glowing = 1;
 
   constructor(
     private readonly scene: THREE.Scene,
-    private readonly still: boolean,
     phone: boolean,
   ) {
     scene.add(this.hemisphere);
@@ -138,19 +118,16 @@ export class Street {
     this.halo = this.glow();
     this.cables();
     this.bulb = this.lampHead();
-    this.stool('#b3261b', CAT_STOOL, -0.28);
-    this.seat = this.stool('#1f5fae', SEAT, -0.25);
-    this.cat.position.copy(CAT_STOOL);
-    this.cat.rotation.y = -0.12;
-    scene.add(this.cat);
     this.corner();
     this.lamp.position.set(6.5, 8, 3.2);
     this.lamp.target.position.set(2, 1.2, -0.6);
-    this.passing.position.set(-14, 1.1, 13);
-    this.passing.target.position.set(-10, 1.4, -1);
-    scene.add(this.lamp, this.lamp.target, this.passing, this.passing.target);
+    scene.add(this.lamp, this.lamp.target);
     this.floor = this.ground(phone);
-    if (!still) this.rain(phone ? 260 : 460);
+  }
+
+  // The mirror in the wet floor only has to look once
+  dry() {
+    this.floor.onBeforeRender = () => {};
   }
 
   private wall() {
@@ -300,35 +277,6 @@ export class Street {
     return material;
   }
 
-  private stool(color: string, at: THREE.Vector3, turned: number) {
-    const stool = new THREE.Group();
-    const red = standard(color, { roughness: 0.38 });
-    box(stool, [0.62, 0.06, 0.62], red, [0, 1, 0]).castShadow = true;
-    const hole = new THREE.Mesh(
-      new THREE.CircleGeometry(0.07, 20),
-      new THREE.MeshBasicMaterial({ color: '#0c0606' }),
-    );
-    hole.rotation.x = -Math.PI / 2;
-    hole.position.y = 1.032;
-    stool.add(hole);
-    for (const [x, z] of [
-      [-1, -1],
-      [1, -1],
-      [-1, 1],
-      [1, 1],
-    ]) {
-      const leg = box(stool, [0.1, 1, 0.1], red, [x * 0.29, 0.5, z * 0.29]);
-      leg.rotation.set(-z * 0.07, 0, x * 0.07);
-    }
-    box(stool, [0.58, 0.05, 0.05], red, [0, 0.56, 0.31]);
-    box(stool, [0.05, 0.05, 0.58], red, [-0.31, 0.56, 0]);
-    box(stool, [0.05, 0.05, 0.58], red, [0.31, 0.56, 0]);
-    stool.position.copy(at);
-    stool.rotation.y = turned;
-    this.scene.add(stool);
-    return stool;
-  }
-
   // What gathers in a corner like this one: an electricity meter and a plant in a paint bucket
   private corner() {
     const grey = standard('#8b8f90', { roughness: 0.6, metalness: 0.2 });
@@ -339,12 +287,10 @@ export class Street {
     );
     dial.rotation.x = Math.PI / 2;
     dial.position.set(2.85, 3.6, -0.78);
-    // The disc behind the glass that turns while power is being used
+    // The disc behind the glass
     const mark = box(dial, [0.02, 0.004, 0.13], standard('#c22b1b'), [0, 0.062, 0.08]);
     mark.castShadow = false;
-    this.dial = dial;
     this.scene.add(dial);
-    this.hits.push(this.touch([0.55, 0.75, 0.35], [2.85, 3.5, -0.85], { meter: true }));
     const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 3.2, 8), grey);
     pipe.position.set(2.85, 5.4, -0.94);
     this.scene.add(pipe);
@@ -363,37 +309,17 @@ export class Street {
       points.setXYZ(i, points.getX(i) * width, up, up * up * 0.42 + Math.abs(points.getX(i)) * 0.5);
     }
     leaf.computeVertexNormals();
+    const leaves = new THREE.Group();
     const green = standard('#2f6b3a', { roughness: 0.42, side: THREE.DoubleSide });
     for (let i = 0; i < 15; i++) {
       const blade = new THREE.Mesh(leaf, green);
       blade.position.set(0, 0, 0);
       blade.rotation.set(0.1 + ((i * 7) % 5) * 0.1, i * 2.4, 0, 'YXZ');
       blade.scale.setScalar(0.75 + ((i * 3) % 5) * 0.13);
-      this.leaves.add(blade);
+      leaves.add(blade);
     }
-    this.leaves.position.set(-2.75, 0.5, -0.45);
-    this.scene.add(this.leaves);
-    this.hits.push(this.touch([1, 1.5, 0.9], [-2.75, 0.75, -0.45], { plant: true }));
-  }
-
-  // An invisible block that feels the pointer
-  private touch(size: [number, number, number], at: [number, number, number], data: object) {
-    const block = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial());
-    block.visible = false;
-    block.position.set(...at);
-    block.userData = data;
-    this.scene.add(block);
-    return block;
-  }
-
-  brush() {
-    this.sway.v += 3.2;
-  }
-
-  // The meter jumps and the street lamp feels it
-  surge() {
-    this.dialV = 26;
-    this.flicker = 1;
+    leaves.position.set(-2.75, 0.5, -0.45);
+    this.scene.add(leaves);
   }
 
   private ground(phone: boolean) {
@@ -422,49 +348,15 @@ export class Street {
     return floor;
   }
 
-  private rain(count: number) {
-    const points = new Float32Array(count * 6);
-    const ends = new Float32Array(count * 2);
-    for (let i = 0; i < count; i++) {
-      const x = (Math.random() - 0.5) * 13;
-      const y = Math.random() * 9;
-      const z = -0.8 + Math.random() * 5;
-      points.set([x, y, z, x, y, z], i * 6);
-      ends[i * 2 + 1] = 1;
-    }
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(points, 3));
-    geometry.setAttribute('end', new THREE.BufferAttribute(ends, 1));
-    const material = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      uniforms: { uT: this.time, uDay: this.rainDay },
-      vertexShader: rainVertex,
-      fragmentShader: 'varying float a; void main() { gl_FragColor = vec4(.8, .88, .92, a); }',
-    });
-    const rain = new THREE.LineSegments(geometry, material);
-    rain.frustumCulled = false;
-    this.scene.add(rain);
-  }
-
-  // The picture in the wet floor is drawn with its own set of shaders. Runs draw as if for it.
-  asReflection(renderer: THREE.WebGLRenderer, draw: () => void) {
-    renderer.setRenderTarget(this.floor.getRenderTarget());
-    draw();
-    renderer.setRenderTarget(null);
-  }
-
   setSky(sky: Sky) {
     this.hemisphere.color.setRGB(...sky.above);
     this.hemisphere.groundColor.setRGB(...sky.below);
     this.hemisphere.intensity = sky.strength;
-    this.glowing = sky.lamp;
     this.lamp.intensity = 160 * sky.lamp;
     this.bulb.color.setRGB(0.25 + 1.5 * sky.lamp, 0.24 + 0.86 * sky.lamp, 0.22 + 0.33 * sky.lamp);
     this.halo.opacity = 1 - sky.day * 0.85;
     // The old paint swallows light. In the day enough comes back for it to look like day.
     this.paint.color.set('#8d9195').multiplyScalar(1 + sky.day * 2.6);
-    this.rainDay.value = sky.day;
     (this.scene.background as THREE.Color).setRGB(...sky.air);
     const uniforms = (this.floor.material as THREE.ShaderMaterial).uniforms;
     uniforms.uLamp.value = sky.lamp;
@@ -472,39 +364,30 @@ export class Street {
       .setRGB(...sky.above)
       .multiplyScalar(sky.strength * 0.5 * sky.day);
   }
+}
 
-  // A headlight goes by now and then, somewhere behind you
-  tick(now: number, dt: number) {
-    if (this.still) return;
-    this.time.value = now;
-    this.sway.v += (-this.sway.a * 60 - this.sway.v * 3.4) * dt;
-    this.sway.a += this.sway.v * dt;
-    this.leaves.rotation.set(this.sway.a * 0.3, this.sway.a * 0.5, this.sway.a);
-    this.dialV += (0.5 - this.dialV) * (1 - Math.exp(-1.4 * dt));
-    this.dial.rotation.y += this.dialV * dt;
-    if (this.flicker > 0) {
-      // One soft dip, not a strobe
-      this.flicker = Math.max(0, this.flicker - dt / 0.9);
-      this.lamp.intensity = 160 * this.glowing * (1 - 0.75 * Math.sin(Math.PI * this.flicker));
-    }
-    (this.floor.material as THREE.ShaderMaterial).uniforms.uT.value = now;
-    if (this.passT < 0) {
-      if (now < this.nextPass) return;
-      this.passT = 0;
-      this.onPass();
-    }
-    this.passT += dt / 3.2;
-    const t = this.passT;
-    if (t >= 1) {
-      this.passT = -1;
-      this.nextPass = now + 24 + Math.random() * 22;
-      this.passing.intensity = 0;
-      return;
-    }
-    const x = -13 + 26 * t;
-    this.passing.position.x = x;
-    this.passing.target.position.x = x + 5 - 3 * t;
-    this.passing.intensity =
-      130 * Math.sin(Math.PI * t) * Math.min(1, this.bulb.color.r) * (1 - this.rainDay.value);
+export function rainfall(count: number) {
+  const points = new Float32Array(count * 6);
+  const ends = new Float32Array(count * 2);
+  for (let i = 0; i < count; i++) {
+    const x = (Math.random() - 0.5) * 13;
+    const y = Math.random() * 9;
+    const z = -0.8 + Math.random() * 5;
+    points.set([x, y, z, x, y, z], i * 6);
+    ends[i * 2 + 1] = 1;
   }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(points, 3));
+  geometry.setAttribute('end', new THREE.BufferAttribute(ends, 1));
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: { uT: { value: 0 }, uDay: { value: 0 }, uOn: { value: 1 } },
+    vertexShader: rainVertex,
+    fragmentShader:
+      'varying float a; uniform float uOn; void main() { gl_FragColor = vec4(.8, .88, .92, a * uOn); }',
+  });
+  const rain = new THREE.LineSegments(geometry, material);
+  rain.frustumCulled = false;
+  return { rain, uniforms: material.uniforms };
 }

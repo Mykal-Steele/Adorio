@@ -7,6 +7,8 @@ export interface LiveCard {
   canvas: HTMLCanvasElement;
   // Draws the card as it is after this many seconds. False when nothing changed.
   at: (seconds: number) => boolean;
+  // When it has shown everything, for a card that plays
+  ends?: number;
   // For a card you can work: goes on to the next step and says which one that is
   press?: () => number;
   reset?: () => void;
@@ -139,7 +141,7 @@ const EDGE = 64;
 function chessCard(): LiveCard {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 1024;
-  const g = canvas.getContext('2d')!;
+  const g = canvas.getContext('2d', { willReadFrequently: true })!;
   let last = '';
   const spot = (square: string) => [
     EDGE + 'abcdefgh'.indexOf(square[0]) * CELL,
@@ -147,6 +149,7 @@ function chessCard(): LiveCard {
   ];
   return {
     canvas,
+    ends: (game.moves.length + 2) * PLY,
     at(seconds) {
       const total = game.moves.length;
       // A pause at the start, a longer one on the mate, then again from the beginning
@@ -220,10 +223,11 @@ function terminalCard(): LiveCard {
   const canvas = document.createElement('canvas');
   canvas.width = 1200;
   canvas.height = 800;
-  const g = canvas.getContext('2d')!;
+  const g = canvas.getContext('2d', { willReadFrequently: true })!;
   let last = '';
   return {
     canvas,
+    ends: 10,
     at(seconds) {
       const now = seconds > 1e5 ? 10 : seconds % 11;
       const typed = Math.max(0, Math.min(COMMAND.length, Math.floor((now - 0.9) * 13)));
@@ -263,7 +267,7 @@ const still = (w: number, h: number, draw: (g: G) => void): LiveCard => {
     at() {
       if (drawn) return false;
       drawn = true;
-      draw(canvas.getContext('2d')!);
+      draw(canvas.getContext('2d', { willReadFrequently: true })!);
       return true;
     },
   };

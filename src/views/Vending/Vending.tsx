@@ -1,559 +1,562 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { goods, cans, stock, goodById, type Can, type Good } from './goods';
-import { fontsReady, poster } from './fonts';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
+import { skillNotes } from '../facts/facts';
 import { FlatCard } from './FlatCard';
-import { FullList } from './FullList';
-import { About, Contact } from './Notes';
-import type { Place, RunningMachine } from './scene';
+import { fontsReady } from './fonts';
+import { cans, goods, type Good } from './goods';
+import { hand, type Hand } from './hand';
+import { Reading } from './Reading';
 import { Sound } from './sound';
+import type { Stage } from './stage';
+import { along, big, CANS, SMALL, small, stopOf, stops } from './way';
 import s from './vending.module.css';
 
-type View = { held: string | null; list: boolean; place: Place };
+const ids = stops.map((stop) =>
+  stop.kind === 'front'
+    ? 'top'
+    : stop.kind === 'sealed'
+      ? goods[stop.good].id
+      : stop.kind === 'open'
+        ? `${goods[stop.good].id}-open`
+        : stop.kind === 'small'
+          ? 'small'
+          : 'skills',
+);
+// The keys under the machine: one for each project, one for the small ones and one for the cans
+const keys = [
+  ...big.map((i) => ({ code: goods[i].code, name: goods[i].name, id: goods[i].id })),
+  { code: 'C', name: 'Small ones', id: 'small' },
+  { code: 'D', name: 'Skills', id: 'skills' },
+];
+const keyOf = (at: number) =>
+  at < 1 ? -1 : at >= SMALL ? big.length + at - SMALL : Math.floor((at - 1) / 2);
 
-const known = (id: string) => id === 'say-hi' || id === 'about' || id === 'list' || !!goodById(id);
+const outside = (href: string) =>
+  href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {};
 
-// Which can a skill is on, so links to one skill can open the right can
-const canOf = (skill: string) => cans.find((can) => can.skills.some((x) => x.id === skill));
-
-function Packet({
-  good,
-  open,
-  index,
-  step,
-  zoom,
-  act,
-}: {
-  good: Good;
-  open: boolean;
-  index: number;
-  step: number;
-  zoom: boolean;
-  act: {
-    open: () => void;
-    turn: () => void;
-    down: () => void;
-    next: () => void;
-    beep: () => void;
-    work: () => void;
-  };
-}) {
-  const count = good.inside.length;
-  const steps = open ? good.inside[index]?.steps : undefined;
-  const off = (is: boolean) => (is ? '' : undefined);
+function Stop({ i, children, art }: { i: number; children: ReactNode; art?: ReactNode }) {
   return (
-    <>
-      <h2>{good.name}</h2>
-      <div className={`${s.words} ${s.stack}`}>
-        <p className={s.what} data-off={off(open)}>
-          {good.what}
-        </p>
-        {good.empty && (
-          <p className={s.what} data-off={off(!open)}>
-            {good.empty}
-          </p>
-        )}
-        {good.inside.map((card, i) => (
-          <p key={card.alt} className={s.what} data-off={off(!open || i !== index)}>
-            {(i === index && card.told?.[step - 1]) || card.text}
-          </p>
-        ))}
+    <section id={ids[i]} data-stop className={s.stop} data-kind={stops[i].kind}>
+      {art}
+      <div className={s.words} data-words>
+        {children}
       </div>
-      <div className={s.act}>
-        {!open && (
-          <>
-            <button type="button" data-main onClick={act.open}>
-              Tear it open
-            </button>
-            <button type="button" onClick={act.turn}>
-              Turn it over
-            </button>
-          </>
-        )}
-        {steps && (
-          <button type="button" data-main onClick={act.work}>
-            {steps[step]}
-          </button>
-        )}
-        {open && count > 1 && (
-          <button type="button" data-main={steps ? undefined : ''} onClick={act.next}>
-            {index + 1 < count ? 'Next one' : 'Back to the first'}
-          </button>
-        )}
-        {open && good.id === 'nfc-attendance' && (
-          <button type="button" onClick={act.beep}>
-            Hear the beeps
-          </button>
-        )}
-        <button type="button" onClick={act.down}>
-          Put it down
-        </button>
-      </div>
-      <p className={s.links} hidden={!open}>
-        {good.links.map((link) => (
-          <a key={link.href} href={link.href}>
-            {link.label}
-          </a>
-        ))}
-      </p>
-      <div className={s.unseen}>
-        {open && !zoom && good.inside[index] && <p>Picture: {good.inside[index].alt}</p>}
-        <p>
-          Made with {good.stack.join(', ')}.{' '}
-          {good.facts.map(([name, value]) => `${name}: ${value}.`).join(' ')}{' '}
-          {good.note && `${good.note.head}: ${good.note.text}`}
-        </p>
-      </div>
-    </>
+    </section>
   );
 }
 
-function CanWords({
-  can,
-  index,
-  pick,
-  down,
-  show,
-}: {
-  can: Can;
-  index: number;
-  pick: (i: number) => void;
-  down: () => void;
-  show: (id: string) => void;
-}) {
-  const [all, setAll] = useState(false);
-  useEffect(() => setAll(false), [index]);
-  return (
-    <>
-      <h2 className={s.canName}>{can.name}</h2>
-      <div className={s.words}>
-        <div className={s.skills}>
-          {can.skills.map((skill, i) => (
-            <button key={skill.id} type="button" aria-pressed={i === index} onClick={() => pick(i)}>
-              {skill.name}
-            </button>
-          ))}
-        </div>
-        {can.skills.map((skill, i) => {
-          const [start, ...rest] = skill.story.split('\n\n');
-          const here = i === index;
-          return (
-            <div key={skill.id} hidden={!here}>
-              <p className={s.what}>{start}</p>
-              <div hidden={!all}>
-                {rest.map((part) => (
-                  <p key={part}>{part}</p>
-                ))}
-                {skill.usedIn.length > 0 && (
-                  <p className={s.used}>
-                    It&apos;s in{' '}
-                    {skill.usedIn.map((good) => (
-                      <button key={good.id} type="button" onClick={() => show(good.id)}>
-                        {good.name}
-                      </button>
-                    ))}
-                  </p>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <div className={s.act}>
-        {!all && (
-          <button type="button" data-main onClick={() => setAll(true)}>
-            Read the rest
-          </button>
-        )}
-        <button type="button" onClick={down}>
-          Put it down
-        </button>
-      </div>
-    </>
-  );
-}
+// A packet without the 3D
+const Label = ({ good }: { good: Good }) => (
+  <div
+    className={s.label}
+    style={{ '--bg': good.bg, '--ink': good.ink } as CSSProperties}
+    aria-hidden="true"
+  >
+    <b>{good.name}</b>
+    <span>{good.net}</span>
+  </div>
+);
+
+const Links = ({ good }: { good: Good }) => (
+  <p className={s.links}>
+    {good.links.map((link) => (
+      <a key={link.href} href={link.href} {...outside(link.href)}>
+        {link.label}
+      </a>
+    ))}
+  </p>
+);
+
+const zeros = goods.map(() => 0);
+const put = <T,>(list: T[], at: number, value: T) => list.map((old, i) => (i === at ? value : old));
 
 export default function Vending() {
+  const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const machine = useRef<RunningMachine | null>(null);
-  const sound = useRef<Sound | null>(null);
   const tag = useRef<HTMLDivElement>(null);
-  const hand = useRef<HTMLElement>(null);
-  const byKey = useRef(false);
-  const cameFrom = useRef<string | null>(null);
-  const [view, setView] = useState<View>({ held: null, list: false, place: 'street' });
-  const [open, setOpen] = useState(false);
-  const [index, setIndex] = useState(0);
-  const [step, setStep] = useState(0);
+  const box = useRef<HTMLDialogElement>(null);
+  const stage = useRef<Stage | null>(null);
+  const sound = useRef<Sound | null>(null);
+  const push = useRef<Hand | null>(null);
+  const tops = useRef<number[]>([]);
+  // The skill a link asked for, before there was a can to turn
+  const wanted = useRef<[number, number] | null>(null);
+  const [at, setAt] = useState(0);
+  const [cards, setCards] = useState(zeros);
+  const [steps, setSteps] = useState(zeros);
+  const [ended, setEnded] = useState(-1);
+  const [can, setCan] = useState(0);
   const [skill, setSkill] = useState(0);
-  const [zoom, setZoom] = useState(false);
-  const [dropping, setDropping] = useState(false);
+  const [look, setLook] = useState<{ good: number; card: number } | null>(null);
   const [noisy, setNoisy] = useState(true);
-  const [drawn, setDrawn] = useState(false);
-  const [flat, setFlat] = useState(false);
-  // Goes up when the graphics card drops the picture, and a new machine is built
+  // 'still' until the machine is drawn, 'flat' where it can't be
+  const [mode, setMode] = useState<'still' | 'live' | 'flat'>('still');
+  // Goes up when the graphics chip drops the picture, and a new machine is built
   const [life, setLife] = useState(0);
+  const flat = mode === 'flat';
 
-  const { held, list, place } = view;
-
-  // Each thing has its own address, so Back puts it down again
-  const visit = useCallback((id: string | null) => {
-    const now = location.hash.slice(1);
-    if ((id ?? '') === now) return;
-    const url = id ? `#${id}` : location.pathname + location.search;
-    if (id && now) history.replaceState(history.state, '', url);
-    else if (id) history.pushState({ ...history.state, machine: true }, '', url);
-    else if (history.state?.machine) history.back();
-    else history.replaceState(history.state, '', url);
+  // Straight to a stop, or to a part of the reading
+  const go = useCallback((id: string) => {
+    const stop = ids.indexOf(id) >= 0 ? ids.indexOf(id) : stopOf(id);
+    const el = document.getElementById(stop < 0 ? id : ids[stop]);
+    if (!el) return;
+    if (location.hash !== `#${id}`) history.pushState(null, '', `#${id}`);
+    const from = Math.round(along(scrollY, tops.current));
+    // The menu stays above what you came to read
+    const y = el.getBoundingClientRect().top + scrollY - (stop < 0 ? 100 : 0);
+    scrollTo({ top: y, behavior: 'instant' });
+    push.current?.to(y, 1);
+    if (stop >= 0 && stop !== from) stage.current?.jump(stop);
+    const which = cans.findIndex((c) => c.id === id || c.skills.some((x) => x.id === id));
+    if (which < 0) return;
+    setCan(which);
+    const index = Math.max(
+      0,
+      cans[which].skills.findIndex((x) => x.id === id),
+    );
+    setSkill(index);
+    wanted.current = [which, index];
+    stage.current?.skill(which, index);
   }, []);
+  const onward = useCallback((stop: number, ms: number) => {
+    push.current?.to(tops.current[stop], ms);
+  }, []);
+  const follow = (e: MouseEvent) => {
+    const link = (e.target as Element).closest('a');
+    const id = link?.getAttribute('href')?.match(/^#(.+)/)?.[1];
+    if (!id || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    sound.current?.wake();
+    go(id);
+  };
 
-  const follow = useCallback(() => {
+  // The page itself: where the stops are, and one push for each
+  useEffect(() => {
+    const sections = [...root.current!.querySelectorAll<HTMLElement>('[data-stop]')];
+    const read = root.current!.querySelector<HTMLElement>('[data-read]')!;
+    let end = 0;
+    const measure = () => {
+      const top = (el: HTMLElement) => el.getBoundingClientRect().top + scrollY;
+      tops.current = sections.map(top);
+      end = top(read);
+    };
+    measure();
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(root.current!);
+    const seen = () => {
+      const y = scrollY;
+      setAt(y > end - innerHeight / 2 ? stops.length : Math.round(along(y, tops.current)));
+    };
+    seen();
+    addEventListener('scroll', seen, { passive: true });
+    push.current = hand(() => [...tops.current, end], 900);
     const id = decodeURIComponent(location.hash.slice(1));
-    const m = machine.current;
-    const can = canOf(id);
-    if (!id || (!known(id) && !can)) {
-      setView((v) => ({ ...v, list: false }));
-      m?.stand();
-      m?.putDown();
-      if (!m) setView({ held: null, list: false, place: 'street' });
-      return;
-    }
-    const thing = can?.id ?? id;
-    setView((v) => ({ ...v, list: id === 'list' }));
-    if (id === 'list') {
-      m?.stand();
-      m?.putDown();
-      return;
-    }
-    if (id === 'about') {
-      if (m) m.sitDown();
-      else setView({ held: null, list: false, place: 'stool' });
-      return;
-    }
-    m?.stand();
-    if (m) {
-      m.show(thing);
-      if (can) m.skill(can.skills.findIndex((x) => x.id === id));
-    } else {
-      setOpen(false);
-      setIndex(0);
-      setStep(0);
-      setView({ held: thing, list: false, place: 'street' });
-    }
-  }, []);
+    if (id && ids.indexOf(id) < 0 && stopOf(id) >= 0) go(id);
+    return () => {
+      sizes.disconnect();
+      removeEventListener('scroll', seen);
+      push.current?.stop();
+      push.current = null;
+    };
+  }, [go]);
 
-  const goTo = useCallback(
-    (id: string | null) => {
-      visit(id);
-      // Going back in history puts things down by itself, once the address has changed
-      if (location.hash.slice(1) === (id ?? '')) follow();
-    },
-    [follow, visit],
-  );
-
+  // The machine
   useEffect(() => {
     let gone = false;
     let again: ReturnType<typeof setTimeout> | undefined;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    sound.current ??= new Sound();
+    const noise = (sound.current ??= new Sound());
     const hour = new URLSearchParams(location.search).get('hour');
-    // Building the machine keeps the browser busy, so the still picture has to be up first
-    const picture = new Image();
-    picture.src = poster(innerWidth < 760);
-    const painted = Promise.race([picture.decode(), new Promise((r) => setTimeout(r, 2500))])
-      .catch(() => {})
-      .then(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30))));
-    void Promise.all([import('./scene'), fontsReady().catch(() => {}), painted]).then(
-      ([{ startMachine }]) => {
-        if (gone || !canvas.current || !sound.current) return;
-        try {
-          machine.current = startMachine(
-            canvas.current,
-            {
-              onHold: (id) => {
-                setOpen(false);
-                setZoom(false);
-                setIndex(0);
-                setStep(0);
-                setSkill(0);
-                setView((v) => ({ ...v, held: id, list: id ? false : v.list }));
-                if (id) visit(id);
-                else if (
-                  known(location.hash.slice(1)) &&
-                  !['list', 'about'].includes(location.hash.slice(1))
-                )
-                  visit(null);
-              },
-              onOpen: setOpen,
-              onCard: (i) => {
-                setIndex(i);
-                setStep(0);
-              },
-              onStep: setStep,
-              onSkill: setSkill,
-              onZoom: setZoom,
-              onDrop: setDropping,
-              onPlace: (now) => {
-                setView((v) => ({ ...v, place: now }));
-                if (now === 'stool') visit('about');
-                else if (location.hash === '#about') visit(null);
-              },
-              onDisplay: () => goTo('list'),
-              onTag: (name, x, y) => {
-                const el = tag.current;
-                if (!el) return;
-                el.style.opacity = name ? '1' : '0';
-                if (!name) return;
-                if (el.textContent !== name) el.textContent = name;
-                const half = el.offsetWidth / 2;
-                const left = Math.min(innerWidth - half - 8, Math.max(half + 8, x));
-                el.style.transform = `translate(${left - half}px, ${y - 34}px)`;
-              },
-              onFirstFrame: () => setDrawn(true),
-              onLost: () => {
-                machine.current?.dispose();
-                machine.current = null;
-                setDrawn(false);
-                if (life < 3) setTimeout(() => setLife(life + 1), 400);
-                else setFlat(true);
-              },
+    const main = root.current!;
+    const blocks = [...main.querySelectorAll<HTMLElement>('[data-words]')];
+    const seen: string[] = [];
+    void Promise.all([import('./stage'), fontsReady().catch(() => {})]).then(([{ startStage }]) => {
+      if (gone || !canvas.current) return;
+      try {
+        stage.current = startStage(
+          canvas.current,
+          main,
+          {
+            onFirstFrame: () => setMode('live'),
+            onLost: () => {
+              stage.current?.dispose();
+              stage.current = null;
+              setMode('flat');
+              if (life < 3) again = setTimeout(() => setLife(life + 1), 400);
             },
-            { calm, sound: sound.current, hour: hour ? Number(hour) : undefined },
-          );
-          if (process.env.NODE_ENV !== 'production')
-            (window as unknown as { machine: RunningMachine }).machine = machine.current;
-        } catch {
-          // The graphics card may only be restarting, so try once more. After that there's no
-          // 3D here, and the picture and the list still sell everything.
-          if (life === 0) again = setTimeout(() => setLife(1), 1500);
-          else setFlat(true);
-        }
-        follow();
-      },
-    );
-    addEventListener('popstate', follow);
+            onWords(words, names) {
+              blocks.forEach((el, i) => {
+                const key = `${words[i].toFixed(2)} ${names[i]}`;
+                if (seen[i] === key) return;
+                seen[i] = key;
+                el.style.setProperty('--on', words[i].toFixed(2));
+                el.style.setProperty('--name', String(names[i]));
+                el.dataset.on = String(words[i] > 0.6);
+              });
+            },
+            onTag(name, x, y) {
+              const el = tag.current;
+              if (!el) return;
+              el.style.opacity = name ? '1' : '0';
+              if (!name) return;
+              if (el.textContent !== name) el.textContent = name;
+              const half = el.offsetWidth / 2;
+              const left = Math.min(innerWidth - half - 8, Math.max(half + 8, x));
+              el.style.transform = `translate(${left - half}px, ${y}px)`;
+            },
+            onPick: go,
+            onLook: (good, card) => setLook({ good, card }),
+            onTorn(good) {
+              if (small.includes(good)) setTimeout(() => setLook({ good, card: 0 }), 550);
+              else onward(stopOf(goods[good].id) + 1, 900);
+            },
+            onCard: (good, card) => setCards((all) => put(all, good, card)),
+            onStep: (good, step) => setSteps((all) => put(all, good, step)),
+            onEnd: setEnded,
+            onSkill(which, index) {
+              setCan(which);
+              setSkill(index);
+            },
+          },
+          {
+            calm,
+            sound: noise,
+            hour: hour ? Number(hour) : undefined,
+            where: () => along(scrollY, tops.current),
+          },
+        );
+        if (wanted.current) stage.current.skill(...wanted.current);
+        if (process.env.NODE_ENV !== 'production')
+          (window as unknown as { stage: Stage }).stage = stage.current;
+      } catch {
+        // The graphics chip may only be restarting, so it gets one more try
+        setMode('flat');
+        if (life === 0) again = setTimeout(() => setLife(1), 1500);
+      }
+    });
     return () => {
       gone = true;
       clearTimeout(again);
-      removeEventListener('popstate', follow);
-      machine.current?.dispose();
-      machine.current = null;
+      stage.current?.dispose();
+      stage.current = null;
     };
-  }, [life, follow, goTo, visit]);
-
+  }, [life, go, onward]);
   useEffect(() => () => sound.current?.dispose(), []);
 
+  // By keyboard
   useEffect(() => {
-    machine.current?.pause(list);
-  }, [list]);
-
-  // By keyboard, the focus goes into what you just picked up and back to where it was
-  useEffect(() => {
-    if (!byKey.current) return;
-    if (held || place === 'stool')
-      hand.current?.querySelector<HTMLElement>('section:not([hidden]) button')?.focus();
-    else if (cameFrom.current)
-      document.querySelector<HTMLElement>(`[data-thing="${cameFrom.current}"]`)?.focus();
-    if (held) cameFrom.current = held;
-  }, [held, place, open]);
-
-  useEffect(() => {
-    if (hand.current) hand.current.scrollTop = 0;
-  }, [held, index, skill, open]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      byKey.current = true;
-      sound.current?.wake();
-      const m = machine.current;
-      if (e.key === 'Escape') {
-        if (zoom) m?.zoom(false);
-        else if (!held && m?.jammed) m.shove();
-        else goTo(null);
-        return;
-      }
-      if (list) return;
+    const sections = [...root.current!.querySelectorAll<HTMLElement>('[data-stop]')];
+    const focus = (e: FocusEvent) => {
+      const el = e.target as HTMLElement;
+      const i = sections.findIndex((section) => section.contains(el));
+      if (i < 0 || !el.matches(':focus-visible')) return;
+      if (Math.abs(along(scrollY, tops.current) - i) > 0.3) onward(i, 1);
+    };
+    const key = (e: KeyboardEvent) => {
       const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-      if (held) {
-        if (!way) return;
-        if (open) m?.card(way);
-        else m?.turn(way);
-        return;
-      }
-      if (place === 'stool') return;
-      if (e.key.length === 1 && m?.press(e.key.toUpperCase())) return;
-      const move = way ?? { ArrowUp: -4, ArrowDown: 4 }[e.key];
-      if (move) {
-        e.preventDefault();
-        const all = [...document.querySelectorAll<HTMLElement>('[data-thing]')];
-        const at = all.indexOf(document.activeElement as HTMLElement);
-        all[at < 0 ? 0 : Math.min(all.length - 1, Math.max(0, at + move))].focus();
-        return;
-      }
-      if ((e.key === ' ' || e.key === 'Enter') && m?.nudge()) e.preventDefault();
-      else if (e.key === ' ' && document.activeElement === document.body) m?.shove();
+      if (!way || e.metaKey || e.ctrlKey || e.altKey || box.current?.open) return;
+      const kind = stops[Math.round(along(scrollY, tops.current))]?.kind;
+      if (kind === 'open') stage.current?.card(way);
+      else if (kind === 'sealed') stage.current?.flip();
     };
-    const onPoint = () => {
-      byKey.current = false;
-    };
-    addEventListener('keydown', onKey);
-    addEventListener('pointerdown', onPoint);
+    const main = root.current!;
+    main.addEventListener('focusin', focus);
+    addEventListener('keydown', key);
     return () => {
-      removeEventListener('keydown', onKey);
-      removeEventListener('pointerdown', onPoint);
+      main.removeEventListener('focusin', focus);
+      removeEventListener('keydown', key);
     };
-  }, [goTo, held, list, open, place, zoom]);
+  }, [onward]);
 
-  const buy = (id: string, code: string) => {
-    if (machine.current) machine.current.order(code);
-    else goTo(id);
-  };
+  // A picture on its own, as large as fits
+  useEffect(() => {
+    const el = box.current!;
+    if (look && !el.open) {
+      el.showModal();
+      el.focus();
+    }
+    // The page behind it stays where it is
+    const still = (e: WheelEvent) => {
+      e.stopPropagation();
+      if (el.scrollHeight <= el.clientHeight + 1) e.preventDefault();
+    };
+    el.addEventListener('wheel', still, { passive: false });
+    return () => el.removeEventListener('wheel', still);
+  }, [look]);
 
-  const flatOpen = flat && held !== null;
-  const act = {
-    open: () => (machine.current ? machine.current.open() : setOpen(true)),
-    turn: () => machine.current?.turn(),
-    down: () => (machine.current ? machine.current.putDown() : goTo(null)),
-    next: () => {
-      const good = goods.find((g) => g.id === held);
-      if (machine.current) machine.current.card(1);
-      else if (good) {
-        setIndex((i) => (i + 1) % good.inside.length);
-        setStep(0);
-      }
-    },
-    work: () => {
-      const steps = goods.find((g) => g.id === held)?.inside[index]?.steps;
-      if (machine.current) machine.current.work();
-      else if (steps) setStep((n) => (n + 1) % steps.length);
-    },
-    beep: () => {
-      sound.current?.wake();
-      sound.current?.checkedIn();
-    },
+  const act = (what: () => void) => () => {
+    sound.current?.wake();
+    what();
   };
-  const flatCard = flatOpen && open ? goods.find((g) => g.id === held)?.inside[index] : null;
+  const turnCard = (good: number) => {
+    if (stage.current) stage.current.card(1);
+    else setCards((all) => put(all, good, (all[good] + 1) % goods[good].inside.length));
+  };
+  const work = (good: number, count: number) => {
+    if (stage.current) stage.current.work();
+    else setSteps((all) => put(all, good, (all[good] + 1) % count));
+  };
+  const pickSkill = (which: number, index: number) => {
+    setCan(which);
+    setSkill(index);
+    stage.current?.skill(which, index);
+  };
+  const chosen = cans[can].skills[skill];
+  const shown = look && {
+    ...look,
+    thing: goods[look.good],
+    picture: goods[look.good].inside[look.card],
+  };
+  const here = keyOf(at);
 
   return (
-    <div
-      className={s.page}
-      data-held={held ? '' : undefined}
-      data-zoom={zoom ? '' : undefined}
-      data-flat={flat ? '' : undefined}
-      data-list={list ? '' : undefined}
-      data-drop={dropping ? '' : undefined}
-      data-place={place}
-    >
-      <h1 className={s.unseen}>Oakar Oo, backend developer in Bangkok</h1>
-      <div
-        className={s.poster}
-        data-gone={drawn ? '' : undefined}
-        aria-hidden="true"
-        onClick={() => flat && goTo(held ? null : 'list')}
-      />
-      <canvas
-        key={life}
-        ref={canvas}
-        className={s.canvas}
-        data-on={drawn ? '' : undefined}
-        aria-hidden="true"
-      />
+    <main ref={root} className={s.page} data-mode={mode} onClick={follow}>
+      <canvas key={life} ref={canvas} className={s.canvas} aria-hidden="true" />
 
-      <nav className={s.top} aria-label="Main">
-        <button type="button" aria-expanded={list} onClick={() => goTo(list ? null : 'list')}>
-          {list ? 'Close' : 'Full list'}
-        </button>
+      <header className={s.top} data-over={at === stops.length}>
+        <a href="#top" className={s.me} data-on={at > 0}>
+          Oakar Oo
+        </a>
+        <nav aria-label="Main">
+          <a href="#about">About</a>
+          <a href="/resume">Resume</a>
+          <a href="#contact">Contact</a>
+        </nav>
         <button
           type="button"
-          aria-current={place === 'stool' || undefined}
-          onClick={() => goTo(place === 'stool' ? null : 'about')}
+          aria-pressed={noisy}
+          aria-label="Sound"
+          onClick={() => {
+            sound.current?.set(!noisy);
+            setNoisy(!noisy);
+          }}
         >
-          About me
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M4 9v6h4l6 5V4L8 9z" fill="currentColor" />
+            <path
+              d={
+                noisy
+                  ? 'M17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12'
+                  : 'M17 9.5l5 5M22 9.5l-5 5'
+              }
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
         </button>
-        <a href="/resume">Resume</a>
-        <button type="button" onClick={() => goTo('say-hi')}>
-          Contact
-        </button>
-      </nav>
+      </header>
 
-      <nav className={s.unseen} aria-label="In the machine">
-        {stock.map((thing) => (
-          <button
-            key={thing.id}
-            type="button"
-            data-thing={thing.id}
-            tabIndex={held || list || place === 'stool' ? -1 : 0}
-            onClick={() => buy(thing.id, thing.code)}
-            onFocus={() => byKey.current && machine.current?.point(thing.code)}
-            onBlur={() => machine.current?.point(null)}
+      <Stop i={0} art={<div className={s.poster} aria-hidden="true" />}>
+        <h1>Oakar Oo</h1>
+        <p className={s.lead}>
+          Backend developer in Bangkok, looking for an internship from June 2027.
+        </p>
+        <p className={s.more}>
+          Every packet in this machine is something I made, and the cans are what I made it with.
+        </p>
+        <div className={s.act}>
+          <a href={`#${goods[big[0]].id}`} data-main>
+            See the projects
+          </a>
+          <a href="mailto:me@oakar.dev">me@oakar.dev</a>
+          <a href="https://github.com/Mykal-Steele">GitHub</a>
+        </div>
+      </Stop>
+
+      {big.map((i, k) => {
+        const good = goods[i];
+        const card = good.inside[cards[i]];
+        const step = steps[i];
+        const count = good.inside.length;
+        const stop = 1 + k * 2;
+        return [
+          <Stop key={good.id} i={stop} art={<Label good={good} />}>
+            <h2>{good.name}</h2>
+            <p className={s.lead}>{good.what}</p>
+            <div className={s.act}>
+              <button type="button" data-main onClick={act(() => onward(stop + 1, 1000))}>
+                Tear it open
+              </button>
+              <button type="button" className={s.live} onClick={act(() => stage.current?.flip())}>
+                Turn it over
+              </button>
+            </div>
+            <div className={s.unseen}>
+              <p>
+                Made with {good.stack.join(', ')}.{' '}
+                {good.facts.map(([name, value]) => `${name}: ${value}.`).join(' ')}{' '}
+                {good.note && `${good.note.head}: ${good.note.text}`}
+              </p>
+            </div>
+          </Stop>,
+          <Stop
+            key={`${good.id}-open`}
+            i={stop + 1}
+            art={flat && <FlatCard key={card.alt} card={card} step={step} />}
           >
-            {`${thing.code}, ${thing.name}`}
-          </button>
+            <p className={s.name} aria-hidden="true">
+              {good.name}
+            </p>
+            <div aria-live="polite">
+              <p className={s.lead}>{card.told?.[step - 1] || card.text}</p>
+              <p className={s.unseen}>Picture: {card.alt}</p>
+            </div>
+            <div className={s.act}>
+              {card.steps && (
+                <button type="button" data-main onClick={act(() => work(i, card.steps!.length))}>
+                  {card.steps[step]}
+                </button>
+              )}
+              {count > 1 && (
+                <button
+                  type="button"
+                  data-main={card.steps ? undefined : ''}
+                  onClick={act(() => turnCard(i))}
+                >
+                  Next picture, {cards[i] + 1} of {count}
+                </button>
+              )}
+              {ended === i && !flat && (
+                <button
+                  type="button"
+                  onClick={act(() => {
+                    setEnded(-1);
+                    stage.current?.again();
+                  })}
+                >
+                  Play again
+                </button>
+              )}
+              {card.src && (
+                <button type="button" onClick={() => setLook({ good: i, card: cards[i] })}>
+                  Make it bigger
+                </button>
+              )}
+              {good.id === 'nfc-attendance' && (
+                <button type="button" onClick={act(() => sound.current?.checkedIn())}>
+                  Hear the beeps
+                </button>
+              )}
+            </div>
+            <Links good={good} />
+          </Stop>,
+        ];
+      })}
+
+      <Stop i={SMALL}>
+        <h2 className={s.unseen}>Small ones</h2>
+        <ul className={s.four}>
+          {small.map((i) => {
+            const good = goods[i];
+            return (
+              <li key={good.id} id={good.id}>
+                <Label good={good} />
+                <h3>{good.name}</h3>
+                <p>{good.what}</p>
+                <div>
+                  <button
+                    type="button"
+                    aria-label={`Open ${good.name}`}
+                    onClick={act(() =>
+                      stage.current ? stage.current.rip(i) : setLook({ good: i, card: 0 }),
+                    )}
+                  >
+                    Open it
+                  </button>
+                  <Links good={good} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </Stop>
+
+      <Stop i={CANS}>
+        <h2 className={s.unseen}>Skills</h2>
+        <div className={s.cans}>
+          {cans.map((group, k) => (
+            <div key={group.id} data-on={k === can}>
+              <h3>
+                <button type="button" onClick={() => pickSkill(k, 0)}>
+                  {group.name}
+                </button>
+              </h3>
+              <ul>
+                {group.skills.map((x, i) => (
+                  <li key={x.id}>
+                    <button
+                      type="button"
+                      aria-pressed={k === can && i === skill}
+                      onClick={act(() => pickSkill(k, i))}
+                    >
+                      {x.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <div className={s.about} aria-live="polite">
+          <p className={s.name}>{chosen.name}</p>
+          <p className={s.lead}>{skillNotes[chosen.id]}</p>
+          {chosen.usedIn.length > 0 && (
+            <p className={s.links}>
+              {chosen.usedIn.map((good) => (
+                <a key={good.id} href={`#${good.id}`}>
+                  {good.name}
+                </a>
+              ))}
+            </p>
+          )}
+        </div>
+      </Stop>
+
+      <Reading />
+
+      <nav className={s.keys} aria-label="In the machine" data-on={at > 0 && at < stops.length}>
+        {keys.map(({ code, name, id }, i) => (
+          <a key={id} href={`#${id}`} aria-current={i === here || undefined}>
+            <b aria-hidden="true">{code}</b>
+            <span>{name}</span>
+          </a>
         ))}
       </nav>
-
       <div ref={tag} className={s.tag} aria-hidden="true" />
-      <p className={s.under}>
-        Backend developer, Bangkok
-        <br />
-        Internship from June 2027
-      </p>
 
-      {flatCard && <FlatCard key={flatCard.alt} card={flatCard} step={step} />}
-
-      <main ref={hand} className={s.hand} data-on={held || place === 'stool' ? '' : undefined}>
-        {goods.map((good) => (
-          <section key={good.id} hidden={held !== good.id} aria-label={good.name}>
-            <Packet
-              good={good}
-              open={open && held === good.id}
-              index={index}
-              step={step}
-              zoom={zoom}
-              act={act}
-            />
-          </section>
-        ))}
-        {cans.map((can) => (
-          <section key={can.id} hidden={held !== can.id} aria-label={can.name}>
-            <CanWords
-              can={can}
-              index={held === can.id ? skill : 0}
-              pick={(i) => (machine.current ? machine.current.skill(i) : setSkill(i))}
-              down={act.down}
-              show={goTo}
-            />
-          </section>
-        ))}
-        <section hidden={held !== 'say-hi'} aria-label="Contact">
-          <Contact down={act.down} />
-        </section>
-        <section hidden={held !== null || place !== 'stool'} aria-label="About me">
-          <About up={() => goTo(null)} />
-        </section>
-      </main>
-
-      {zoom && (
-        <button type="button" className={s.smaller} onClick={() => machine.current?.zoom(false)}>
-          Back to the words
-        </button>
-      )}
-
-      <FullList shown={list} show={goTo} />
-
-      <button
-        type="button"
-        className={s.sound}
-        aria-pressed={noisy}
-        onClick={() => {
-          sound.current?.set(!noisy);
-          setNoisy(!noisy);
-        }}
+      <dialog
+        ref={box}
+        className={s.dialog}
+        tabIndex={-1}
+        aria-label={shown ? shown.thing.name : undefined}
+        onClose={() => setLook(null)}
+        onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
       >
-        {noisy ? 'Sound on' : 'Sound off'}
-      </button>
-    </div>
+        {shown && (
+          <>
+            {shown.picture && <FlatCard card={shown.picture} step={0} />}
+            <div>
+              <h2>{shown.thing.name}</h2>
+              <p>{shown.picture?.text ?? shown.thing.empty}</p>
+              <Links good={shown.thing} />
+            </div>
+            <button type="button" onClick={() => box.current?.close()}>
+              Close
+            </button>
+          </>
+        )}
+      </dialog>
+    </main>
   );
 }
