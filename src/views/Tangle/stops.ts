@@ -1,4 +1,5 @@
 import { portfolioData } from '@/views/Portfolio/data/portfolio';
+import { certificates, community, jobs, smaller, type Fact } from '@/views/facts/facts';
 import type { DrawingName } from './drawings';
 
 export interface Slide {
@@ -28,6 +29,8 @@ export interface Stop {
   story?: Part[];
   stack?: string[];
   links?: { label: string; href: string }[];
+  // Shown on the lit wall, once the wires are out of the way
+  list?: Fact[];
 }
 
 const stackOf = (id: string) => portfolioData.projects.find((p) => p.id === id)?.stack ?? [];
@@ -40,8 +43,8 @@ export const stops: Stop[] = [
     name: 'Oakar',
     title: "I'm Oakar\u00a0Oo. I\u00a0build\u00a0backends.",
     lines: [
-      "Turn the wires. Everything else I've made is in there too.",
-      'Computer Science at KMUTT in Bangkok, third year. Free for an internship from June 2027: backend, infra or DevOps.',
+      'Third-year Computer Science at KMUTT in Bangkok, and software engineer intern at Issa Compass. From June 2027 I want the next internship, in backend, infra or DevOps.',
+      'Drag the wires to turn them. Each drawing is something I made.',
     ],
     shadow: 'The shadow of the wires spells oakar.',
   },
@@ -51,7 +54,7 @@ export const stops: Stop[] = [
     name: 'Check-in box',
     title: 'The check-in box',
     lines: [
-      "Tap your student card, hear two happy beeps, you're checked in. We came 2nd at the KMUTT SIT IoT Hackathon in January 2026.",
+      "You tap your student card on it and you're checked in to the class. It came 2nd at the KMUTT SIT IoT Hackathon in January 2026.",
     ],
     shadow: 'The shadow of a box with a slanted lid, and a card about to touch it.',
     open: 'See the real one',
@@ -81,7 +84,7 @@ export const stops: Stop[] = [
       },
       {
         slide: 2,
-        text: "It has four sounds, so you know what happened without looking: two rising beeps for yes, a strict double beep for no, a sad low one when there's no network, and one ping for a card it's never met. A new card isn't turned away. The box shows a QR code and you sign up at the door.",
+        text: "It has four sounds, so you know what happened without looking: two rising beeps for yes, a double beep for no, a low one when there's no network, and one ping for a new card. A new card isn't turned away. The box shows a QR code and you sign up at the door.",
       },
     ],
     stack: stackOf('nfc-attendance'),
@@ -95,26 +98,25 @@ export const stops: Stop[] = [
     name: 'Adorio',
     title: 'Adorio',
     lines: [
-      'The place all my small apps live, this page too. I build it, host it and move it. This is its fifth home in two years.',
+      "The site you're on, and the small apps that live on it. I build it, host it and deploy it myself. It has had five hosts since February 2025.",
     ],
     shadow: 'The shadow of a small house on the back of a truck, its chimney still smoking.',
-    open: "See who's home",
+    open: 'See the apps on it',
     slides: [
-      pic('social/cover', 'The social feed, with posts pinned to a wall like taped cards'),
       pic('coding-challenges/cover', 'A coding problem open in the editor'),
       pic('adorio/cover', 'The old home page, dressed up as a code editor'),
     ],
     story: [
       {
         slide: 0,
-        text: 'I kept building small apps and wanted them under one roof: a social feed for my classmates, coding practice, a place to drop a file and get a link. About 5 people use it regularly, and about 20 did when my class was on it.',
+        text: "I kept building small apps and wanted them under one domain, deployed automatically. There's a social feed for my classmates, coding practice, and Hosting, where you upload a file and get a link that counts its views. About 5 people use it regularly, and about 20 did when my class was on it.",
       },
       {
-        slide: 1,
+        slide: 0,
         text: "The hard part was the code runner. I had to design it so running it 24/7 doesn't make me go bankrupt lol, and find a way to make it work cheap.",
       },
       {
-        slide: 2,
+        slide: 1,
         text: 'It started on Render in February 2025, then DigitalOcean, then Azure. I kept a free copy on Northflank just in case. Then my Azure access ended, and the free copy ran everything. That backup ended up mattering more than I planned. Since December 2026 it lives on Google Cloud.',
       },
       {
@@ -125,6 +127,7 @@ export const stops: Stop[] = [
     links: [
       { label: 'Social', href: '/social' },
       { label: 'Coding', href: '/coding' },
+      { label: 'Hosting', href: '/hosting' },
       { label: 'Code', href: 'https://github.com/Mykal-Steele/Adorio' },
     ],
   },
@@ -134,7 +137,7 @@ export const stops: Stop[] = [
     name: 'CogniMax',
     title: 'CogniMax',
     lines: [
-      'A chess engine that guesses what someone at your rating will do next, then plays the move that works on them. For a moment it looked stronger than Stockfish. Then I looked at the clocks.',
+      'A chess engine that predicts what a player at your rating is likely to do, and plays the move that works best against that. It was my research internship at the IC2 Lab at KMUTT.',
     ],
     shadow: 'The shadow of a chess knight, with an arrow for its next move.',
     open: 'See how it did',
@@ -144,13 +147,13 @@ export const stops: Stop[] = [
     story: [
       {
         slide: 0,
-        text: "My summer research at the IC2 Lab at KMUTT. Engines like Stockfish assume you always find the best reply. Most people don't, so games drag on. Both engines beat them nearly every time. I wanted to know who gets it over with.",
+        text: "Engines like Stockfish assume you always find the best reply. Most people don't, so games drag on. Both engines win nearly every game, so what I measured is how many moves they need.",
       },
       {
-        text: "Mine finished sooner, so it looked like a win. But it had been taking about 4.4 seconds for a move, and Stockfish took 0.03. Give them the same time and Stockfish wins at least as fast. That's the result.",
+        text: 'Over 4,120 games mine needed 22 moves and Stockfish 27. But mine also took about 4.4 seconds a move, and Stockfish took 0.03. With the same time, Stockfish wins at least as fast.',
       },
       {
-        text: 'What I learned is to write everything down so anyone can redo it, and to have a clear goal before running anything. I play at around 1100 myself.',
+        text: 'What I learned is to document everything so it can be reproduced, and to write a clear hypothesis before running anything. I play at around 1100 myself.',
       },
     ],
     stack: stackOf('cognimax'),
@@ -185,7 +188,7 @@ export const stops: Stop[] = [
       },
       {
         slide: 2,
-        text: "The hard part was how much there is to read. At first I kept patching problems, like old topics coming back and the bot repeating itself. I should have designed the data handling first. One day it even decided 'lol' was banned and answered my friends like a formal letter.",
+        text: "The hard part was how much there is to read. At first I kept patching problems, like old topics coming back and the bot repeating itself. I should have designed the data handling first. It also once made up its own rule that 'lol' was banned, and answered my friends like a formal letter.",
       },
     ],
     stack: stackOf('chronochunk'),
@@ -197,7 +200,7 @@ export const stops: Stop[] = [
     name: 'Coding Challenges',
     title: 'Coding Challenges',
     lines: [
-      'Practice problems I wrote for the first-year Java class I mentored. On Azure the machine that ran their code slept until somebody opened a problem, because awake it cost me $60 a month.',
+      'Practice problems I wrote for the first-year Java class I mentored. You solve them in the browser and your code is checked right away.',
     ],
     shadow: 'The shadow of a computer with its eyes closed, snoring.',
     open: 'See a problem',
@@ -210,7 +213,7 @@ export const stops: Stop[] = [
         text: 'They liked that the problems matched what they had just learned and what was on their quizzes, instead of broad LeetCode questions.',
       },
       {
-        text: 'Waking up took about 24 seconds, and after 30 minutes it went back to sleep. That took the bill from about $60 a month to about $6.',
+        text: 'Java and Python need a server to run on, and mine cost about $60 a month sitting idle on Azure. So I made it start when someone opened a problem and turn off after 30 minutes without a run. That took it to about $6.',
       },
     ],
     stack: stackOf('coding-challenges'),
@@ -222,18 +225,18 @@ export const stops: Stop[] = [
     name: 'Smart City wallet',
     title: 'Smart City wallet',
     lines: [
-      'More than 50 of us built a city as one class project. My team of three built its money: wallets, transfers, and real PromptPay top-ups.',
+      'The money part of a smart city app that my class of more than 50 built together. I led the team of three. You top up with a real PromptPay QR code, send money to people, and pay for things like the metro.',
     ],
     shadow: 'The shadow of a wallet with a banknote and a baht coin.',
-    open: 'See the money',
+    open: 'See the wallet',
     slides: [pic('smartcity-financial/top-up', 'The top-up screen, with a choice of amounts')],
     story: [
       {
         slide: 0,
-        text: 'You could scan a real QR code from the bank and pay for the metro with it. I led the team and wrote most of the wallet and bank code.',
+        text: 'I built the wallet, the transfers and the connection to SCB, the bank, on the backend, and the pages for them on the frontend. My teammates built the metro and insurance card parts.',
       },
       {
-        text: 'If two payments land at the same moment, reading a balance and writing it back can lose one of them. So the database does the adding and subtracting itself. A new user and their wallet are made together or not at all.',
+        text: 'Every balance change happens inside the database, so two transfers at the same moment can’t overwrite each other. A user and their wallet are created together or not at all.',
       },
       {
         text: "The hard part was the bank's API. I read all their docs and wrote a lot of tests just to understand the flow from 0 to 100. The class site is offline now, so there's no demo.",
@@ -248,7 +251,7 @@ export const stops: Stop[] = [
     name: 'create-adorex',
     title: 'create-adorex',
     lines: [
-      'Type npm create adorex and your backend project exists. About 30 to 40 students started their class projects with it.',
+      'Type npm create adorex and you have a backend project, with Express, TypeScript, Prisma and SQLite. About 30 to 40 students started their class projects with it.',
     ],
     shadow:
       'The shadow of an open parcel with a command line on the front and a file sticking out.',
@@ -272,7 +275,7 @@ export const stops: Stop[] = [
     name: 'Uniloom',
     title: 'Uniloom',
     lines: [
-      "What I'm building now, with friends. People plan small pieces of work and sign them off, and coding agents do the typing.",
+      "What I'm building now, with friends. It's a work tracker for coding agents: people plan the work and sign it off, and the agents write the code.",
     ],
     shadow: 'The shadow of threads woven over and under each other.',
     open: 'See it',
@@ -287,33 +290,98 @@ export const stops: Stop[] = [
       },
     ],
     stack: stackOf('uniloom'),
+    links: [
+      { label: 'Website', href: 'https://loom.psstee.me/' },
+      { label: 'Code', href: 'https://github.com/unishare-oss/uniloom' },
+    ],
+  },
+  {
+    id: 'social',
+    drawing: 'feed',
+    name: 'Social',
+    title: 'Social',
+    lines: [
+      'A feed for me and my classmates, with photos, likes and reply threads. It was the first app on this site, in February 2025.',
+    ],
+    shadow: 'The shadow of two cards pinned to a wall, one with a photo and one with a heart.',
+    open: 'See the feed',
+    slides: [pic('social/cover', 'The social feed, with posts pinned to a wall like taped cards')],
+    story: [
+      {
+        slide: 0,
+        text: 'Infinite scroll was a pain. Posts showed up twice, and every new page shuffled the images into different columns.',
+      },
+      {
+        text: "The first page came from the server and didn't match what the browser fetched next, that's where the doubles came from. And I gave each post a fixed column, so nothing jumps any more.",
+      },
+    ],
+    stack: stackOf('social'),
+    links: [{ label: 'Open it', href: '/social' }],
+  },
+  {
+    id: 'smaller-things',
+    drawing: 'camera',
+    name: 'Smaller things',
+    title: 'Smaller things',
+    lines: [
+      'Our first mobile app, a phone that works as a webcam, two games, and a few tools I made for my own classes.',
+    ],
+    shadow: 'The shadow of a phone, with its camera picture showing up on a laptop.',
+    open: 'See all seven',
+    list: smaller,
   },
   {
     id: 'taught',
     drawing: 'board',
-    name: 'Teaching',
-    title: 'Then I went back and taught it.',
+    name: 'Mentoring',
+    title: 'Mentoring',
     lines: [
       'Uni started us with Java. Two years later I got to teach it back as a mentor to 18 first-years. The ones who were stuck at the start were writing their own code by the end.',
-      'Before that I mentored the web dev class and graded all 60 or so students at their final hackathon.',
+      'Before that I mentored the web dev class and graded all of the roughly 60 students at their final hackathon.',
     ],
     shadow: 'The shadow of a small figure pointing at a blackboard.',
   },
   {
+    id: 'work',
+    drawing: 'compass',
+    name: 'Work',
+    title: 'Work',
+    lines: [
+      "Since December 2026 I'm a software engineer intern at Issa Compass, a visa services platform. I ship features and fixes, build backend APIs, and fix concurrency bugs in production.",
+    ],
+    shadow: 'The shadow of a compass with its needle.',
+    open: 'See everything before it',
+    list: jobs,
+  },
+  {
+    id: 'certificates',
+    drawing: 'medal',
+    name: 'Certificates',
+    title: 'Certificates',
+    lines: [
+      'Seven of them, from ISC2, Google, the University of Helsinki, Meta, Microsoft and EF SET. The newest one is Certified in Cybersecurity, from ISC2.',
+    ],
+    shadow: 'The shadow of a medal with a star and two ribbons.',
+    open: 'See all of them',
+    list: [...certificates, ...community.filter((x) => !x.name.startsWith('Microsoft'))],
+  },
+  {
     id: 'skills',
     drawing: 'comb',
-    name: 'What I use',
-    title: "Combed out, it's this.",
-    lines: ['The longer the wire, the more of my projects run on it. Go on, strum them.'],
+    name: 'Skills',
+    title: 'What I work with',
+    lines: [
+      'One wire for each. The longer it is, the more of my projects use it. Press a name for how I learned it.',
+    ],
     shadow: 'The wires hang straight and side by side, one for each thing I work with.',
   },
   {
     id: 'say-hi',
     drawing: 'hi',
     name: 'Say hi',
-    title: "That's the whole tangle.",
+    title: "I'm looking for an internship",
     lines: [
-      "I'm in my third year of computer science at KMUTT in Bangkok, and interning at Issa Compass now. From June 2027 I'm looking for the next internship, in backend, infra or DevOps. I don't mind any country if I can work remote.",
+      "From June 2027, in backend, infra or DevOps. I don't mind any country if I can work remote. A startup where I can learn a lot sounds great.",
     ],
     shadow: 'The shadow says hi, with a smile under it.',
     links: [

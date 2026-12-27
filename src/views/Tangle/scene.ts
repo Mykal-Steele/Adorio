@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { drawings, FIELD } from './drawings';
+import { parted, Ring, springs } from './hang';
 import type { Stop } from './stops';
 import { strokesOf } from './stroke';
 import { shadowVertex, shadowFragment, wallVertex, wallFragment } from './shaders';
@@ -92,6 +93,7 @@ export class TangleScene {
 
   private turn: Turn;
   private wheel = new Wheel();
+  private ring: Ring;
   private current = -1;
   private flash = 0;
   private lift = 0;
@@ -131,6 +133,7 @@ export class TangleScene {
   ) {
     this.wires = uses.length;
     this.turn = new Turn(stops.length);
+    this.ring = new Ring(this.wires);
     this.maxUses = Math.max(1, ...uses);
     this.combIndex = stops.findIndex((s) => s.drawing === 'comb');
     const total = this.wires * POINTS;
@@ -395,7 +398,7 @@ export class TangleScene {
             const [x, y] = stroke.at((stroke.length * (part + t)) / stroke.wires);
             let wander = 0;
             this.wobble[wire].forEach(([a, b, f], o) => {
-              wander += Math.sin(t * (2.6 + o * 3.4) * f + a + k * b) / (1 + o * 0.55);
+              wander += Math.sin(t * (2.2 + o * 2.1) * f + a + k * b) / (1 + o * 0.8);
             });
             put(
               k,
@@ -403,7 +406,7 @@ export class TangleScene {
               i,
               spot.x + (x - FIELD.midX) * size,
               spot.y - (y - FIELD.midY) * size,
-              base + wander * (this.tall ? 0.036 : 0.038),
+              base + wander * (this.tall ? 0.04 : 0.044),
             );
           }
         }
@@ -585,6 +588,7 @@ export class TangleScene {
       const near = Math.max(0, 1 - Math.abs(i - centre) / (POINTS * 0.5));
       this.vel[(row * POINTS + i) * 3 + 1] -= near * near * 2.6 * strength;
     }
+    this.ring.pluck(row);
     this.events.onPluck(row, strength);
   }
 
@@ -618,7 +622,7 @@ export class TangleScene {
     // One small turn by itself, so it's clear the thing turns
     if (!this.hint && time > 3.4 && !this.still) {
       this.hint = 1;
-      if (this.turn.index === 0 && !this.drag) this.turn.spin += 2.6;
+      if (this.turn.index === 0 && !this.drag) this.turn.spin += 1.7;
     }
 
     const { near } = this.turn;
@@ -631,7 +635,7 @@ export class TangleScene {
       this.current = near;
       this.events.onStop(near);
     }
-    for (let n = 0; n < parts; n++) this.moveWires(part, time);
+    for (let n = 0; n < parts; n++) this.moveWires(part);
     this.shapeWires();
     this.light(near);
 
@@ -656,7 +660,7 @@ export class TangleScene {
     }
   }
 
-  private moveWires(dt: number, time: number) {
+  private moveWires(dt: number) {
     const { pos, vel, turn } = this;
     const { along: gone, way } = turn;
     const blend = THREE.MathUtils.smoothstep(gone, 0.28, 0.72);
@@ -668,9 +672,7 @@ export class TangleScene {
     const cb = Math.cos(way * (gone - 1) * STEP) * blend;
     const sb = Math.sin(way * (gone - 1) * STEP) * blend;
     const combed = 1 - clamp(turn.away(this.combIndex) * 3, 0, 1);
-    const stiff = this.still ? 400 : 62 + combed * 900;
-    const damp = this.still ? 40 : 8.5 - combed * 4.3;
-    const sway = this.still ? 0 : Math.sin(time * 0.7) * 0.006 * (1 - combed);
+    this.ring.step(dt);
     const up = this.lift * this.lift * (this.tall ? 7 : 5.4);
     const { heart } = this.layout;
     const row = this.combLine(this.soloWire);
@@ -681,35 +683,32 @@ export class TangleScene {
     const d = this.ray.ray.direction;
     const touch = !this.still && combed < 0.5 && this.lift < 0.3;
 
+    let stiff = 400;
+    let damp = 40;
     for (let i = 0; i < pos.length; i += 3) {
-      const chosen = Math.floor(i / 3 / POINTS) === this.soloWire;
+      const wire = Math.floor(i / 3 / POINTS);
+      if (!this.still && i % (POINTS * 3) === 0)
+        ({ stiff, damp } = springs(combed, this.ring.of(wire)));
+      const chosen = wire === this.soloWire;
       const own = chosen ? middle : this.solo * 7;
       const over = chosen ? across : 0;
-      const x = a[i] * ca + a[i + 2] * sa + b[i] * cb + b[i + 2] * sb;
-      const y = a[i + 1] + (b[i + 1] - a[i + 1]) * blend;
-      const z = a[i + 2] * ca - a[i] * sa + b[i + 2] * cb - b[i] * sb;
-      let fx = (x + sway * y + over - pos[i]) * stiff - vel[i] * damp;
-      let fy = (y + up + own - pos[i + 1]) * stiff - vel[i + 1] * damp;
-      let fz = (z - pos[i + 2]) * stiff - vel[i + 2] * damp;
+      let x = a[i] * ca + a[i + 2] * sa + b[i] * cb + b[i + 2] * sb;
+      let y = a[i + 1] + (b[i + 1] - a[i + 1]) * blend;
+      let z = a[i + 2] * ca - a[i] * sa + b[i + 2] * cb - b[i] * sb;
       if (touch) {
-        const px = pos[i] + heart.x - o.x;
-        const py = pos[i + 1] + heart.y - o.y;
-        const pz = pos[i + 2] + heart.z - o.z;
+        // How far its place is from the line the pointer looks along
+        const px = x + heart.x - o.x;
+        const py = y + heart.y - o.y;
+        const pz = z + heart.z - o.z;
         const along = px * d.x + py * d.y + pz * d.z;
-        const ex = px - d.x * along;
-        const ey = py - d.y * along;
-        const ez = pz - d.z * along;
-        const far = ex * ex + ey * ey + ez * ez;
-        if (far < 0.1) {
-          const push = ((1 - far / 0.1) * 34) / Math.sqrt(far + 0.004);
-          fx += ex * push;
-          fy += ey * push;
-          fz += ez * push;
-        }
+        const [mx, my, mz] = parted(px - d.x * along, py - d.y * along, pz - d.z * along);
+        x += mx;
+        y += my;
+        z += mz;
       }
-      vel[i] += fx * dt;
-      vel[i + 1] += fy * dt;
-      vel[i + 2] += fz * dt;
+      vel[i] += ((x + over - pos[i]) * stiff - vel[i] * damp) * dt;
+      vel[i + 1] += ((y + up + own - pos[i + 1]) * stiff - vel[i + 1] * damp) * dt;
+      vel[i + 2] += ((z - pos[i + 2]) * stiff - vel[i + 2] * damp) * dt;
       pos[i] += vel[i] * dt;
       pos[i + 1] += vel[i + 1] * dt;
       pos[i + 2] += vel[i + 2] * dt;

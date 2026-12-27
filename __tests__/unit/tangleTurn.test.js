@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { STEP, Turn, Wheel } from '../../src/views/Tangle/turn.ts';
+import { swiped, STEP, Turn, Wheel } from '../../src/views/Tangle/turn.ts';
 
 const settle = (turn, seconds = 4) => {
   const seen = new Set();
@@ -149,5 +149,39 @@ describe('scrolling', () => {
 
   it('ignores a touch too light to mean anything', () => {
     expect(scroll(new Wheel(), 1000, 20, 100)).toBe(0);
+  });
+});
+
+describe('swiped', () => {
+  it('goes one on for a finger that moves up, and one back for down', () => {
+    expect(swiped(0, -200)).toBe(1);
+    expect(swiped(10, -45)).toBe(1);
+    expect(swiped(-20, 120)).toBe(-1);
+  });
+  it('leaves a sideways pull to the wires', () => {
+    expect(swiped(200, -40)).toBe(0);
+    expect(swiped(-90, 80)).toBe(0);
+  });
+  it('takes a small slip for a tap', () => {
+    expect(swiped(0, -20)).toBe(0);
+    expect(swiped(3, 12)).toBe(0);
+  });
+});
+
+describe('a quick swipe across a phone', () => {
+  const swipe = (px, ms) => {
+    const turn = new Turn(6);
+    turn.grab();
+    for (let i = 0; i < 12; i++) turn.drag((px / 12 / 242) * STEP, ms / 12 / 1000);
+    turn.release();
+    return turn.index;
+  };
+  it('turns to the next drawing, also when the finger goes nearly the whole width', () => {
+    expect(swipe(120, 200)).toBe(1);
+    expect(swipe(270, 300)).toBe(1);
+    expect(swipe(300, 180)).toBe(1);
+  });
+  it('still goes on to the second one for a pull that really gets there', () => {
+    expect(swipe(400, 900)).toBe(2);
   });
 });

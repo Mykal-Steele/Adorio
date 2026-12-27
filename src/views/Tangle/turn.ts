@@ -18,6 +18,8 @@ export class Turn {
   private onward = 1;
   // 1 while a hand holds it: every drawing then catches a little before it lets go
   private grip = 0;
+  // Drawings that went by in this one pull
+  private passed = 0;
 
   constructor(
     private count: number,
@@ -64,12 +66,14 @@ export class Turn {
       this.angle -= this.way * STEP;
       this.from = this.to;
       this.to = this.beside(this.way);
+      this.passed++;
     }
   }
 
   grab() {
     this.held = true;
     this.spin = 0;
+    this.passed = 0;
   }
 
   drag(by: number, dt: number) {
@@ -85,9 +89,9 @@ export class Turn {
   release() {
     this.held = false;
     // A flick helps a short pull along, but never past the drawing you're looking at
-    const flick = clamp(this.spin * 0.16, -STEP / 4, STEP / 4);
+    const flick = this.passed ? 0 : clamp(this.spin * 0.16, -STEP / 4, STEP / 4);
     const u = (this.angle + flick) / (this.way * STEP);
-    this.goal = u > 0.3 ? this.to : this.from;
+    this.goal = u > (this.passed ? 0.5 : 0.3) ? this.to : this.from;
   }
 
   go(index: number, jump = false) {
@@ -151,4 +155,9 @@ export class Wheel {
     this.since = now;
     return way;
   }
+}
+
+// Which way a finger wants to go: 1 for up and on, -1 for down and back, 0 for anything else
+export function swiped(dx: number, dy: number) {
+  return Math.abs(dy) > 36 && Math.abs(dy) > Math.abs(dx) * 1.2 ? -Math.sign(dy) : 0;
 }

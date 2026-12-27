@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { drawings } from './drawings';
 import { stops, strands, type Stop } from './stops';
+import { swiped } from './turn';
 import { Sound } from './sound';
 import type { CombRow, TangleScene } from './scene';
 import s from './tangle.module.css';
 
 const COMB = stops.findIndex((stop) => stop.drawing === 'comb');
+const WORK = stops.findIndex((stop) => stop.id === 'work');
 const BOX = stops.findIndex((stop) => stop.id === 'check-in-box');
 
 function Words({ text, from = 0 }: { text: string; from?: number }) {
@@ -113,7 +115,7 @@ export default function Tangle() {
             },
             onTap: () => {
               if (history.state?.tangle) history.back();
-              else if (stops[made.index].slides) openStory();
+              else if (stops[made.index].open) openStory();
             },
             onStrand: (i, picked) => (picked && i !== null ? openStrand(i) : setTouched(i)),
             onCatch: () => sound.current?.catch(),
@@ -180,20 +182,39 @@ export default function Tangle() {
       }
       scene.current?.roll(e.deltaY + e.deltaX);
     };
+    // A finger moving up or down goes on or back, sideways turns the wires
+    let first: { x: number; y: number } | null = null;
+    const onTouch = (e: TouchEvent) => {
+      const strumming = index === COMB && e.target === canvas.current;
+      const busy = menu || open || strand !== null || strumming || e.touches.length > 1;
+      first = busy ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    };
+    const onLift = (e: TouchEvent) => {
+      if (!first) return;
+      const { clientX, clientY } = e.changedTouches[0];
+      const way = swiped(clientX - first.x, clientY - first.y);
+      first = null;
+      // After the wires have let go of the finger
+      if (way) setTimeout(() => go(index + way));
+    };
     addEventListener('keydown', onKey);
+    addEventListener('touchstart', onTouch, { passive: true });
+    addEventListener('touchend', onLift, { passive: true });
     addEventListener('wheel', onWheel, { passive: true });
     return () => {
       removeEventListener('keydown', onKey);
+      removeEventListener('touchstart', onTouch);
+      removeEventListener('touchend', onLift);
       removeEventListener('wheel', onWheel);
     };
   }, [go, index, menu, open, strand, uncover]);
 
   useEffect(() => {
     scene.current?.raise(open || menu);
-    scene.current?.setDim(menu);
+    scene.current?.setDim(menu || (open && !!stop.list));
     if (open) setSlide(0);
     if (story.current) story.current.scrollTop = 0;
-  }, [open, menu]);
+  }, [open, menu, stop]);
 
   useEffect(() => {
     scene.current?.showSlide(open ? (stop.slides?.[slide]?.src ?? null) : null);
@@ -237,9 +258,15 @@ export default function Tangle() {
 
   const slides = stop.slides ?? [];
   const chosen = strand === null ? null : strands[strand];
+  const list = open && !menu ? stop.list : undefined;
 
   return (
-    <div className={s.page} data-flat={flat || undefined} data-menu={menu || undefined}>
+    <div
+      className={s.page}
+      data-flat={flat || undefined}
+      data-menu={menu || undefined}
+      data-list={list ? '' : undefined}
+    >
       <canvas
         ref={canvas}
         className={s.canvas}
@@ -273,11 +300,22 @@ export default function Tangle() {
           </button>
           <button
             type="button"
+            aria-current={index === WORK && !menu ? 'true' : undefined}
+            onClick={() => go(WORK)}
+          >
+            Work
+          </button>
+          <button
+            type="button"
+            className={s.wide}
             aria-current={index === COMB && !menu ? 'true' : undefined}
             onClick={() => go(COMB)}
           >
-            What I use
+            Skills
           </button>
+          <a href="/resume" className={s.wide}>
+            Resume
+          </a>
           <button
             type="button"
             aria-current={index === stops.length - 1 && !menu ? 'true' : undefined}
@@ -324,6 +362,18 @@ export default function Tangle() {
             </button>
           ))}
         </nav>
+      )}
+
+      {list && (
+        <ul className={s.list} tabIndex={0} aria-label={stop.name}>
+          {list.map((x) => (
+            <li key={x.name}>
+              {x.href ? <a href={x.href}>{x.name}</a> : <strong>{x.name}</strong>}
+              {(x.when || x.goes) && <span>{[x.when, x.goes].filter(Boolean).join(' · ')}</span>}
+              <p>{x.text}</p>
+            </li>
+          ))}
+        </ul>
       )}
 
       <main className={s.words}>
