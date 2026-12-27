@@ -18,7 +18,7 @@ export const words: Record<string, { line: string; text: string }> = {
   },
   'coding-challenges': {
     line: 'Practice for the first-years I mentored.',
-    text: 'I mentored 18 of them in Java, so I wrote problems that check your code right in the browser. The computer that ran the code slept until somebody opened a problem, so it cost about $6 a month instead of $60.',
+    text: 'I mentored 18 of them in Java, so I wrote problems that check your code right away. The computer that ran the code slept until somebody opened a problem, so it cost about $6 a month instead of $60.',
   },
   cognimax: {
     line: 'A chess engine that plays the person.',

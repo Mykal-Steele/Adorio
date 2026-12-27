@@ -45,7 +45,7 @@ export const projects: (Fact & { id: string })[] = [
   {
     id: 'coding-challenges',
     name: 'Coding Challenges',
-    text: 'Practice problems for the Java class I mentored, checked right in the browser.',
+    text: 'Practice problems for the Java class I mentored. You write the code in the browser and it’s checked right away.',
     href: '/coding',
     goes: 'Open the problems',
   },
@@ -206,7 +206,7 @@ export const community: Fact[] = [
 // What he did with each skill. The longer stories are on the skills pages.
 export const skillNotes: Record<string, string> = {
   typescript:
-    'My main language. City wallet, the check-in box, Uniloom and oakar.dev are written in it.',
+    'My main language. City wallet, the backend of the check-in box, Uniloom and oakar.dev are written in it.',
   javascript: 'It clicked when I got async and await. Now I use it for quick scripts.',
   java: 'My first language at uni. Two years later I taught it to 18 first-years.',
   python:
@@ -231,7 +231,7 @@ export const skillNotes: Record<string, string> = {
     'oakar.dev’s database. Without a schema the data got messy, so I added Mongoose schemas and Zod checks.',
   docker: 'oakar.dev ships as one image, with Nginx, Express and Next.js in it.',
   nginx: 'It stands in front of oakar.dev and sends /api to Express and the pages to Next.js.',
-  githubactions: 'Format, lint, build and tests all have to pass before oakar.dev deploys.',
+  githubactions: 'The build and the tests have to pass before oakar.dev deploys.',
   googlecloud:
     'oakar.dev runs on Cloud Run in Singapore. GitHub deploys to it with no key stored anywhere.',
   azure:

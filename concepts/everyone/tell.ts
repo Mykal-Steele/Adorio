@@ -30,7 +30,7 @@ export const tell: Record<string, { who: string; text: string[] }> = {
   'coding-challenges': {
     who: 'For 18 first-years.',
     text: [
-      'I mentored them in Java and wanted them to practise, so I wrote problems that check your code right in the browser.',
+      'I mentored them in Java and wanted them to practise, so I wrote problems that check your code right away.',
       'The computer that ran it slept until one of them opened a problem, and turned itself off after 30 quiet minutes. That took it from about $60 a month to about $6.',
     ],
   },

@@ -181,7 +181,7 @@ export const lines: Line[] = [
   {
     id: 'coding-challenges',
     name: 'Coding Challenges',
-    what: 'Practice problems for the Java class I mentored, 18 first-years. Your code is checked right in the browser.',
+    what: 'Practice problems for the Java class I mentored, 18 first-years. Your code is checked right away.',
     thread: 'orange',
     rows: [
       { text: 'a deallocated', means: 'Switched off and handed back.' },
@@ -236,10 +236,7 @@ export const lines: Line[] = [
       'It won 2,056 of its 2,060 games and lost none. But it took about 4.4 seconds a move and Stockfish took 0.03. Given the same time, Stockfish wins at least as fast.',
     ],
     made: 'Python, PyTorch, Stockfish, maia3, pandas, SciPy',
-    links: [
-      { label: 'Code on GitHub', href: `${github}Mykal-Steele/CogniMax` },
-      { label: 'Read the report', href: '/cogni-report.html' },
-    ],
+    links: [{ label: 'Code on GitHub', href: `${github}Mykal-Steele/CogniMax` }],
   },
   {
     id: 'uniloom',

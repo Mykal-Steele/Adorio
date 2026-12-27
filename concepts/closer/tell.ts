@@ -44,7 +44,7 @@ export const tell: Record<string, { line: string; text: string[] }> = {
   'coding-challenges': {
     line: 'Practice for the first-years I mentored.',
     text: [
-      'I mentored 18 of them in Java, so I wrote problems that check your code right in the browser.',
+      'I mentored 18 of them in Java, so I wrote problems that check your code right away.',
       'The computer that ran the code slept until somebody opened a problem. That took it from about $60 a month to about $6.',
     ],
   },

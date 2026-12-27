@@ -40,7 +40,7 @@ describe('what the stories say', () => {
     chronochunk:
       'A Discord bot that knew about 183 hours of our lectures and said where in them the answer was.',
     'coding-challenges':
-      'Java practice for the first-years I mentored, checked right in the browser.',
+      'Java practice for the first-years I mentored, checked right away.',
     cognimax: 'A chess engine that guesses what you’ll answer and plays the person.',
     uniloom: 'A work tracker for teams that build with coding agents, and two commands set it up.',
     'create-adorex': 'Type one line, get a backend project that’s ready to start.',

@@ -10,7 +10,7 @@ export const stories: Record<string, string> = {
   chronochunk:
     '*A Discord bot that knew* _about 183 hours of_ *our lectures*{.||} _and said where in them the answer was_{.|.|,} down to the minute or the page. It could also write you a study guide with 30 practice questions, like the one in the picture.',
   'coding-challenges':
-    '*Java practice for* _the_ 18 *first-years*{.||} _I mentored, checked right in the browser._ The computer that ran their code slept until somebody opened a problem, so it cost about $6 a month instead of $60.',
+    '*Java practice for* _the_ 18 *first-years*{.||} _I mentored, checked right away._ The computer that ran their code slept until somebody opened a problem, so it cost about $6 a month instead of $60.',
   cognimax:
     '*A chess engine that* _guesses what you’ll answer_{||,} going by your rating, _and_ *plays the person.* It was my research internship at KMUTT. Given the same time, Stockfish wins at least as fast.',
   uniloom:

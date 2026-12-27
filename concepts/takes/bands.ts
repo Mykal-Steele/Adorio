@@ -114,7 +114,7 @@ export const bands: Band[] = [
     what: 'for a sleeping computer to wake up',
     name: 'Coding Challenges',
     lines: [
-      'Practice problems for the 18 first-years I mentored in Java, checked right in the browser. Running their code needed a computer that cost about $60 a month while it mostly did nothing.',
+      'Practice problems for the 18 first-years I mentored in Java. Your code is checked right away. Running their code needed a computer that cost about $60 a month while it mostly did nothing.',
       'So I made it start when somebody opened a problem and turn itself off after 30 quiet minutes. That brought it down to about $6.',
     ],
     projects: ['coding-challenges'],
