@@ -226,7 +226,7 @@ export const skillNotes: Record<string, string> = {
   prisma: 'My usual way to a database. City wallet, the check-in box and create-adorex use it.',
   postgresql:
     'City wallet, the check-in box and Uniloom run on it. One transaction makes sure nobody gets an account without a wallet.',
-  sqlite: 'The class bot does its whole search inside it. create-adorex starts new projects on it.',
+  sqlite: 'The class bot did its whole search inside it. create-adorex starts new projects on it.',
   mongodb:
     'oakar.dev’s database. Without a schema the data got messy, so I added Mongoose schemas and Zod checks.',
   docker: 'oakar.dev ships as one image, with Nginx, Express and Next.js in it.',
