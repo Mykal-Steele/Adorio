@@ -47,8 +47,8 @@ export interface Hand {
 type Toy = (pen: Pen, t: number, hand: Hand, passed: number) => void;
 
 export interface Act {
-  // What to do, in a few words
-  hint: string;
+  // What a press on it does, as the words on its button
+  does?: string;
   // Needs no press, it already goes along with the hand
   follows?: boolean;
   draw?: Toy;
@@ -275,40 +275,40 @@ const play: Toy = (pen, t, { taps }) => {
 };
 
 export const acts: Record<string, Act> = {
-  box: { hint: 'Hold your card to the box.', follows: true, draw: card, keys: [[400, 565]] },
+  box: { does: 'Tap the card', follows: true, draw: card, keys: [[400, 565]] },
   wallet: {
-    hint: 'Press the code to top up, or the train to pay.',
+    does: 'Use the wallet',
     draw: paying,
     keys: [
       [227, 480],
       [572, 480],
     ],
   },
-  'wallet-queue': { hint: 'Press a few times, fast.', draw: together, keys: [[400, 250]] },
-  server: { hint: 'Press to turn the server on.', draw: lazy, keys: [[400, 400]] },
-  'server-idle': { hint: '', follows: true, draw: bored },
+  'wallet-queue': { does: 'Pay', draw: together, keys: [[400, 250]] },
+  server: { does: 'Turn the server on', draw: lazy, keys: [[400, 400]] },
+  'server-idle': { follows: true, draw: bored },
   'server-odd': {
-    hint: 'Press the odd ones.',
+    does: 'Solve it',
     draw: pick,
     keys: [1, 3, 5, 7, 9].map((n) => [tile(n).x, tile(n).y]),
   },
   bot: {
-    hint: 'Press a word to allow it again.',
+    does: 'Allow a word again',
     draw: rub,
     keys: banned.map(({ y }) => [400, y - 50]),
   },
-  'bot-source': { hint: 'Press to ask it again.', draw: again, keys: [[400, 170]] },
-  'bot-rule': { hint: '' },
-  chess: { hint: 'Press to start both clocks again.' },
+  'bot-source': { does: 'Ask it again', draw: again, keys: [[400, 170]] },
+  'bot-rule': {},
+  chess: {},
   'chess-guess': {
-    hint: 'Pick a black dot, and see if it guessed right.',
+    does: 'Make a move',
     draw: bet,
     keys: goals.map(({ x, y }) => [x, y]),
   },
-  'chess-notes': { hint: '' },
-  site: { hint: 'Press to move the site to the next host.', draw: travel, keys: [[400, 400]] },
+  'chess-notes': {},
+  site: { does: 'Move to the next host', draw: travel, keys: [[400, 400]] },
   'site-spare': {
-    hint: 'Push one over.',
+    does: 'Push one over',
     draw: push,
     keys: [
       [220, 420],
@@ -316,12 +316,12 @@ export const acts: Record<string, Act> = {
     ],
   },
   'site-checks': {
-    hint: 'Press to switch the server off or on.',
+    does: 'Switch the server',
     draw: plug,
     keys: [[400, 340]],
   },
   'rhythm-dots': {
-    hint: 'Press, then hit each key on the line.',
+    does: 'Play',
     draw: play,
     keys: [[400, 330]],
   },

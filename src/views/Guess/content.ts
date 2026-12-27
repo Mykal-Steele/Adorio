@@ -162,7 +162,7 @@ export const works: Work[] = [
     board: 'chess',
     story: [
       {
-        text: 'CogniMax guesses how a player at a given rating will answer, and plays what works against that.',
+        text: 'CogniMax guesses how a player at a given rating will answer, and plays what works against that. The knight on this page tries the same with what you’ll open next.',
         board: 'chess-guess',
       },
       {

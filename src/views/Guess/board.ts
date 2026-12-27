@@ -76,10 +76,6 @@ export class Board {
     };
   }
 
-  get hint() {
-    return acts[this.want]?.hint ?? '';
-  }
-
   private take(t: number, at: { x: number; y: number }) {
     this.hand ??= { ...at, taps: [], memo: {}, since: t, seen: t, drawn: t };
     Object.assign(this.hand, at, { seen: t });
@@ -103,11 +99,6 @@ export class Board {
     const at = this.at(x, y);
     const hand = this.take(t, at);
     hand.taps.push({ ...at, t: (t - hand.since) / 1000 });
-  }
-
-  // Whether there's something to press
-  get plays() {
-    return Boolean(acts[this.want]?.keys);
   }
 
   // A press from the keyboard comes down where a hand would

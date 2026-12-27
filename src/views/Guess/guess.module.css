@@ -10,6 +10,7 @@
   /* How many ranks the introduction takes, and with it which squares are the light ones */
   --intro: 2;
   --first: 0px;
+  --side: min(36vw, 700px);
   --left: max(var(--edge), calc((100vw - 1880px) / 2 + var(--edge)));
   position: relative;
   min-height: 100svh;
@@ -72,7 +73,7 @@
 
 .main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) min(36vw, calc(100vh - 292px), 700px);
+  grid-template-columns: minmax(0, 1fr) var(--side);
   gap: clamp(28px, 4vw, 72px);
   padding: 0 var(--edge);
   max-width: 1880px;
@@ -81,6 +82,15 @@
 
 /* ---------------------------------------------------------------- the words */
 
+/* The names stay where they are while the board goes through them */
+.steps {
+  height: calc(100svh + 270svh);
+}
+.pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
 .intro {
   height: calc(var(--square) * var(--intro));
   padding-top: clamp(16px, 4vh, 44px);
@@ -94,21 +104,6 @@
 .intro p {
   margin-top: 8px;
   max-width: 62ch;
-}
-.page .tap {
-  display: none;
-}
-/* With the keyboard these two come first. With a mouse they're under the board. */
-.page .quick a:not(:focus-visible) {
-  position: absolute;
-  clip-path: inset(50%);
-}
-.page .quick a {
-  position: absolute;
-  z-index: 9;
-  padding: 10px 18px;
-  background: var(--ink);
-  font-weight: 650;
 }
 /* A row lies over the tall letters of the one above it, so its whole height is its own */
 .words li,
@@ -132,6 +127,19 @@
 }
 .words li:nth-child(even) {
   margin-left: var(--square);
+}
+.words a {
+  color: #b4d6c2 !important;
+  transition: color 0.12s;
+}
+.words a[data-now='true'] {
+  color: #fff !important;
+}
+.words .caption {
+  color: #fff;
+}
+.words .buttons {
+  display: none;
 }
 .caption {
   font-family: var(--font-text), system-ui, sans-serif;
@@ -242,10 +250,6 @@
   text-wrap: pretty;
 }
 
-.skills h2 + p {
-  margin-top: 8px;
-  font-size: 19px;
-}
 .skills > div {
   margin-top: 36px;
 }
@@ -256,13 +260,18 @@
 .skills ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 30px;
+  gap: 8px;
+  margin-top: 10px;
 }
-.skills button {
-  font-weight: 700;
-  font-size: clamp(24px, 2.15vw, 36px);
-  letter-spacing: -0.015em;
-  min-height: 52px;
+.page .skills button {
+  padding: 9px 16px;
+  border-radius: 8px;
+  background: var(--deep);
+  font-weight: 650;
+  font-size: clamp(17px, 1.5vw, 24px);
+}
+.page .skills button:hover {
+  background: var(--ink);
 }
 
 .hi {
@@ -303,25 +312,46 @@
 
 /* ---------------------------------------------------------------- the board */
 
+.nav {
+  position: fixed;
+  z-index: 8;
+  top: 20px;
+  right: var(--left);
+  width: var(--side);
+  box-sizing: border-box;
+  display: flex;
+  justify-content: space-between;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--ink);
+}
+.nav a {
+  padding: 8px clamp(4px, 0.7vw, 14px);
+  border-radius: 7px;
+  font-weight: 650;
+  font-size: clamp(14px, 1.12vw, 18px);
+  white-space: nowrap;
+}
+.nav a[aria-current] {
+  background: var(--board);
+}
 .side {
   position: sticky;
   top: 0;
-  height: 100vh;
   height: 100svh;
+  box-sizing: border-box;
+  padding-top: 78px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding-top: 40px;
-  box-sizing: border-box;
-  gap: 10px;
+  gap: 14px;
 }
 .board {
   position: relative;
+  flex: none;
   aspect-ratio: 1;
+  width: min(100%, 100svh - 300px);
   background: repeating-conic-gradient(var(--deep) 0 25%, #246848 0 50%) 0 0 / 50% 50%;
   outline: 3px solid #fff;
-  outline-offset: 0;
-  margin-bottom: 72px;
 }
 .board canvas {
   display: block;
@@ -330,27 +360,48 @@
   cursor: pointer;
   touch-action: pan-y;
 }
-.page .hint {
+/* White takes you to more, black does something on the board */
+.page .act {
   position: absolute;
-  left: 0;
-  top: calc(100% + 40px);
+  left: 14px;
+  bottom: 14px;
+  padding: 11px 18px;
+  border-radius: 8px;
+  background: var(--ink);
   font-weight: 650;
-  font-size: 18px;
+  font-size: 17px;
+  box-shadow: 0 0 0 2px #fff;
 }
-.page :is(.hint span, .bar a) {
-  display: none;
+.now {
+  display: grid;
+  gap: 8px;
+  font-size: 17px;
+  line-height: 1.4;
 }
-.label {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(100% + 11px);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.now p {
+  text-wrap: pretty;
 }
-.label b {
-  margin-right: 0.5em;
+.now b {
+  font-weight: 700;
+  margin-right: 0.4em;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px !important;
+}
+.page .buttons a {
+  padding: 11px 18px;
+  border-radius: 8px;
+  font-weight: 650;
+  font-size: 17px;
+  line-height: 1.25;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.page .buttons a:first-child {
+  background: #fff;
+  color: var(--ink);
 }
 .card {
   position: absolute;
@@ -378,22 +429,21 @@
   font-size: clamp(16px, 1.45vw, 24px);
   line-height: 1.42;
 }
-.under p {
-  font-size: 18px;
-}
-.nav {
-  display: flex;
-  justify-content: space-between;
-}
-.nav a {
-  min-height: 36px;
-  display: inline-flex;
-  align-items: center;
-  font-weight: 650;
-  font-size: 18px;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
+@media (hover: hover) {
+  .words a:hover {
+    color: #fff !important;
+  }
+  .nav a:hover {
+    background: #2b3a32;
+  }
+  .page .act:hover {
+    background: #2b3a32;
+  }
+  .page .buttons a:hover {
+    background: var(--ink);
+    color: #fff;
+    box-shadow: none;
+  }
 }
 
 /* ---------------------------------------------------------------- a story */
@@ -544,24 +594,6 @@
   list-style: none;
 }
 
-/* The tools don't fit next to the name any more, so they get a second line */
-@media (min-width: 900px) and (max-width: 1500px) {
-  .label {
-    white-space: normal;
-    font-size: 17px;
-    line-height: 1.4;
-  }
-  .page .hint {
-    top: calc(100% + 64px);
-  }
-  .board {
-    margin-bottom: 98px;
-  }
-  .nav {
-    gap: 8px;
-  }
-}
-
 @media (max-width: 1279px) {
   .page {
     --square: clamp(54px, min(11.1svh, 6.5vw), 100px);
@@ -595,9 +627,6 @@
     width: 11em;
     font-size: 15px;
   }
-  .nav a {
-    font-size: 16px;
-  }
 }
 
 /* ---------------------------------------------------------------- phones */
@@ -622,7 +651,7 @@
   .board {
     order: -1;
     position: sticky;
-    top: 0;
+    top: 46px;
     /* Over the knight, so he never stands on its words */
     z-index: 6;
     aspect-ratio: auto;
@@ -630,74 +659,72 @@
     outline-width: 0;
     border-bottom: 3px solid #fff;
     box-sizing: content-box;
-    margin-bottom: 0;
+    order: -1;
+  }
+  .main {
+    padding-top: 46px !important;
+  }
+  .nav {
+    top: 0;
+    left: 0;
+    right: 0;
+    width: auto;
+    border-radius: 0;
+    padding: 0 6px;
+  }
+  .nav a {
+    padding: 12px 5px;
+    font-size: clamp(14px, 4vw, 16px);
+  }
+  .nav a[aria-current] {
+    background: none;
+    box-shadow: inset 0 -3px #fff;
+    border-radius: 0;
+  }
+  /* It comes right before Contact */
+  .nav [href='#certificates'] {
+    display: none;
+  }
+  .now {
+    display: none;
+  }
+  .steps,
+  .pin {
+    position: static;
+    height: auto;
+  }
+  .words .buttons {
+    display: flex;
+    margin-top: 14px !important;
+  }
+  .words a {
+    color: #fff !important;
+  }
+  .page .words .buttons a {
+    display: inline-block;
+    font-family: var(--font-text), system-ui, sans-serif;
+    letter-spacing: 0;
+    width: auto;
+  }
+  .page .words .buttons a:first-child {
+    color: var(--ink) !important;
+  }
+  /* Half over the edge, so the picture stays clear */
+  .page .act {
+    left: auto;
+    right: 14px;
+    bottom: -26px;
   }
   .board canvas {
     height: auto;
     aspect-ratio: 4 / 3;
   }
-  .page .label {
-    display: none;
-  }
   .left {
     padding: 0 var(--edge);
-  }
-  .under,
-  .nav {
-    display: none;
   }
   .intro {
     height: auto;
     padding-top: 20px;
-  }
-  .page .tap {
-    display: block;
-    margin-top: 6px;
-    font-weight: 650;
-  }
-  .page .quick {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 26px;
-  }
-  .page .quick a,
-  .page .quick a:not(:focus-visible) {
-    position: static;
-    z-index: auto;
-    clip-path: none;
-    background: none;
-    padding: 8px 0;
-    font-size: 18px;
-    font-weight: 650;
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 5px;
-  }
-  .bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-    height: 46px;
-    padding: 0 var(--edge);
-    background: var(--ink);
-    font-size: 17px;
-    line-height: 1.2;
-  }
-  .page .hint {
-    position: static;
-    font-size: inherit;
-  }
-  .page .hint span {
-    display: inline;
-  }
-  .page .bar a {
-    display: block;
-    padding: 13px 0;
-    font-weight: 650;
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
   }
   .words {
     padding-top: 56px !important;
@@ -730,8 +757,14 @@
   .smalls a {
     font-size: 38px;
   }
+  .smalls,
+  .jobs,
+  .skills,
+  .hi {
+    padding-top: 72px;
+  }
   .smalls ul {
-    margin-top: 60px;
+    margin-top: 40px;
   }
   .card {
     padding: 16px var(--edge);
@@ -743,7 +776,7 @@
     line-height: 1.36;
   }
   .skills ul {
-    gap: 0 30px;
+    gap: 8px;
   }
   .part {
     min-height: 40vh;

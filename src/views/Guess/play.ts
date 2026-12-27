@@ -2,6 +2,7 @@ import { Board } from './board';
 import { type } from './fonts';
 import { Knight, type Place } from './knight';
 import { Mind, type Target } from './mind';
+import { scrolledTo } from './steps';
 import { ground, outline, seat, type Letter } from './perch';
 
 interface Parts {
@@ -31,7 +32,6 @@ const WIDTH = 34;
 const BESIDE = 0.46;
 
 export class Play {
-  onHint: (hint: string) => void = () => {};
   // Which picture the board shows now
   onShow: (name: string) => void = () => {};
 
@@ -52,11 +52,15 @@ export class Play {
   private frame = 0;
   private time = 0;
   private card = '';
-  private hint = '';
-  // What the board shows belongs to a word or a part of the page: the one you stayed with, and the
-  // one that's up now
-  private shown: { at: HTMLElement | null; kept: HTMLElement | null; name: string; since: number } =
-    { at: null, kept: null, name: '', since: 0 };
+  // The word or part of the page the board belongs to now
+  private shown: HTMLElement | null = null;
+  private name = '';
+  // What the hand stopped on. It stays on the board until you scroll on.
+  private picked: HTMLElement | null = null;
+  // Where the page was when the last thing was picked, and when it last moved by itself
+  private from = 0;
+  private led = 1;
+  private handed = 0;
   private mouse = false;
   private again = 0;
   private blink = 2500;
@@ -71,8 +75,15 @@ export class Play {
     this.board.fit();
     const { signal } = this.stop;
     const quiet = { signal, passive: true };
-    const again = () => (this.dirty = true);
-    addEventListener('scroll', again, quiet);
+    const scrolled = () => {
+      this.dirty = true;
+      if (Math.abs(scrollY - this.from) < 30) return;
+      this.from = scrollY;
+      this.led = performance.now();
+      this.picked = null;
+      this.over = null;
+    };
+    addEventListener('scroll', scrolled, quiet);
     addEventListener(
       'resize',
       () => {
@@ -143,6 +154,11 @@ export class Play {
     this.stop.abort();
   }
 
+  // The button on the board does what a press on it would
+  act() {
+    this.board.nudge(this.time);
+  }
+
   private pressed(e: MouseEvent) {
     this.board.press(e.clientX, e.clientY, this.time);
   }
@@ -154,6 +170,8 @@ export class Play {
     this.goal = null;
     this.seat = null;
     this.over = null;
+    this.picked = null;
+    this.from = scrollY;
     this.mind.noHand();
     this.again = performance.now() + 420;
     this.lies();
@@ -183,7 +201,9 @@ export class Play {
   }
 
   private moved(e: PointerEvent) {
-    const t = performance.now();
+    // The page moving under a hand that lies still isn't a move
+    if (this.pointer?.x === e.clientX && this.pointer.y === e.clientY && !this.press) return;
+    const t = (this.handed = performance.now());
     this.pointer = { x: e.clientX, y: e.clientY };
     this.mouse = e.pointerType !== 'touch';
     this.again = 0;
@@ -352,7 +372,8 @@ export class Play {
         x: board.left,
         y: board.top,
         w: board.width,
-        h: board.height,
+        // With the buttons under it
+        h: innerHeight - board.top,
         shy: true,
       });
     }
@@ -430,7 +451,13 @@ export class Play {
     if (stays && !over.counted) this.count();
 
     // Crossing a word on the way somewhere else isn't going there
+    this.shown = this.source(t) ?? this.shown;
     let goal = over && !this.mind.moving(t) ? over.id : this.mind.guess(t);
+    // While you scroll he goes along with what you're reading
+    if (!over && this.led > this.handed) {
+      const id = this.shown?.dataset.guess;
+      goal = id && this.targets.has(id) ? id : null;
+    }
     // Small links next to the board only when the hand really goes there
     if (goal && !over && this.mind.shy(goal)) goal = null;
     // A hand that comes for him finds him where he was
@@ -543,56 +570,62 @@ export class Play {
     );
   }
 
-  // Which word or part of the page the board belongs to at this moment
+  // The names of the projects stand still for a while, and scrolling goes through them
+  private step(): HTMLElement | null {
+    const stage = this.parts.root.querySelector<HTMLElement>('[data-steps]');
+    const long = stage?.offsetParent ? stage.offsetHeight - innerHeight : 0;
+    const y = scrollY - (stage?.offsetTop ?? 0);
+    if (!stage || this.roof() || long < innerHeight * 0.5 || y > long + innerHeight * 0.3)
+      return null;
+    const words = [...stage.querySelectorAll<HTMLElement>('[data-word]')];
+    return words[scrolledTo(y, long, words.length)];
+  }
+
+  // Which word or part of the page the board belongs to at this moment. It only changes when you
+  // stop on something or scroll, never for something you pass on the way.
   private source(t: number): HTMLElement | null {
-    const { shown, over } = this;
-    const aimed = this.goal ? this.targets.get(this.goal) : null;
-    const el = aimed?.dataset.board ? aimed : null;
+    const { over } = this;
+    // Slowly on the way to the board or the buttons under it, words are only crossed
+    const passing = this.shown !== null && this.mind.toward('board', t);
+    const on =
+      over && !passing && (over.counted || t - over.t > 140) ? this.targets.get(over.id) : null;
+    if (on?.dataset.board) {
+      if (on !== this.picked) this.from = scrollY;
+      this.picked = on;
+    }
+    if (this.picked && this.seen(this.picked)) return this.picked;
     const story = this.all('article [data-part]');
     if (story.length) {
-      if (el && over) return el;
       const words = story.map((part) => (part.firstElementChild ?? part) as HTMLElement);
       return this.closest(words)?.closest<HTMLElement>('[data-part]') ?? null;
     }
-    const here = this.seen(shown.at) ? shown.at : null;
-    // Words on the way to the board are only crossed
-    if (here && this.mouse && this.mind.toward('board', t)) return here;
-    if (el && over) return el;
-    const kept = this.seen(shown.kept) ? shown.kept : null;
-    const there = this.mouse && this.pointer && this.parts.canvas.matches(':hover');
-    if (kept && (there || this.goal === 'board')) return kept;
-    const parts = this.all('[data-part]').filter((part) => this.seen(part));
-    const read = this.closest(parts);
-    if (read && !this.far(read)) return read;
-    if (el) return el;
-    return here ?? this.closest(this.all('[data-part], [data-board]'));
+    const now = this.step();
+    if (now) return now;
+    // On their way out the names are read already
+    const after = this.roof() ? '' : '[data-steps] ~ * ';
+    return this.closest(this.all(`${after}:is([data-part], [data-board])`));
   }
 
   private show(t: number) {
-    const { shown } = this;
-    const at = this.source(t);
-    if (at && at !== shown.at) Object.assign(shown, { at, since: t });
-    if ((this.over?.counted && this.over.id === this.goal) || t - shown.since > 900)
-      shown.kept = shown.at;
-    const name = shown.at?.dataset.part ?? shown.at?.dataset.board;
+    const at = this.shown;
+    const name = at?.dataset.part ?? at?.dataset.board;
     if (name) {
       const canvas = this.rect(this.parts.canvas);
       this.board.show(name, t, [
         Math.max(0, Math.min(1, (this.knight.x - canvas.left) / canvas.width)),
         Math.max(0, Math.min(1, (this.knight.y - canvas.top) / canvas.height)),
       ]);
-      if (name !== shown.name) this.onShow((shown.name = name));
-      const text = name === 'blank' ? (shown.at?.dataset.text ?? '') : '';
+      if (name !== this.name) this.onShow((this.name = name));
+      const text = name === 'blank' ? (at?.dataset.text ?? '') : '';
       if (text !== this.card) {
         this.card = text;
         this.parts.card.dataset.on = text ? 'yes' : 'no';
         if (text) {
-          this.parts.card.children[0].textContent = shown.at?.textContent ?? '';
+          this.parts.card.children[0].textContent = at?.textContent ?? '';
           this.parts.card.children[1].textContent = text;
         }
       }
     }
-    if (this.board.hint !== this.hint) this.onHint((this.hint = this.board.hint));
     this.board.draw(t);
   }
 }
