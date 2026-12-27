@@ -26,6 +26,8 @@ export interface Marble {
   // The check-in gate knows a marble by its card
   card: number;
   cup: number;
+  // Somebody asked the bot with it, so where it lands is an answer
+  asks: boolean;
   // The answer slot it's about to land in, or -1
   slot: number;
   // Seconds it still stays in its cup
@@ -72,11 +74,17 @@ export class Run {
       colour: this.cards % 5,
       card,
       cup: Math.floor(this.random() * crates.length),
+      asks: false,
       slot: -1,
       hold: 0,
       held: false,
     };
     this.marbles.push(marble);
+    return marble;
+  }
+  ask() {
+    const marble = this.drop('bot in');
+    marble.asks = true;
     return marble;
   }
   // The same card twice, one right after the other
@@ -169,7 +177,7 @@ export class Run {
     if (piece.name === 'chess start') this.races++;
     m.held = false;
     const peg = /^peg 2 (\d) (\d)$/.exec(name);
-    if (peg) m.slot = Number(peg[1]) + Number(peg[2]);
+    if (peg && m.asks) m.slot = Number(peg[1]) + Number(peg[2]);
     this.onto(m.piece, m);
   }
 

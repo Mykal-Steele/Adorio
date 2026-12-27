@@ -33,6 +33,19 @@ for (const [name, size] of Object.entries(sizes)) {
         }
     });
 
+    it('gives an answer to the marble you asked, not to one that rolls past', () => {
+      const lands = (run, marble) => {
+        let slot = -1;
+        run.onto = (_, m) => m === marble && (slot = Math.max(slot, m.slot));
+        roll(run, 30);
+        return slot;
+      };
+      const past = make();
+      expect(lands(past, past.drop('bot in'))).toBe(-1);
+      const asked = make();
+      expect(lands(asked, asked.ask())).toBeGreaterThanOrEqual(0);
+    });
+
     it('only goes down, except where something lifts it', () => {
       const { pieces } = layout(size);
       for (const p of Object.values(pieces))

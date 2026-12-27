@@ -255,7 +255,7 @@ export function startRun(
       );
     },
     'class-bot'() {
-      const m = run.drop('bot in');
+      const m = run.ask();
       hooks.onSay('class-bot', 'It’s looking for the answer.');
       let slot = 0;
       tell('class-bot', m, (n) => {
