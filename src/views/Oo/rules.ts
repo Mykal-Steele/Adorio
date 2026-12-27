@@ -171,3 +171,21 @@ export function sort(big: Round, lil: Round, sets: number[][], line: number, gap
   ];
   return spots.every((part) => part) ? spots.flatMap((part) => part!) : null;
 }
+
+// The stop an arrow key brings you to
+export function keyed(key: string, at: number, last: number) {
+  const step = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[key];
+  return step ? Math.min(last, Math.max(0, at + step)) : null;
+}
+
+// Where the cart stops after it's let go. `at` and `speed` are counted in homes.
+export function thrown(at: number, speed: number, last: number) {
+  const near = Math.round(at);
+  const aim = Math.round(at + speed);
+  return Math.min(last, Math.max(0, near + Math.sign(aim - near)));
+}
+
+// From where to where a jump goes, or null when it's close enough to pass through
+export function journey(from: number, to: number): [number, number] | null {
+  return Math.abs(to - from) > 1.5 ? [Math.round(from), Math.round(to)] : null;
+}

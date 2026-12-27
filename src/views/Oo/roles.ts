@@ -21,7 +21,7 @@ import {
   write,
   type Pen,
 } from './pen';
-import { pay, reels, rolled, scaled, sort, turnTo, type Size } from './rules';
+import { pay, reels, rolled, scaled, sort, thrown, turnTo, type Size } from './rules';
 import type { Hand, Hooks } from './stage';
 import type { Noise } from './sound';
 
@@ -51,6 +51,14 @@ export interface Role {
   drag?(which: 0 | 1, x: number, y: number): void;
   drop?(): void;
   poke?(which: 0 | 1, x: number, y: number): void;
+  // Where a photo opens, in the middle if there's nothing here
+  window?: { x: number; y: number; r: number };
+  // The first moment you stand still here
+  enter?(): void;
+  // True where a finger turns it instead of scrolling the page
+  turns?(x: number, y: number): boolean;
+  // Nothing here can be pulled
+  still?: boolean;
   words?(at: { s: number; x: number; y: number }, hooks: Hooks): void;
 }
 
@@ -59,6 +67,7 @@ interface Tools {
   say(text: string): void;
   offer(name: string): void;
   pick(i: number): void;
+  open(): void;
   beep(kind: Noise): void;
   after(seconds: number, run: () => void): void;
 }
@@ -68,40 +77,46 @@ const disc = (x: number, y: number, r: number): Disc => ({ x, y, r });
 const near = (from: number, to: number, dt: number, speed: number) =>
   mix(to, from, Math.exp(-dt * speed));
 
+const shut = () => [0, 1].map(() => ({ x: 0, y: 0.2, open: 1 }));
+
 // Two eyes that look at your hand, or around when there's no hand
 function gazer(discs: () => [Disc, Disc], calm: boolean) {
-  const look = { x: 0, y: 0.2 };
-  const at = { x: 0, y: 0.2 };
+  const look = [0, 1].map(() => ({ x: 0, y: 0.2 }));
+  const at = [0, 1].map(() => ({ x: 0, y: 0.2 }));
   let next = 1.6;
-  let blink = 3;
+  let blink = 2 + Math.random() * 3;
   let shut = 0;
   return {
     blink() {
       blink = 0;
     },
     step(dt: number, hand: Hand, goal?: { x: number; y: number } | null) {
-      const [a, b] = discs();
       const to = goal ?? (hand.seen ? hand : null);
-      if (to) {
-        const mx = (a.x + b.x) / 2;
-        const my = (a.y + b.y) / 2;
-        const far = Math.hypot(to.x - mx, to.y - my) || 1;
-        const reach = Math.min(1, far / (a.r * 1.6));
-        look.x = ((to.x - mx) / far) * reach;
-        look.y = ((to.y - my) / far) * reach;
-      } else if (!calm && (next -= dt) < 0) {
+      if (to)
+        discs().forEach((d, i) => {
+          const far = Math.hypot(to.x - d.x, to.y - d.y) || 1;
+          // Right under the hand when that's on the eye itself
+          const reach = Math.min(1, far / (d.r * 0.47));
+          look[i].x = ((to.x - d.x) / far) * reach;
+          look[i].y = ((to.y - d.y) / far) * reach;
+        });
+      else if (!calm && (next -= dt) < 0) {
         next = 1 + Math.random() * 2;
-        look.x = Math.random() * 1.8 - 0.9;
-        look.y = Math.random() * 0.9 - 0.3;
+        const x = Math.random() * 1.8 - 0.9;
+        const y = Math.random() * 0.9 - 0.3;
+        look.forEach((one) => Object.assign(one, { x, y }));
       }
-      at.x = near(at.x, look.x, dt, 14);
-      at.y = near(at.y, look.y, dt, 14);
+      at.forEach((one, i) => {
+        one.x = near(one.x, look[i].x, dt, 14);
+        one.y = near(one.y, look[i].y, dt, 14);
+      });
       if (!calm && (blink -= dt) < 0) {
         shut = 1;
         blink = 3 + Math.random() * 4;
       }
       shut = Math.max(0, shut - dt * 5.5);
-      return { x: at.x, y: at.y, open: 1 - Math.sin(shut * Math.PI) };
+      const open = 1 - Math.sin(shut * Math.PI);
+      return at.map(({ x, y }) => ({ x, y, open }));
     },
   };
 }
@@ -111,7 +126,7 @@ const hello: Make = ({ calm }) => {
   const discs: [Disc, Disc] = [disc(0, 0, 100), disc(0, 0, 70)];
   let name = layName(false);
   const eyes = gazer(() => discs, calm);
-  let gaze = { x: 0, y: 0, open: 1 };
+  let gaze = shut();
   let time = 0;
   let still = 0;
   let old = { x: 0, y: 0 };
@@ -125,8 +140,8 @@ const hello: Make = ({ calm }) => {
     under(g) {
       write(g, 'Oakar', name.x, name.y, SIZE, INK, 'left');
     },
-    face(g, _, r, k) {
-      eye(g, r, k, gaze, '#c93d24');
+    face(g, which, r, k) {
+      eye(g, r, k, gaze[which], '#c93d24');
     },
     step(dt, hand) {
       time += dt;
@@ -155,6 +170,8 @@ const checkin: Make = ({ calm, say, offer, beep, after }) => {
   let held = false;
   let wave = 9;
   let turn = 0;
+  // Pressed again before it was done
+  let again = false;
   const ring3 = () => (wave = 0);
 
   function tap() {
@@ -182,24 +199,52 @@ const checkin: Make = ({ calm, say, offer, beep, after }) => {
         beep('ok');
         say('Signed up, and the reader turns green by itself.');
       });
-    after(known ? 1.7 : 4.9, () => {
+    after(known ? 1.5 : 4.7, () => {
       x.to = home.x;
       y.to = home.y;
     });
-    after(known ? 3.1 : 6.6, () => {
+    after(known ? 2.5 : 5.8, () => {
       ok.to = 0;
       busy = false;
       known = !known;
       offer(known ? 'Tap the card' : 'Tap a new card');
+      say(known ? '' : 'Next, a card it has never seen.');
+      if (again) {
+        again = false;
+        after(0.3, tap);
+      }
     });
   }
   return {
     discs: [reader, card],
+    window: { ...reader, r: 316 },
     shape: () => ({ w: 970, h: 700 }),
     face(g, which, r, k) {
       if (which) {
-        // The hole for the lanyard
-        dot(g, 0, -r * 0.62, r * 0.13 * k, CREAM);
+        // A student card: a face and two lines
+        g.rotate(-0.13);
+        g.scale(k, k);
+        g.fillStyle = CREAM;
+        g.beginPath();
+        g.roundRect(-r * 0.7, -r * 0.45, r * 1.4, r * 0.9, r * 0.12);
+        g.fill();
+        dot(g, -r * 0.33, -r * 0.13, r * 0.135, INK);
+        g.beginPath();
+        g.arc(-r * 0.33, r * 0.27, r * 0.22, Math.PI, 0);
+        g.fill();
+        for (const [y, long] of [
+          [-0.14, 0.44],
+          [0.1, 0.3],
+        ])
+          line(
+            g,
+            [
+              [r * 0.1, r * y],
+              [r * (0.1 + long), r * y],
+            ],
+            r * 0.1,
+            INK,
+          );
         return;
       }
       dot(g, 0, 0, r * 0.8 * k, CREAM);
@@ -280,7 +325,8 @@ const checkin: Make = ({ calm, say, offer, beep, after }) => {
       y.to = home.y;
     },
     poke() {
-      if (!busy) tap();
+      if (busy) again = true;
+      else tap();
     },
   };
 };
@@ -295,6 +341,9 @@ const wallet: Make = ({ calm, say, offer, beep, after }) => {
   let shown = 100;
   let fixed = false;
   let busy = false;
+  // The second payment lies on the first one, until somebody lifts it
+  let hidden = false;
+  let found = false;
   // The payment in your hand, and how far you've pulled it from its place
   let mine: 0 | 1 | null = null;
   const pull = { x: new Spring(0, 90, 15), y: new Spring(0, 90, 15) };
@@ -305,6 +354,12 @@ const wallet: Make = ({ calm, say, offer, beep, after }) => {
     shown = n;
     bump.speed = calm ? 0 : 2.4;
     beep('coin');
+  };
+  const lift = () => {
+    hidden = false;
+    found = true;
+    beep('coin');
+    say('There’s the other one, underneath. It never counted.');
   };
   return {
     discs,
@@ -317,8 +372,22 @@ const wallet: Make = ({ calm, say, offer, beep, after }) => {
       g.restore();
     },
     order: [0, 1],
-    face(g, _, r, k) {
+    face(g, which, r, k) {
       write(g, '10', 0, r * 0.32, r * 0.95 * k, LEAF);
+      if (which || !found) return;
+      // The one that never counted
+      g.globalAlpha *= 0.62;
+      dot(g, 0, 0, r + 1, LEAF);
+      g.globalAlpha = 1;
+      line(
+        g,
+        [
+          [-r * 0.62, r * 0.3],
+          [r * 0.62, -r * 0.3],
+        ],
+        r * 0.09,
+        CREAM,
+      );
     },
     step(dt) {
       bump.step(dt);
@@ -342,19 +411,35 @@ const wallet: Make = ({ calm, say, offer, beep, after }) => {
       if (mine === null) return;
       pull.x.set(x - grip.x - move[mine].value);
       pull.y.set(by - grip.y - y);
-      if (shown === 90 && Math.hypot(pull.x.value, pull.y.value) > 130)
-        say('There it is, under the other one. It never counted.');
+      if (hidden && Math.hypot(pull.x.value, pull.y.value) > 130) lift();
     },
     drop() {
       const at = mine === null ? null : discs[mine];
+      if (at && found && mine === 1) {
+        // It stays where you put it, so you can read about the other one
+        const x = clamp(at.x, 130, 870);
+        const to = Math.abs(x - 500) < 250 ? 500 + (x < 500 ? -270 : 270) : x;
+        pull.x.value += move[1].value - to;
+        move[1].set(to);
+      }
       mine = null;
       pull.x.to = pull.y.to = 0;
       // Dropping it on the balance pays with it
       if (at && shown === 100 && at.y < 350 && Math.abs(at.x - 500) < 300) this.act!();
     },
+    poke(which) {
+      if (busy) return;
+      if (hidden) {
+        lift();
+        move[1].to = 770;
+        if (!calm) hop[1] = 1;
+      } else if (shown === 100) this.act!();
+      else if (!calm) hop[which] = 1;
+    },
     act() {
       if (busy) return;
       busy = true;
+      hidden = found = false;
       pull.x.to = pull.y.to = 0;
       const go = () => {
         const [first, second] = pay(100, [10, 10], fixed);
@@ -370,13 +455,16 @@ const wallet: Make = ({ calm, say, offer, beep, after }) => {
         say(fixed ? 'Both sent at once. The second one waits.' : 'Both read 100.');
         after(0.6, () => set(first));
         after(fixed ? 1.35 : 0.72, () => set(second));
-        after(fixed ? 1.6 : 1.5, () =>
+        after(fixed ? 1.6 : 1.5, () => {
           say(
             fixed
               ? '90, then 80. Both payments are there.'
-              : 'Both wrote 90. Look where the second payment went.',
-          ),
-        );
+              : 'Both wrote 90. Now lift the payment you can see.',
+          );
+          if (fixed) return;
+          hidden = true;
+          move[1].to = 540;
+        });
         after(2.4, () => {
           fixed = !fixed;
           busy = false;
@@ -400,11 +488,12 @@ const server: Make = ({ calm, say, offer, beep, after }) => {
   const discs: [Disc, Disc] = [big, lil];
   const open = new Spring(0, 80, 13);
   const eyes = gazer(() => discs, calm);
-  let gaze = { x: 0, y: 0, open: 1 };
+  let gaze = shut();
   let time = 0;
   let busy = false;
   return {
     discs,
+    window: { ...discs[0] },
     shape: () => ({ w: 1030, h: 690 }),
     under(g) {
       write(g, '$60 a month', big.x, 672, 76, CREAM);
@@ -412,7 +501,7 @@ const server: Make = ({ calm, say, offer, beep, after }) => {
     },
     face(g, which, r, k) {
       if (which) {
-        eye(g, r, k, { x: gaze.x, y: gaze.y, open: clamp(open.value) }, '#8d97c9', NIGHT);
+        eye(g, r, k, { ...gaze[1], open: clamp(open.value) }, '#8d97c9', NIGHT);
         // Shut, it's only a line
         const shut = 1 - part(open.value, 0, 0.25);
         if (shut * k > 0.02) {
@@ -447,7 +536,7 @@ const server: Make = ({ calm, say, offer, beep, after }) => {
         g.restore();
       }
       g.restore();
-      eye(g, r, k, { ...gaze, x: gaze.x * 0.7, y: gaze.y * 0.7, open: 1 }, CREAM, NIGHT);
+      eye(g, r, k, { x: gaze[0].x * 0.7, y: gaze[0].y * 0.7, open: 1 }, CREAM, NIGHT);
     },
     step(dt, hand) {
       time += dt;
@@ -494,20 +583,20 @@ const asked = [
   {
     ask: 'How much does exam 2 count in data science?',
     at: 0.71,
-    mark: '0:27:47',
-    said: '30%, together with exam 1. It pointed right here.',
+    mark: '4 August, at 0:27:47',
+    said: '30%, together with exam 1.',
   },
   {
     ask: 'Where do the pieces of a file end up?',
     at: 0.24,
-    mark: '1:40:40',
-    said: 'On three machines each. It pointed right here.',
+    mark: '27 August, at 1:40:40',
+    said: 'On three machines each.',
   },
   {
     ask: 'How does a file get written?',
     at: 0.55,
-    mark: 'Page 76',
-    said: 'One machine tells you where to put it. That’s in the book.',
+    mark: 'The book, page 76',
+    said: 'One machine tells you where to put it.',
   },
 ];
 
@@ -593,7 +682,7 @@ const bot: Make = ({ calm, say, offer, beep, after }) => {
           speed = 0;
           answer = asked[turnOf].mark;
           beep('ok');
-          say(asked[turnOf].said);
+          say(`“${asked[turnOf].ask}” ${asked[turnOf].said}`);
           offer('Ask something else');
         }
       } else if (!held && Math.abs(speed) > 0.0005) {
@@ -608,7 +697,7 @@ const bot: Make = ({ calm, say, offer, beep, after }) => {
       answer = '';
       turnOf = (turnOf + 1) % asked.length;
       goal = asked[turnOf].at;
-      say(asked[turnOf].ask);
+      say(`“${asked[turnOf].ask}”`);
       after(0, () => beep('small'));
     },
     grab(which, x, y) {
@@ -629,12 +718,43 @@ const bot: Make = ({ calm, say, offer, beep, after }) => {
       speed = mix(speed, clamp(tape * 60, -0.5, 0.5), 0.35);
     },
     drop: () => void (held = null),
+    turns: () => true,
+    enter() {
+      // A little turn, so you see that they do
+      if (!calm && goal === null) speed = 0.16;
+    },
   };
 };
 
+// The king that stands on a clock, his feet on the rim
+function king(g: Pen, r: number, k: number) {
+  const u = r * 0.0105 * k;
+  g.save();
+  g.translate(0, -r * 0.97);
+  g.scale(u, u);
+  g.fillStyle = INK;
+  g.beginPath();
+  g.moveTo(-15, 2);
+  g.lineTo(-13, -5);
+  g.quadraticCurveTo(-6, -12, -6, -23);
+  g.lineTo(-10, -25);
+  g.lineTo(-10, -28);
+  g.lineTo(-13, -40);
+  g.quadraticCurveTo(0, -46, 13, -40);
+  g.lineTo(10, -28);
+  g.lineTo(10, -25);
+  g.lineTo(6, -23);
+  g.quadraticCurveTo(6, -12, 13, -5);
+  g.lineTo(15, 2);
+  g.fill();
+  g.fillRect(-1.6, -54, 3.2, 13);
+  g.fillRect(-5, -51, 10, 3.2);
+  g.restore();
+}
+
 // 6. Two clocks
 const chess: Make = ({ calm, say, offer, beep, after }) => {
-  const discs: [Disc, Disc] = [disc(290, 286, 276), disc(812, 410, 152)];
+  const discs: [Disc, Disc] = [disc(290, 336, 226), disc(812, 432, 130)];
   const used = [0, 0];
   const names = ['CogniMax', 'Stockfish'];
   // How long each of them still gets, or -1 when it isn't thinking
@@ -660,6 +780,7 @@ const chess: Make = ({ calm, say, offer, beep, after }) => {
       });
     },
     face(g, which, r, k) {
+      king(g, r, k);
       dot(g, 0, 0, r * 0.88 * k, CREAM);
       // The time it used, as a slice of five seconds
       const a = (used[which] / 5) * TURN;
@@ -720,7 +841,7 @@ const chess: Make = ({ calm, say, offer, beep, after }) => {
         say('4.4 seconds. Now Stockfish.');
         after(calm ? 0 : 0.7, () =>
           start(1, 0.03, () => {
-            say('0.03 seconds. That was never a fair fight.');
+            say('And Stockfish: 0.03 seconds. Now give both the same.');
             end();
           }),
         );
@@ -759,7 +880,7 @@ const wheels: Make = ({ calm, say, beep, pick }) => {
   return {
     discs: [big, lil],
     shape: () => ({ w: 1120, h: 712 }),
-    under(g) {
+    under(g, k) {
       // The road and the names on it
       line(
         g,
@@ -772,10 +893,14 @@ const wheels: Make = ({ calm, say, beep, pick }) => {
       );
       homes.forEach((home, i) => {
         const x = 560 + i * far - way;
-        if (Math.abs(x - 560) > 2300) return;
+        // Only whole names, none cut off by the edge of the screen
+        const seen = 1 - part(Math.abs(x - 560), 380, 860);
+        if (seen < 0.01) return;
+        g.globalAlpha = k * seen;
         write(g, home.host, x, road + 112, 104, INK);
         write(g, home.when, x, road + 184, 44, INK);
       });
+      g.globalAlpha = k;
       // The load, lying on both axles
       g.save();
       const tilt = Math.atan2(lil.y - big.y, lil.x - big.x) + lean.value;
@@ -856,7 +981,7 @@ const wheels: Make = ({ calm, say, beep, pick }) => {
     },
     drop() {
       held = null;
-      go(clamp(Math.round((way + speed * 0.45) / far), 0, homes.length - 1));
+      go(thrown(way / far, (speed * 0.45) / far, homes.length - 1));
     },
   };
 };
@@ -867,6 +992,7 @@ const sets: Make = () => {
   const lil = disc(0, 0, 60);
   return {
     discs: [big, lil],
+    still: true,
     shape(stack) {
       if (stack) {
         Object.assign(big, disc(330, 330, 330));
@@ -902,7 +1028,7 @@ const sets: Make = () => {
 };
 
 // 9. An old phone dial with a hole for every smaller thing
-const dial: Make = ({ calm, beep, pick }) => {
+const dial: Make = ({ calm, beep, pick, open }) => {
   const plate = disc(340, 340, 340);
   const round = 246;
   const hole = 74;
@@ -924,9 +1050,12 @@ const dial: Make = ({ calm, beep, pick }) => {
       small.forEach((_, i) => {
         const a = angle + i * step1 - Math.PI / 2;
         const [x, y] = [Math.cos(a) * round, Math.sin(a) * round];
+        // The hole that's under the red one makes room for it
+        g.globalAlpha = k * part(Math.hypot(x, y + round), hole * 0.7, hole * 1.9);
         dot(g, x, y, hole * k, SKY);
         write(g, String(i + 1), x, y + hole * 0.36, hole * 1.1 * k, INK);
       });
+      g.globalAlpha = k;
       dot(g, 0, 0, 132 * k, CREAM);
       const { name } = small[at];
       write(g, name, 0, 14, Math.min(56, 400 / name.length) * k, INK);
@@ -963,12 +1092,14 @@ const dial: Make = ({ calm, beep, pick }) => {
       angle += by;
       speed = mix(speed, by * 60, 0.4);
     },
+    turns: (x, y) => Math.hypot(x - plate.x, y - plate.y) > 132,
     drop() {
       held = null;
       const aim = angle + clamp(speed * 0.3, -3, 3);
       goal = Math.round(aim / step1) * step1;
     },
     poke(_, x, y) {
+      if (Math.hypot(x - plate.x, y - plate.y) < 132) return open();
       const a = Math.atan2(y - plate.y, x - plate.x) + Math.PI / 2 - angle;
       const i = Math.round(a / step1);
       if (Math.abs(Math.hypot(x - plate.x, y - plate.y) - round) < hole)
@@ -981,14 +1112,14 @@ const dial: Make = ({ calm, beep, pick }) => {
 const reading: Make = ({ calm }) => {
   const discs: [Disc, Disc] = [disc(110, 110, 110), disc(302, 140, 80)];
   const eyes = gazer(() => discs, calm);
-  let gaze = { x: 0, y: 1, open: 1 };
+  let gaze = shut();
   let time = 0;
   return {
     discs,
     shape: () => ({ w: 382, h: 222 }),
-    face(g, _, r, k) {
+    face(g, which, r, k) {
       dot(g, 0, 0, r * 0.86 * k, CREAM);
-      eye(g, r * 0.86, k, gaze, INK);
+      eye(g, r * 0.86, k, gaze[which], INK);
     },
     step(dt, hand) {
       time += dt;
@@ -1005,12 +1136,12 @@ const reading: Make = ({ calm }) => {
 const looking: Make = ({ calm }) => {
   const discs: [Disc, Disc] = [disc(270, 270, 270), disc(762, 344, 196)];
   const eyes = gazer(() => discs, calm);
-  let gaze = { x: 0, y: 0, open: 1 };
+  let gaze = shut();
   return {
     discs,
     shape: () => ({ w: 960, h: 542 }),
-    face(g, _, r, k) {
-      eye(g, r, k, gaze, '#cfc6b2');
+    face(g, which, r, k) {
+      eye(g, r, k, gaze[which], '#cfc6b2');
     },
     step(dt, hand) {
       gaze = eyes.step(dt, hand);

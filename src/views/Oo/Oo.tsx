@@ -1,12 +1,23 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { homes, jobs, mail, profiles, skills, small, stories, type Link } from './content';
+import {
+  homes,
+  jobs,
+  mail,
+  profiles,
+  skills,
+  small,
+  stories,
+  type Link,
+  type Photo,
+} from './content';
 import { fontReady } from './fonts';
 import { layName, SIZE } from './name';
-import { along, onward } from './rules';
+import { along, keyed, onward } from './rules';
 import { createSound, type Sound } from './sound';
 import { startStage, type Stage } from './stage';
+import { CREAM, INK } from './pen';
 import { looks, SKILLS } from './stops';
 import s from './oo.module.css';
 
@@ -16,6 +27,7 @@ const outside = (href: string) =>
 const WHEELS = 6;
 const DIAL = 8;
 const ids = ['top', ...stories.map((t) => t.id), 'homes', 'skills', 'smaller', 'work', 'contact'];
+const NONE: Photo[] = [];
 const words = [...skills.behind, ...skills.both, ...skills.front];
 
 // What the canvas draws first, there before the scripts are
@@ -36,9 +48,10 @@ function Name({ stack }: { stack: boolean }) {
   );
 }
 
-function Links({ list }: { list: Link[] }) {
+function Links({ list, first }: { list: Link[]; first?: ReactNode }) {
   return (
     <ul className={s.links}>
+      {first && <li>{first}</li>}
       {list.map((link) => (
         <li key={link.label}>
           <a href={link.href} {...outside(link.href)}>
@@ -79,6 +92,9 @@ export default function Oo() {
   const [busy, setBusy] = useState(ids.map(() => false));
   const [home, setHome] = useState(0);
   const [hole, setHole] = useState(0);
+  const [photo, setPhoto] = useState({ stop: 0, at: -1 });
+  const [menu, setMenu] = useState(false);
+  const nav = useRef<HTMLElement>(null);
   const [skill, setSkill] = useState(words[0].id);
 
   useEffect(() => {
@@ -91,6 +107,7 @@ export default function Oo() {
     let tops: number[] = [];
     const measure = () => (tops = sections.map((el) => el.offsetTop));
     const seen: string[] = [];
+    const warm = new Set<number>();
     let colour = '';
 
     measure();
@@ -112,11 +129,15 @@ export default function Oo() {
               return el.offsetHeight - (i ? 0 : words.offsetTop);
             }),
           onPlace: () => {},
-          onLook(shown, text) {
+          onLook(shown, { text, ground }) {
             shown.forEach((on, i) => {
               const look = on.toFixed(2);
               if (seen[i] === look) return;
               seen[i] = look;
+              if (on > 0.6 && !warm.has(i)) {
+                warm.add(i);
+                for (const { src } of stories[i - 1]?.photos ?? NONE) new Image().src = src;
+              }
               const move = calm ? '' : `translate3d(0,${((1 - on) * 18).toFixed(1)}px,0)`;
               for (const el of i === SKILLS ? [blocks[i], cloud.current!] : [blocks[i]]) {
                 el.style.opacity = look;
@@ -124,12 +145,19 @@ export default function Oo() {
                 el.dataset.on = String(on > 0.6);
               }
             });
-            if (text !== colour) main.style.setProperty('--now', (colour = text));
+            if (ground !== colour) {
+              colour = ground;
+              main.style.setProperty('--floor', ground);
+              main.style.setProperty('--now', text);
+              main.style.setProperty('--not', text === INK ? CREAM : INK);
+            }
           },
           onSay: (i, text) => setSaid((all) => all.map((old, k) => (k === i ? text : old))),
           onOffer: (i, name) => setOffers((all) => all.map((old, k) => (k === i - 1 ? name : old))),
           onBusy: (i, on) => setBusy((all) => all.map((old, k) => (k === i ? on : old))),
           onPick: (i, k) => (i === WHEELS ? setHome(k) : setHole(k)),
+          onOpen: (i) => sections[i].querySelector<HTMLElement>('li[data-on="true"] a')?.click(),
+          onLens: (stop, at) => setPhoto({ stop, at }),
           measure(size) {
             cloud.current!.style.setProperty('--size', String(size));
             const all = [...cloud.current!.children] as HTMLElement[];
@@ -179,6 +207,21 @@ export default function Oo() {
     addEventListener('touchend', finger, { passive: true });
     addEventListener('touchcancel', finger, { passive: true });
 
+    // The arrow keys go from stop to stop
+    let aim = 0;
+    let pressed = -Infinity;
+    const key = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      const quick = e.timeStamp - pressed < 700;
+      const next = keyed(e.key, quick ? aim : Math.round(along(scrollY, tops)), tops.length - 1);
+      if (next === null) return;
+      e.preventDefault();
+      aim = next;
+      pressed = e.timeStamp;
+      scrollTo({ top: tops[aim], behavior: calm ? 'instant' : 'smooth' });
+    };
+    addEventListener('keydown', key);
+
     // Tabbing to something further along takes you there
     const focus = (e: FocusEvent) => {
       const el = e.target as HTMLElement;
@@ -196,6 +239,7 @@ export default function Oo() {
       removeEventListener('touchstart', finger);
       removeEventListener('touchend', finger);
       removeEventListener('touchcancel', finger);
+      removeEventListener('keydown', key);
       main.removeEventListener('focusin', focus);
       stage.current?.dispose();
       stage.current = null;
@@ -203,6 +247,29 @@ export default function Oo() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!menu) return;
+    const from = scrollY;
+    const shut = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false);
+    const moved = () => Math.abs(scrollY - from) > 60 && setMenu(false);
+    const elsewhere = (e: PointerEvent) =>
+      !nav.current?.contains(e.target as Node) && setMenu(false);
+    addEventListener('keydown', shut);
+    addEventListener('scroll', moved, { passive: true });
+    addEventListener('pointerdown', elsewhere);
+    return () => {
+      removeEventListener('keydown', shut);
+      removeEventListener('scroll', moved);
+      removeEventListener('pointerdown', elsewhere);
+    };
+  }, [menu]);
+
+  // The next photo of a story, and after the last one it closes
+  const look = (stop: number, photos: Photo[]) => {
+    const next = (photo.stop === stop ? photo.at : -1) + 1;
+    if (next < photos.length) stage.current?.open(stop, next, photos[next]);
+    else stage.current?.close();
+  };
   const act = (stop: number) => {
     sound.current?.wake();
     stage.current?.act(stop);
@@ -214,10 +281,35 @@ export default function Oo() {
       <canvas ref={canvas} className={s.stage} aria-hidden="true" />
 
       <header className={s.top}>
-        <nav aria-label="Main">
-          <a href={`#${ids[1]}`}>Projects</a>
-          <a href="#skills">Skills</a>
-          <a href="#work">Work</a>
+        <a href="#top" className={s.me}>
+          Oo
+        </a>
+        <nav aria-label="Main" ref={nav}>
+          <button type="button" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+            Projects
+          </button>
+          <div className={s.menu} hidden={!menu}>
+            {[...stories, { id: 'homes', name: 'Five homes' }].map(({ id, name }) => (
+              <a key={id} href={`#${id}`} onClick={() => setMenu(false)}>
+                {name}
+              </a>
+            ))}
+            <a href="#smaller" onClick={() => setMenu(false)}>
+              Smaller things
+            </a>
+            <a href="#skills" className={s.packed} onClick={() => setMenu(false)}>
+              What I work with
+            </a>
+            <a href="#work" className={s.packed} onClick={() => setMenu(false)}>
+              Work and studies
+            </a>
+          </div>
+          <a href="#skills" className={s.loose}>
+            Skills
+          </a>
+          <a href="#work" className={s.loose}>
+            Work
+          </a>
           <a href="/resume">Resume</a>
           <a href="#contact">Contact</a>
         </nav>
@@ -254,8 +346,8 @@ export default function Oo() {
             Backend developer in Bangkok, looking for an internship from June 2027.
           </h1>
           <p>
-            My name ends in two circles, a big one and a small one. They’ll show you what I’ve
-            built.
+            My name ends in two circles, a big one and a small one. Scroll, and they’ll show you
+            what I’ve built.
           </p>
         </div>
       </Stop>
@@ -276,13 +368,25 @@ export default function Oo() {
               >
                 {offers[k]}
               </button>
-              <p aria-live="polite">{said[k + 1]}</p>
+              <p aria-live="polite">
+                {photo.stop === k + 1 && photo.at >= 0 ? t.photos![photo.at].said : said[k + 1]}
+              </p>
             </div>
             <div className={s.notes}>
               {t.notes.map((note) => (
                 <p key={note}>{note}</p>
               ))}
-              <Links list={t.links} />
+              <Links
+                list={t.links}
+                first={
+                  t.photos && (
+                    <button type="button" onClick={() => look(k + 1, t.photos!)}>
+                      {t.photos[(photo.stop === k + 1 ? photo.at : -1) + 1]?.see ??
+                        'Close the photo'}
+                    </button>
+                  )
+                }
+              />
             </div>
           </div>
         </Stop>
@@ -335,7 +439,8 @@ export default function Oo() {
           <div>
             <h2>What I work with</h2>
             <p className={s.lead}>
-              The big one is everything behind a site. The small one is what you see of it.
+              The big one is what runs behind a site, the small one is what you see of it. Press a
+              word for its story.
             </p>
           </div>
           <p className={s.about} aria-live="polite">
@@ -356,8 +461,10 @@ export default function Oo() {
                   onFocus={() => stage.current?.pick(DIAL, i)}
                   {...outside(item.href)}
                 >
-                  <b>{item.name}</b>
-                  <span>{item.said}</span>
+                  <i>{i + 1}</i>
+                  <span className={s.line}>
+                    <b>{item.name}</b> <span>{item.said}</span>
+                  </span>
                 </a>
               </li>
             ))}
@@ -366,7 +473,7 @@ export default function Oo() {
       </Stop>
 
       <Stop i={9}>
-        <h2 className={s.sr}>Work and studies</h2>
+        <h2 className={s.over}>Work and studies</h2>
         <ul className={s.jobs}>
           {jobs.map((job) => (
             <li key={job.what}>
@@ -383,7 +490,8 @@ export default function Oo() {
           <div>
             <h2>I’m looking for an internship</h2>
             <p className={s.lead}>
-              From June 2027, in backend, infra or DevOps. Bangkok or remote.
+              From June 2027, in backend, infra or DevOps. Bangkok or remote. I’ll read your mail
+              with both eyes.
             </p>
           </div>
           <a className={s.mail} href={`mailto:${mail}`}>

@@ -9,6 +9,9 @@ import {
   sort,
   turnTo,
   onward,
+  keyed,
+  thrown,
+  journey,
 } from '../../src/views/Oo/rules.ts';
 import { start } from '../../src/views/Oo/content.ts';
 import { portfolioData } from '../../src/views/Portfolio/data/portfolio.ts';
@@ -190,5 +193,46 @@ describe('the first lines of a skill', () => {
       expect(story.startsWith(line)).toBe(true);
       expect(story.slice(line.length)).toMatch(/^(\s|$)/);
     }
+  });
+});
+
+describe('the arrow keys', () => {
+  it('go one stop at a time and stay on the page', () => {
+    expect(keyed('ArrowDown', 3, 10)).toBe(4);
+    expect(keyed('PageDown', 3, 10)).toBe(4);
+    expect(keyed('ArrowUp', 3, 10)).toBe(2);
+    expect(keyed('PageUp', 0, 10)).toBe(0);
+    expect(keyed('ArrowDown', 10, 10)).toBe(10);
+  });
+  it('leave every other key alone', () => {
+    expect(keyed('ArrowLeft', 3, 10)).toBe(null);
+    expect(keyed('a', 3, 10)).toBe(null);
+  });
+});
+
+describe('the cart after a throw', () => {
+  it('rolls to the closest home when it’s let go gently', () => {
+    expect(thrown(1.2, 0, 4)).toBe(1);
+    expect(thrown(1.7, 0, 4)).toBe(2);
+  });
+  it('gets one home further with a throw, however hard, so none is skipped', () => {
+    expect(thrown(1.2, 0.9, 4)).toBe(2);
+    expect(thrown(1.2, 40, 4)).toBe(2);
+    expect(thrown(2.1, -40, 4)).toBe(1);
+  });
+  it('stays on the road', () => {
+    expect(thrown(4.1, 9, 4)).toBe(4);
+    expect(thrown(-0.1, -9, 4)).toBe(0);
+  });
+});
+
+describe('a jump along the menu', () => {
+  it('goes stop by stop while you scroll', () => {
+    expect(journey(2, 2.4)).toBe(null);
+    expect(journey(2, 3.4)).toBe(null);
+  });
+  it('goes straight there when it’s further, without the colours in between', () => {
+    expect(journey(0, 7)).toEqual([0, 7]);
+    expect(journey(9.8, 1)).toEqual([10, 1]);
   });
 });

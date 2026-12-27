@@ -6,6 +6,15 @@ export interface Link {
   label: string;
   href: string;
 }
+// Shown in the big circle: the round piece of the picture, in parts of its width and height
+export interface Photo {
+  src: string;
+  x: number;
+  y: number;
+  r: number;
+  see: string;
+  said: string;
+}
 export interface Story {
   id: string;
   name: string;
@@ -13,6 +22,7 @@ export interface Story {
   notes: string[];
   act: string;
   links: Link[];
+  photos?: Photo[];
 }
 
 // Told in the order they're best understood, from something you can hold to something you can't
@@ -30,6 +40,24 @@ export const stories: Story[] = [
       { label: 'Backend code', href: `${github}kmutt-iot-hackathon-group-8/backend` },
       { label: 'Frontend code', href: `${github}kmutt-iot-hackathon-group-8/frontend` },
     ],
+    photos: [
+      {
+        src: '/projects/nfc-attendance/finished-box.webp',
+        x: 0.5,
+        y: 0.37,
+        r: 0.49,
+        see: 'See the box',
+        said: 'The finished box. Our note is still on the lid.',
+      },
+      {
+        src: '/projects/nfc-attendance/inside-case.webp',
+        x: 0.58,
+        y: 0.33,
+        r: 0.42,
+        see: 'Look inside it',
+        said: 'And these are the wires.',
+      },
+    ],
   },
   {
     id: 'city-wallet',
@@ -41,6 +69,16 @@ export const stories: Story[] = [
     ],
     act: 'Send both',
     links: [{ label: 'See the code', href: `${github}CSC290-2025/backend` }],
+    photos: [
+      {
+        src: '/projects/smartcity-financial/top-up.webp',
+        x: 0.507,
+        y: 0.36,
+        r: 0.385,
+        see: 'See the real page',
+        said: 'Here you top up your metro card from the wallet.',
+      },
+    ],
   },
   {
     id: 'lazy-server',
@@ -52,6 +90,16 @@ export const stories: Story[] = [
     ],
     act: 'Wake it up',
     links: [{ label: 'Try a problem', href: '/coding' }],
+    photos: [
+      {
+        src: '/projects/coding-challenges/cover.webp',
+        x: 0.55,
+        y: 0.5,
+        r: 0.31,
+        see: 'See the page',
+        said: 'One of the problems. They’re still on this site.',
+      },
+    ],
   },
   {
     id: 'class-bot',
@@ -69,7 +117,7 @@ export const stories: Story[] = [
     name: 'Chess engine',
     lead: 'CogniMax is an engine that guesses what a player at your level will do next. For a moment it looked stronger than Stockfish.',
     notes: [
-      'Then I looked at the clocks. Mine had 4.4 seconds for a move, Stockfish had 0.03. Give both the same time, and Stockfish needs as many moves to win, or fewer.',
+      'Then I looked at the clocks, and it was never a fair fight. When both get the same time, mine isn’t the stronger one.',
       'That’s the result, after 4,120 games. I did it as a research intern at the IC2 Lab at KMUTT.',
     ],
     act: 'Start the clocks',
@@ -109,8 +157,16 @@ export const small = [
     said: 'A feed for my class. It’s the first app I put on this site.',
     href: '/social',
   },
-  { name: 'Hosting', said: 'Drop a file in, get a link out.', href: '/hosting' },
-  { name: 'Rhythm Dots', said: 'A rhythm game. Miss once and it’s over.', href: '/rygame' },
+  {
+    name: 'Hosting',
+    said: 'Drop a file in, get a link out. You need an account.',
+    href: '/hosting',
+  },
+  {
+    name: 'Rhythm Dots',
+    said: 'A rhythm game. Miss once and it’s over. You need an account.',
+    href: '/rygame',
+  },
   {
     name: 'CozyTalk',
     said: 'You get matched with a stranger, and you talk.',
@@ -175,6 +231,11 @@ export const jobs = [
     when: 'June and July 2026',
     what: 'Research intern, IC2 Lab',
     did: 'I ran CogniMax, the chess engine, mostly on my own.',
+  },
+  {
+    when: 'January to June 2026',
+    what: 'Web development mentor, KMUTT',
+    did: 'I taught Express, Prisma and SQLite in class, and graded about 60 students at their final hackathon.',
   },
   {
     when: 'Until 2028',
