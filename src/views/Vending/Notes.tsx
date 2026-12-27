@@ -47,7 +47,7 @@ export function Contact({ down }: { down: () => void }) {
           <a href="https://github.com/Mykal-Steele">GitHub</a>
           <a href="https://www.linkedin.com/in/oakaroo">LinkedIn</a>
           <a href="/resume">Resume</a>
-          <a href="https://concepts.oakar.dev">Other versions (v1.1)</a>
+          <a href="https://concepts.oakar.dev">Other versions (v1.2)</a>
         </p>
       </div>
       <div className={s.act}>
