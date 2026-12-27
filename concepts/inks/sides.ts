@@ -29,7 +29,7 @@ export const sides: Record<string, Side> = {
     see: 'You asked in Discord, and the bot answered from our own lectures.',
     build:
       'I had it read about 183 hours of recordings, cut into pieces of 75 seconds. Two searches ran at once, one for meaning and one for exact words, and the answer came with the minute of the lecture it was from.',
-    more: 'It once made up its own rules. Two of them banned “lol”, “bro” and “lmao”, so it answered my friends like a formal letter.',
+    more: 'People use it a lot, mostly to catch up on a long channel. At first old topics kept coming back and it repeated itself, so now it reads only as much of a channel as the question needs.',
   },
   'coding-challenges': {
     see: 'You solve a problem in the browser and see right away which tests pass.',

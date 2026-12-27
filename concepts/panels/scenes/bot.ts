@@ -1,4 +1,4 @@
-// The class bot: the chat, the rules it made up, the formal letter, the lectures it searched.
+// The class bot: a busy chat, everything it read at once, the answer it gave twice, the lectures it searched.
 import { C, lay, panel } from '../draw/sheet';
 import type { P } from '../draw/ink';
 import { bot, bubble, paper } from '../things/machines';
@@ -28,8 +28,7 @@ export const chat = (tall = false) => {
   return panel({
     w,
     h,
-    label:
-      'A small printing clock leans back happily in the middle of chat bubbles. Three of them say lol, bro and lmao.',
+    label: 'A small printing clock leans back in the middle of a crowd of chat bubbles.',
     draw(s) {
       s.fill(all(w, h), C.shade);
       s.fill(
@@ -59,24 +58,24 @@ export const chat = (tall = false) => {
           [at[i][0] + (at[i][0] < bx ? 1 : -1) * bw * 0.36, at[i][1] + bh * 0.95],
           { w: 9, ...o },
         );
-      say(0, 270, 140, { words: 'lol', size: 88, c: C.pink });
+      say(0, 270, 140, { lines: 2, c: C.pink });
       say(1, 330, 130, { lines: 2 });
       say(2, 260, 130, { lines: 2 });
-      say(3, 300, 150, { words: 'bro', size: 92 });
-      say(4, 340, 150, { words: 'lmao', size: 88, c: C.pink });
+      say(3, 300, 150, { lines: 3 });
+      say(4, 340, 150, { lines: 2, c: C.pink });
       if (tall) say(5, 230, 120, { lines: 2 });
       bot(s, bx, by, tall ? 1.35 : 1.3, { lean: -11 });
     },
   });
 };
 
-export const rules = () => {
+export const everything = () => {
   const [w, h] = [760, 1420];
   return panel({
     w,
     h,
     label:
-      'Night. The bot sits high on a shelf and prints a long strip of paper with lol, bro and lmao crossed out. The end of the strip runs up again and back into the bot.',
+      'The bot sits high on a shelf with a very long strip of messages. The end of the strip runs up again and back into the bot.',
     draw(s) {
       s.fill(all(w, h), C.night);
       s.fill(
@@ -172,16 +171,33 @@ export const rules = () => {
         ],
         C.ink,
       );
-      for (const [i, word] of ['lol', 'bro', 'lmao'].entries()) {
-        const y = 640 + i * 208;
-        s.words(word, [308 - i * 4, y + 40], 116, { font: 'a', anchor: 'middle' });
+      // One message after another, and the pink one comes round again
+      for (let i = 0; i < 8; i++) {
+        const y = 520 + i * 78;
+        const old = i % 4 === 1;
+        if (old)
+          s.fill(
+            [
+              [176, y - 26],
+              [440, y - 30],
+              [438, y + 40],
+              [174, y + 42],
+            ],
+            C.pink,
+          );
         s.line(
           [
-            [180, y + 34 - i * 6],
-            [312, y - 12],
-            [440, y - 22 + i * 12],
+            [194, y],
+            [420 - ((i * 37) % 60), y - 3],
           ],
-          { w: 22, smooth: true, c: C.pink },
+          { w: 10, from: 1, to: 1 },
+        );
+        s.line(
+          [
+            [194, y + 24],
+            [330 - ((i * 53) % 90), y + 22],
+          ],
+          { w: 10, from: 1, to: 1 },
         );
       }
       s.line(
@@ -195,13 +211,13 @@ export const rules = () => {
   });
 };
 
-export const letter = () => {
+export const again = () => {
   const [w, h] = [1000, 900];
   return panel({
     w,
     h,
     label:
-      'The bot stands bolt upright next to a large formal letter with ruled lines and a wax seal, between the loose chat bubbles of everyone else.',
+      'The bot stands bolt upright and says the same thing three times, one bubble over the other.',
     draw(s) {
       s.fill(all(w, h), C.night);
       s.fill(
@@ -226,59 +242,13 @@ export const letter = () => {
       bubble(s, 170, 170, 250, 140, [250, 300], { lines: 2, c: C.shade, w: 9 });
       bubble(s, 150, 420, 220, 120, [240, 540], { lines: 1, c: C.shade, w: 9 });
       bubble(s, 190, 650, 270, 130, [300, 770], { lines: 2, c: C.shade, w: 9 });
-      // The letter
-      const at = (p: P[]) => move(p, 545, 420, 1, -3);
-      s.fill(
-        at([
-          [-190, -330],
-          [244, -330],
-          [244, 330],
-          [-190, 330],
-        ]),
-        C.ink,
-      );
-      const sheet = at([
-        [-210, -346],
-        [224, -346],
-        [224, 306],
-        [-210, 306],
-      ]);
-      s.fill(sheet, C.white).edges(sheet, { w: 10 });
-      const inner = at([
-        [-184, -320],
-        [198, -320],
-        [198, 280],
-        [-184, 280],
-      ]);
-      s.edges(inner, { w: 4, c: C.dusk });
-      const row = (y: number, a: number, b: number) =>
-        s.line(
-          at([
-            [a, y],
-            [b, y],
-          ]),
-          { w: 9, from: 1, to: 1 },
-        );
-      row(-268, 60, 168);
-      row(-238, 60, 130);
-      row(-170, -150, -20);
-      for (let i = 0; i < 6; i++) row(-112 + i * 42, -150, 168 - (i === 5 ? 170 : 0));
-      row(176, -150, -40);
-      curve(
-        s,
-        at([
-          [-150, 226],
-          [-110, 196],
-          [-96, 240],
-          [-60, 206],
-          [-30, 226],
-          [20, 214],
-        ]),
-        { w: 7 },
-      );
-      s.round(at(oval(120, 214, 58, 54, 11)), C.pink)
-        .loop(at(oval(120, 214, 58, 54, 11)), { w: 9 })
-        .loop(at(oval(120, 214, 36, 34, 14)), { w: 6 });
+      // The same answer three times, each one on top of the last
+      for (let i = 0; i < 3; i++)
+        bubble(s, 560 + i * 34, 190 + i * 190, 430, 170, [800 + i * 14, 330 + i * 190], {
+          lines: 3,
+          c: i === 2 ? C.pink : C.white,
+          w: 10,
+        });
       bot(s, 868, 842, 0.88, { mood: 'stiff', body: C.pink });
     },
     over() {},

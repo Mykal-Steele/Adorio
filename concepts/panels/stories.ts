@@ -122,7 +122,7 @@ export const stories: Story[] = [
         cells: [
           {
             art: both(bot.chat),
-            says: 'Every night the bot went through the day’s chats, to learn how it should behave.',
+            says: 'A busy channel, hours of lectures and a pile of slides. That’s way more than the model can take in at once.',
             at: [1, 13],
           },
         ],
@@ -131,13 +131,13 @@ export const stories: Story[] = [
         dark: true,
         cells: [
           {
-            art: [bot.rules()],
-            says: 'But it was learning from its own replies. It made up four rules nobody had asked for, and two of them banned “lol”, “bro” and “lmao”.',
+            art: [bot.everything()],
+            says: 'So old topics kept coming back.',
             at: [1, 6],
           },
           {
-            art: [bot.letter()],
-            says: 'So it answered my friends like a formal letter.',
+            art: [bot.again()],
+            says: 'And the bot repeated itself. At first I kept patching each problem.',
             at: [6, 13],
             drop: 2,
           },
@@ -146,7 +146,7 @@ export const stories: Story[] = [
       {
         cells: [
           {
-            says: 'Now it only keeps a rule when a real person asked for it in a message, and people can take a rule back.',
+            says: 'What fixed it was putting everything in SQLite, describing each slide once and saving it, and having the bot read only as much of a channel as the question needs.',
             at: [1, 13],
           },
           {

@@ -166,7 +166,7 @@ export const lines: Line[] = [
     ],
     field: { label: 'A number from 1 to 100', value: '50', max: 3, press: 'Guess' },
     tale: [
-      'One night it made up its own rules from our chats. Two of them banned “lol”, “bro” and “lmao”, “so the bot answered there like a formal letter.” Now a rule has to come from a message somebody really sent.',
+      'The hard part was how much there is to read. At first old topics kept coming back and it repeated itself. Now it reads only as much of a channel as the question needs.',
       'About 3 to 5 classmates use it regularly, mostly to catch up on a long channel. The search over the lectures took about 51 ms.',
     ],
     made: 'Python, SQLite, Docker, Google Cloud, Gemini',
