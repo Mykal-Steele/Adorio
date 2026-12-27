@@ -30,12 +30,16 @@ interface Said {
 const words = ['lol', 'bro', 'lmao'] as const;
 type Word = (typeof words)[number];
 
-const letters: Record<Word, string> = {
-  lol: 'Dear friend, I have received your message and I am pleased that it amused you.',
-  bro: 'Dear Sir or Madam, I must inform you that we are not related.',
-  lmao: 'To whom it may concern: kindly use complete words. Yours faithfully, ChronoChunk.',
-};
-const casual: Record<Word, string> = { lol: 'lol', bro: 'yo', lmao: 'lmao gg' };
+// A question I asked it, and part of its answer (chronochunk/simulation.webp)
+const lecture: Said[] = [
+  { you: true, text: 'how is {1…9} stored?' },
+  {
+    you: false,
+    text: 'In blocks of 3: {1,2,3} {4,5,6} {7,8,9}',
+    from: 'Lecture, 27 Aug 2026, at 1:40:40',
+  },
+];
+const casual: Record<Word, string> = { lol: 'lol', bro: 'yo', lmao: 'lmao' };
 
 export function createBot(bench: Bench): Machine {
   const { kit, sound, calm, narrow, damage, say, offer, saved, wait, shake } = bench;
@@ -44,9 +48,7 @@ export function createBot(bench: Bench): Machine {
 
   let strict = true;
   let busy = false;
-  let said: Said[] = [
-    { you: false, text: 'Good evening. I have been thinking about my behaviour.' },
-  ];
+  let said: Said[] = lecture;
 
   // The chat
   const w = narrow ? 4.1 : 3.7;
@@ -153,10 +155,10 @@ export function createBot(bench: Bench): Machine {
       c.textAlign = 'center';
       c.fillStyle = '#35353a';
       c.font = `${asked ? 82 : 86}px ${type.pencil}`;
-      c.fillText(asked ? 'who said so?' : `never say “${word}”`, W / 2, 108);
+      c.fillText(asked ? 'who wrote it?' : `never say “${word}”`, W / 2, 108);
       if (asked) {
         c.fillStyle = '#c4151c';
-        c.fillText('me', W / 2, 224);
+        c.fillText('the bot', W / 2, 224);
       } else if (stamped) {
         c.save();
         c.translate(W / 2, 212);
@@ -246,7 +248,7 @@ export function createBot(bench: Bench): Machine {
       busy = true;
       wait(() => {
         busy = false;
-        tell({ you: false, text: `I refer you to rule ${written().indexOf(rule) + 1}.` });
+        tell({ you: false, text: `“${word}” is banned by rule ${written().indexOf(rule) + 1}.` });
         rule.spring.go(rule.lie[0], 0.5, rule.lie[2]);
         wait(() => rule.spring.go(...rule.lie), 180);
         sound.tok(0.8);
@@ -255,7 +257,7 @@ export function createBot(bench: Bench): Machine {
       return;
     }
     busy = true;
-    say('It’s writing itself a rule.');
+    say('The bot is adding a rule.');
     rule.mark('new');
     const { x, z } = post.position;
     rule.spring.set(x, 0.42, z + 0.3);
@@ -275,11 +277,11 @@ export function createBot(bench: Bench): Machine {
       rule.spring.go(...rule.lie);
       rule.turn.to = [0.12, -0.1, 0.05][i];
       sound.slide();
-      tell({ you: false, text: letters[word] });
+      tell({ you: false, text: `“${word}” is not permitted here.` });
       say(
         written().length < 2
-          ? `Now “${word}” is banned, and its answers got formal.`
-          : 'Another rule it wrote for itself.',
+          ? `Now “${word}” is banned. After that it answered like a formal letter.`
+          : 'The bot added another rule.',
       );
       busy = false;
       buttons();
@@ -306,8 +308,8 @@ export function createBot(bench: Bench): Machine {
     });
     const end = 900 + made.length * 260;
     wait(() => {
-      tell({ you: false, text: 'It was me. I got them from my own messages.' });
-      say('The fix: a rule needs a message from a real person. These came from its own messages.');
+      tell({ you: false, text: 'Nobody asked for them. They came from my own messages.' });
+      say('The fix: a rule only counts if a real person asked for it.');
       sound.tok(0.8);
     }, end);
     wait(() => {
@@ -327,15 +329,11 @@ export function createBot(bench: Bench): Machine {
   function lesson() {
     if (busy) return;
     busy = true;
-    tell({ you: true, text: 'how is {1…9} stored?' });
+    tell(lecture[0]);
     sound.click();
     wait(() => {
       busy = false;
-      tell({
-        you: false,
-        text: 'In blocks of 3: {1,2,3} {4,5,6} {7,8,9}',
-        from: 'Lecture, 27 Aug 2026, at 1:40:40',
-      });
+      tell(lecture[1]);
       sound.tok(0.8);
       say('A real answer it gave, with the minute of the lecture it came from.');
     }, 800);
@@ -344,7 +342,6 @@ export function createBot(bench: Bench): Machine {
   function again() {
     if (busy) return;
     strict = true;
-    tell({ you: false, text: 'I have resumed thinking about my behaviour.' });
     say('This is the old version, from before the fix.');
     buttons();
   }
@@ -375,7 +372,7 @@ export function createBot(bench: Bench): Machine {
       },
       ...rules.map((rule) => ({
         mesh: hitBox(1.6, 0.3, 0.9, rule.at),
-        name: () => (rule.stamped && strict && !busy ? 'Whose rule is this?' : null),
+        name: () => (rule.stamped && strict && !busy ? 'Where did this rule come from?' : null),
         press: () => {
           if (rule.stamped && strict) ask();
         },

@@ -136,7 +136,7 @@ export function createSleeper(bench: Bench): Machine {
       const day = Math.min(30, Math.floor(minute / DAY) + 1);
       const top =
         doing === 'running'
-          ? `${Math.max(0, Math.round(left))} min to sleep`
+          ? `Off in ${Math.max(0, Math.round(left))} min`
           : minute || spent
             ? `Day ${day}`
             : 'The bill';
@@ -198,12 +198,12 @@ export function createSleeper(bench: Bench): Machine {
   }
 
   function buttons() {
-    if (doing === 'held') offer('Let it sleep');
-    else if (doing === 'month') offer('Keep it awake');
+    if (doing === 'held') offer('Turn it off');
+    else if (doing === 'month') offer('Keep it on');
     else
       offer(
-        'Keep it awake',
-        ...(damage.awake ? ['A month of letting it sleep'] : []),
+        'Keep it on',
+        ...(damage.awake ? ['A month with it turning off'] : []),
         'Run some code',
       );
   }
@@ -239,7 +239,7 @@ export function createSleeper(bench: Bench): Machine {
         ? 'A whole month left on costs about $60.'
         : cost > 0
           ? `Off again. That was $${cost} for ${Math.floor(minute / DAY) + 1} days left on.`
-          : 'Back to sleep. That was quick.',
+          : 'It’s off again.',
     );
     buttons();
   }
@@ -280,7 +280,7 @@ export function createSleeper(bench: Bench): Machine {
     hits: [
       {
         mesh: hitBox(0.9, 1.9, 0.9, arm, 0, 0.8, 0),
-        name: () => 'Hold it awake',
+        name: () => 'Keep it on',
         press: hold,
         release: letGo,
       },
@@ -368,8 +368,8 @@ export function createSleeper(bench: Bench): Machine {
       go.step(dt);
     },
     act(name) {
-      if (name === 'Keep it awake') hold();
-      else if (name === 'Let it sleep') letGo();
+      if (name === 'Keep it on') hold();
+      else if (name === 'Turn it off') letGo();
       else if (name === 'Run some code') run();
       else month();
     },

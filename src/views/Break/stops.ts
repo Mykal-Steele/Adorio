@@ -65,7 +65,7 @@ export const stops: Stop[] = [
     spot: 'checkin',
     id: 'nfc-attendance',
     name: 'NFC Attendance',
-    title: 'Tap your student card to check in',
+    title: 'Tap your card to check in',
     lead: 'NFC Attendance is a check-in box for classes. Three of us built it in one hackathon week, and it came 2nd.',
     tools: 'ESP32, Express, Prisma, PostgreSQL, React',
     first: 'The blue card is signed up. The red one is new.',
@@ -113,13 +113,13 @@ export const stops: Stop[] = [
     id: 'smartcity-financial',
     name: 'Smart City wallet',
     title: 'The money part of a smart city app',
-    lead: 'I led the three people who built the Smart City wallet. It’s in an app my class of more than 50 made together. You top it up, send money, and pay for things like the metro.',
+    lead: 'I led the team of three that built the Smart City wallet. It’s in an app my class of more than 50 made together. You top it up, send money, and pay for things like the metro.',
     tools: 'Hono, Prisma, PostgreSQL, React',
     first: 'Press the QR code to top up, or pay for something.',
     more: 'How we built it',
     story: [
       {
-        text: 'You top up with a real PromptPay QR code from SCB, a Thai bank. That was the hard part. I read their developer docs from 0 to 100 and wrote a lot of tests just to understand the flow.',
+        text: 'You top up with a real PromptPay QR code from SCB, a Thai bank. That was the hard part. I read their developer docs and wrote a lot of tests just to understand the flow from 0 to 100.',
         picture: picture(
           'smartcity-financial/top-up',
           1425,
@@ -144,13 +144,13 @@ export const stops: Stop[] = [
     id: 'coding-challenges',
     name: 'Coding Challenges',
     title: 'From $60 a month to $6',
-    lead: 'Coding Challenges checked the Java code of the 18 first-years I mentored. The server behind it only turns on when somebody needs it.',
+    lead: 'Coding Challenges checked the Java code of the 18 first-years I mentored. The server behind it only turned on when somebody needed it.',
     tools: 'Express, Azure, Piston, Next.js',
     first: 'The server is off. It turns on when you run some code.',
     more: 'How I got the cost down',
     story: [
       {
-        text: 'I wanted my students’ code checked right away instead of waiting for me. So I made 16 problems about what the class had just learned.',
+        text: 'I wanted my students’ code checked right away instead of waiting for me. So I made 16 problems, and five of them follow the Java course.',
         picture: picture(
           'coding-challenges/cover',
           1440,
@@ -173,13 +173,13 @@ export const stops: Stop[] = [
     id: 'chronochunk',
     name: 'ChronoChunk',
     title: 'A class bot that wrote its own rules',
-    lead: 'ChronoChunk is my Discord bot. It answers questions from our own lectures. At night it also learned from the day’s chats how to behave, and one night it banned “lol”.',
+    lead: 'ChronoChunk is my Discord bot. I built it to answer questions from our own lectures. At night it also learned from the day’s chats how to behave, and one night it banned “lol”.',
     tools: 'Python, SQLite, Docker, Gemini',
     first: 'This is the old version. Say “lol” to it and it writes a rule.',
     more: 'How it works',
     story: [
       {
-        text: 'I gave it about 183 hours of lectures. Every answer says which minute or page it came from, so you can check it.',
+        text: 'I gave it about 183 hours of lectures. I built it to say which minute or page each answer came from, so you can check it.',
         picture: picture(
           'chronochunk/simulation',
           2000,
@@ -203,8 +203,8 @@ export const stops: Stop[] = [
     spot: 'race',
     id: 'cognimax',
     name: 'CogniMax',
-    title: 'A chess engine that guesses your next move',
-    lead: 'CogniMax doesn’t look for the best move. It guesses how a player like you will answer, and plays against that. Here it races Stockfish, the engine everyone measures theirs against.',
+    title: 'A chess engine that guesses the other player’s next move',
+    lead: 'CogniMax guesses how a player at a given rating will answer, and picks the move that works best against that. Here it runs against Stockfish.',
     tools: 'Python, PyTorch, pandas',
     first: 'CogniMax gets 4.4 seconds a move, and Stockfish gets 0.03.',
     more: 'What I learned from it',

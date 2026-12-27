@@ -340,7 +340,7 @@ export function createCheckin(bench: Bench): Machine {
         c.fillRect(0, 0, w, 58);
         c.fillStyle = '#1c4f9c';
         c.font = `700 32px ${type.text}`;
-        c.fillText('Student card', 24, 41);
+        c.fillText('NFC card', 24, 41);
         c.fillStyle = '#dfe7f2';
         c.fillRect(24, 82, 104, 136);
         c.fillStyle = '#6f86a8';

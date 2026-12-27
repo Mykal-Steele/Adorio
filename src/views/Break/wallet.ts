@@ -99,13 +99,13 @@ export function createWallet(bench: Bench): Machine {
   add(new THREE.CapsuleGeometry(0.3, 0.3, 8, 22), kit.orange, pal, 0, 0.18, 0).scale.z = 0.7;
   const nod = new Spring(0, 240, 9);
 
-  // It leaves when somebody has paid
+  // It drives to the other end of its track when somebody has paid
   const rail = group(shops[1].at, 0, 0.72, -0.62);
   add(box(1.9, 0.05, 0.3), kit.black, rail, 0, 0.02, 0);
   const train = group(rail, 0, 0.06, 0);
-  add(box(1.5, 0.56, 0.34), kit.plain, train, 0, 0.32, 0);
-  add(box(1.51, 0.1, 0.35), kit.orange, train, 0, 0.16, 0);
-  for (let i = 0; i < 4; i++) add(box(0.22, 0.2, 0.36), kit.black, train, -0.54 + i * 0.36, 0.4, 0);
+  add(box(0.92, 0.56, 0.34), kit.plain, train, 0, 0.32, 0);
+  add(box(0.93, 0.1, 0.35), kit.orange, train, 0, 0.16, 0);
+  for (let i = 0; i < 3; i++) add(box(0.18, 0.2, 0.36), kit.black, train, -0.28 + i * 0.28, 0.4, 0);
   const ride = new Spring(0, 60, 10);
 
   // The phone with the QR code. The pattern is only for show, a camera finds nothing in it.
@@ -349,7 +349,7 @@ export function createWallet(bench: Bench): Machine {
       const s = 1 + (jump.step(dt) - 1) * 0.35;
       face.mesh.scale.setScalar(Math.min(1.12, Math.max(0.9, s)));
       pal.rotation.x = nod.step(dt) * 0.4;
-      train.position.x = ride.step(dt) * 1.15;
+      train.position.x = -0.46 + ride.step(dt) * 0.92;
       phone.position.y = -Math.max(0, dip.step(dt)) * 0.08;
       for (const slip of slips) {
         slip.at.position.copy(slip.spring.step(dt));

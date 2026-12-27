@@ -528,7 +528,7 @@ export default function Break() {
                   <h3>{name}</h3>
                   <p>
                     {when && `${when}. `}
-                    {text} {href && <a href={href}>Check it</a>}
+                    {text} {href && <a href={href}>Verify</a>}
                   </p>
                 </li>
               );

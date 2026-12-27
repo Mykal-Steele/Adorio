@@ -218,10 +218,11 @@ export function createRace(bench: Bench): Machine {
 
   const go = button(kit, g, { w: narrow ? 1.35 : 1.6, d: 0.7, label: 'race', size: 0.4 });
   go.group.position.set(narrow ? -1.2 : -1.6, 0, narrow ? 2.75 : 2.75);
-  const same = button(kit, g, { w: narrow ? 1.9 : 2.2, d: 0.7, label: 'same clock', size: 0.38 });
+  const same = button(kit, g, { w: narrow ? 1.9 : 2.2, d: 0.7, label: 'same time', size: 0.38 });
   same.group.position.set(narrow ? 0.95 : 0.95, 0, narrow ? 2.75 : 2.75);
 
-  const buttons = () => offer('Race', fair ? 'Take its time away' : 'Give both the same clock');
+  const buttons = () =>
+    offer('Race', fair ? 'Set Stockfish to 0.03 seconds' : 'Give both the same time');
 
   function clock(on: boolean) {
     if (racing || fair === on) return;
@@ -291,12 +292,12 @@ export function createRace(bench: Bench): Machine {
       { mesh: go.mesh, name: () => 'Race', press: race },
       {
         mesh: same.mesh,
-        name: () => (fair ? 'Take its time away' : 'Give both the same clock'),
+        name: () => (fair ? 'Set Stockfish to 0.03 seconds' : 'Give both the same time'),
         press: () => clock(!fair),
       },
       {
         mesh: hitBox(1.6, 1.9, 1.1, clocks[1].at, 0, 0.8, 0),
-        name: () => (fair ? 'Take its time away' : 'Give it more time'),
+        name: () => (fair ? 'Set Stockfish to 0.03 seconds' : 'Give Stockfish 4.4 seconds'),
         press: () => clock(!fair),
       },
       {

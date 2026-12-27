@@ -2,6 +2,24 @@
 
 Newest first. Entries marked **before launch** have to be done before this goes live.
 
+## The first two seconds are stuck
+
+- Added: 2026-12-27
+- Where: `src/views/Break/scene.ts`
+- What was skipped: splitting up the work done at the start
+- Why: new concepts come first, this one gets it when it's picked
+- Risk: the page doesn't answer for about 1.8 seconds after the words show
+- Fix: build only the machine that's on screen, make the others one at a time when the page is idle, and compile the materials with `compileAsync`
+
+## Scrolling alone hasn't been checked
+
+- Added: 2026-12-27
+- Where: `src/views/Break/`
+- What was skipped: a run with only the scroll wheel that ticks off each project, job, skill and link
+- Why: new concepts come first, this one gets it when it's picked
+- Risk: something could be reachable only by playing with a machine
+- Fix: write the same check the Guess site has and fix what it misses
+
 ## Without WebGL you can read everything and break nothing
 
 - Added: 2026-12-27

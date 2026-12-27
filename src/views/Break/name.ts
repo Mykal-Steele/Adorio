@@ -472,11 +472,10 @@ export function createName(bench: Bench): Machine {
       l.held = true;
       sound.servo(letters.indexOf(l));
     }, 1700);
-    if (letters.every((one) => !one.held))
-      say('The site is still up, so all the letters stand up again.');
+    if (letters.every((one) => !one.held)) say('The site is still up, because one server is on.');
     else if (!told) {
       told = true;
-      say('It stands up again as long as one server is on.');
+      say('The letters stand up again while one server is on.');
     }
   }
 
