@@ -321,7 +321,7 @@ export default function Tangle() {
             aria-current={index === stops.length - 1 && !menu ? 'true' : undefined}
             onClick={() => go(stops.length - 1)}
           >
-            Say hi
+            Contact
           </button>
           <button type="button" className={s.sound} aria-pressed={noisy} onClick={turnOn}>
             {noisy ? 'Sound on' : 'Sound off'}

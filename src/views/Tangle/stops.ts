@@ -43,7 +43,7 @@ export const stops: Stop[] = [
     name: 'Oakar',
     title: "I'm Oakar\u00a0Oo. I\u00a0build\u00a0backends.",
     lines: [
-      'Third-year Computer Science at KMUTT in Bangkok, and software engineer intern at Issa Compass. From June 2027 I want the next internship, in backend, infra or DevOps.',
+      "I'm a third-year Computer Science student at KMUTT in Bangkok, and a software engineer intern at Issa Compass. I'm looking for my next internship from June 2027, in backend, infra or DevOps.",
       'Drag the wires to turn them. Each drawing is something I made.',
     ],
     shadow: 'The shadow of the wires spells oakar.',
@@ -54,7 +54,7 @@ export const stops: Stop[] = [
     name: 'Check-in box',
     title: 'The check-in box',
     lines: [
-      "You tap your student card on it and you're checked in to the class. It came 2nd at the KMUTT SIT IoT Hackathon in January 2026.",
+      "You tap your card on it and you're checked in to the class. It came 2nd at the KMUTT SIT IoT Hackathon in January 2026.",
     ],
     shadow: 'The shadow of a box with a slanted lid, and a card about to touch it.',
     open: 'See the real one',
@@ -66,7 +66,7 @@ export const stops: Stop[] = [
       ),
       pic(
         'nfc-attendance/inside-case',
-        'Inside the box: a tangle of coloured jumper wires between the lid and a breadboard',
+        'Inside the box: a tangle of coloured jumper wires between the lid and two breadboards',
       ),
       pic(
         'nfc-attendance/breadboard-build',
@@ -76,7 +76,7 @@ export const stops: Stop[] = [
     story: [
       {
         slide: 0,
-        text: "Checking in used to mean everyone scanning a QR code, which is slow with a full room. So three of us built a box you tap a card on instead. The pencil on the lid is ours. One word just says 'slanted'.",
+        text: 'Checking in used to mean everyone scanning a QR code, which is slow with a full room. So three of us built a box you tap a card on instead. You can still see pencil notes on the lid.',
       },
       {
         slide: 1,
@@ -84,7 +84,7 @@ export const stops: Stop[] = [
       },
       {
         slide: 2,
-        text: "It has four sounds, so you know what happened without looking: two rising beeps for yes, a double beep for no, a low one when there's no network, and one ping for a new card. A new card isn't turned away. The box shows a QR code and you sign up at the door.",
+        text: "It has four sounds, so you know what happened without looking: two rising beeps for yes, a double beep for no, a low one when there's no network, and one ping for a new card. If your card is new, the box shows a QR code and you sign up at the door.",
       },
     ],
     stack: stackOf('nfc-attendance'),
@@ -137,7 +137,7 @@ export const stops: Stop[] = [
     name: 'CogniMax',
     title: 'CogniMax',
     lines: [
-      'A chess engine that predicts what a player at your rating is likely to do, and plays the move that works best against that. It was my research internship at the IC2 Lab at KMUTT.',
+      'A chess engine that predicts what a player at a given rating is likely to do, and plays the move that works best against that. It was my research internship at the IC2 Lab at KMUTT.',
     ],
     shadow: 'The shadow of a chess knight, with an arrow for its next move.',
     open: 'See how it did',
@@ -147,10 +147,10 @@ export const stops: Stop[] = [
     story: [
       {
         slide: 0,
-        text: "Engines like Stockfish assume you always find the best reply. Most people don't, so games drag on. Both engines win nearly every game, so what I measured is how many moves they need.",
+        text: "Engines like Stockfish assume the other player always finds the best reply. Most people don't, so games drag on. Both engines win nearly every game, so what I measured is how many moves they need.",
       },
       {
-        text: 'Over 4,120 games mine needed 22 moves and Stockfish 27. But mine also took about 4.4 seconds a move, and Stockfish took 0.03. With the same time, Stockfish wins at least as fast.',
+        text: 'Over 4,120 games mine usually needed about 22 moves and Stockfish 27. But mine also took about 4.4 seconds a move, and Stockfish took 0.03. With the same time, Stockfish wins at least as fast.',
       },
       {
         text: 'What I learned is to document everything so it can be reproduced, and to write a clear hypothesis before running anything. I play at around 1100 myself.',
@@ -188,7 +188,7 @@ export const stops: Stop[] = [
       },
       {
         slide: 2,
-        text: "The hard part was how much there is to read. At first I kept patching problems, like old topics coming back and the bot repeating itself. I should have designed the data handling first. It also once made up its own rule that 'lol' was banned, and answered my friends like a formal letter.",
+        text: "The hard part was how much there is to read. At first I kept patching problems, like old topics coming back and the bot repeating itself. I should have designed the data handling first. It also once made up its own rules. Two of them banned 'lol', 'bro' and 'lmao', so it answered my friends like a formal letter.",
       },
     ],
     stack: stackOf('chronochunk'),
@@ -251,7 +251,7 @@ export const stops: Stop[] = [
     name: 'create-adorex',
     title: 'create-adorex',
     lines: [
-      'Type npm create adorex and you have a backend project, with Express, TypeScript, Prisma and SQLite. About 30 to 40 students started their class projects with it.',
+      'Type npm create adorex and it sets up a backend project, with Express, TypeScript, Prisma and SQLite. About 30 to 40 students started their class projects with it.',
     ],
     shadow:
       'The shadow of an open parcel with a command line on the front and a file sticking out.',
@@ -286,7 +286,7 @@ export const stops: Stop[] = [
         text: 'UniCorp is a group my friends made to try out what working at a company is like, with a proper PM and tickets. Uniloom is our work tracker.',
       },
       {
-        text: 'I built the invite links, and the setup that gets a new person running the whole thing with two commands on any computer. We move fast, and new developers suffer the most, so that one mattered to me.',
+        text: "I built the invite links, and the setup that gets a new person running the whole thing with two commands on Windows, macOS or Linux. It moves fast, and new developers suffer the most. That's a big part of why I built the setup.",
       },
     ],
     stack: stackOf('uniloom'),
@@ -312,7 +312,7 @@ export const stops: Stop[] = [
         text: 'Infinite scroll was a pain. Posts showed up twice, and every new page shuffled the images into different columns.',
       },
       {
-        text: "The first page came from the server and didn't match what the browser fetched next, that's where the doubles came from. And I gave each post a fixed column, so nothing jumps any more.",
+        text: "Posts showed up twice because the first page from the server didn't match what the browser fetched next. I stopped the jumping by giving each post a fixed column.",
       },
     ],
     stack: stackOf('social'),
@@ -324,7 +324,7 @@ export const stops: Stop[] = [
     name: 'Smaller things',
     title: 'Smaller things',
     lines: [
-      'Our first mobile app, a phone that works as a webcam, two games, and a few tools I made for my own classes.',
+      'Our first mobile app, a phone that works as a webcam, two games, and a few small tools.',
     ],
     shadow: 'The shadow of a phone, with its camera picture showing up on a laptop.',
     open: 'See all seven',
@@ -350,7 +350,7 @@ export const stops: Stop[] = [
       "Since December 2026 I'm a software engineer intern at Issa Compass, a visa services platform. I ship features and fixes, build backend APIs, and fix concurrency bugs in production.",
     ],
     shadow: 'The shadow of a compass with its needle.',
-    open: 'See everything before it',
+    open: 'See my other jobs',
     list: jobs,
   },
   {
@@ -371,19 +371,19 @@ export const stops: Stop[] = [
     name: 'Skills',
     title: 'What I work with',
     lines: [
-      'One wire for each. The longer it is, the more of my projects use it. Press a name for how I learned it.',
+      'Each wire is one thing I work with. A longer wire means more of my projects use it. Press a name for how I learned it.',
     ],
     shadow: 'The wires hang straight and side by side, one for each thing I work with.',
   },
   {
     id: 'say-hi',
     drawing: 'hi',
-    name: 'Say hi',
+    name: 'Contact',
     title: "I'm looking for an internship",
     lines: [
       "From June 2027, in backend, infra or DevOps. I don't mind any country if I can work remote. A startup where I can learn a lot sounds great.",
     ],
-    shadow: 'The shadow says hi, with a smile under it.',
+    shadow: 'The shadow spells hi, with a smile under it.',
     links: [
       { label: 'me@oakar.dev', href: 'mailto:me@oakar.dev' },
       { label: 'GitHub', href: 'https://github.com/Mykal-Steele' },
