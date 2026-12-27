@@ -201,7 +201,7 @@ export const createBot: MakeRoom = (to, { kit, calm, after, say, offer, beep }) 
         grim = false;
         eyes.redraw();
         board.redraw();
-        say('That was one night. Then I wiped the board.');
+        say('All three in one night. After that I changed how it makes rules.');
         after(1, () => {
           busy = false;
           offer('Say lol');

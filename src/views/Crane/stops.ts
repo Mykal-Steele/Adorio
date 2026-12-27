@@ -1,6 +1,6 @@
 import type { Fit } from './path';
-import { roomX, ROOMS } from './container';
-import { CAB, CRATES, TRUCK } from './yard';
+import { roomX, ROOMS } from './places';
+import { BOARD, CAB, CRATES, TRUCK } from './places';
 
 // One view for every stop. x is counted from the middle of the container.
 export interface Pose extends Fit {
@@ -16,7 +16,8 @@ export interface Pose extends Fit {
 export const FIRST = 2;
 export const SKILLS = FIRST + ROOMS;
 export const SMALL = SKILLS + 1;
-export const JOBS = SMALL + 1;
+export const CERTS = SMALL + 1;
+export const JOBS = CERTS + 1;
 export const END = JOBS + 1;
 
 // On a wide screen the outer rooms sit off centre, so the words never hang over the ramp's edge
@@ -51,14 +52,24 @@ export function poses(phone: boolean): Pose[] {
       up: phone ? 0.2 : 0.33,
     },
     {
-      x: CRATES,
+      x: CRATES + 0.8,
       y: 2.05,
       z: 0.6,
       yaw: 0,
       pitch: 0.17,
-      wide: 7.6,
+      wide: 9,
       tall: phone ? 10 : 8.2,
       up: phone ? 0.24 : 0.32,
+    },
+    {
+      x: BOARD,
+      y: 2.2,
+      z: 0.1,
+      yaw: 0,
+      pitch: 0.06,
+      wide: 5.6,
+      tall: phone ? 9 : 6.2,
+      up: phone ? 0.24 : 0.315,
     },
     {
       x: CAB + 0.4,

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { homes } from './content';
 import { type } from './fonts';
 import { add, bar, box, decal, group, mix, paint, Pile, rnd, rod, std, type Kit } from './kit';
-import { LONG, DEEP } from './container';
+import { DEEP, LONG } from './places';
 import { GAP, spots } from './path';
 
 const plots = homes.map((home, i) => ({ ...home, x: spots[i], next: i === 5 }));

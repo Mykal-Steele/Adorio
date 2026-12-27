@@ -1,4 +1,5 @@
 import { portfolioData } from '@/views/Portfolio/data/portfolio';
+import { certificates, community, jobs, projects, smaller } from '../facts/facts';
 
 const github = 'https://github.com/';
 
@@ -38,7 +39,7 @@ export const homes: Home[] = [
   {
     host: 'Next',
     when: 'June 2027',
-    said: 'You’re early, but I like it. I’m free from June 2027.',
+    said: 'I’m free from June 2027.',
   },
 ];
 
@@ -58,10 +59,10 @@ export const rooms: Room[] = [
   {
     id: 'check-in-box',
     name: 'Check-in box',
-    lead: 'Tap your student card, it beeps twice, and you’re in class. It came 2nd at the KMUTT IoT hackathon in January 2026.',
+    lead: 'You tap your student card on it to check in to class. It came 2nd at the KMUTT IoT hackathon in January 2026.',
     notes: [
       'Three of us had one week. I wrote all the code on the chip in the box, and most of the backend and frontend.',
-      'If it’s never seen your card, it shows a QR code. You sign up on your phone, and the box turns green by itself.',
+      'When a card is new, the box shows a QR code. You sign up on your phone, and the box checks you in.',
     ],
     act: 'Tap a card',
     photo: {
@@ -70,7 +71,7 @@ export const rooms: Room[] = [
       wide: 800,
       high: 1067,
       alt: 'A white plastic box from above, with a dark screen, a black buzzer and glue on every edge.',
-      note: 'Plastic sheets, a lot of glue, and the word “slanted” still on it in pencil.',
+      note: 'We cut it from plastic sheets and glued it together overnight.',
     },
     links: [
       { label: 'Backend code', href: `${github}kmutt-iot-hackathon-group-8/backend` },
@@ -80,12 +81,12 @@ export const rooms: Room[] = [
   {
     id: 'city-wallet',
     name: 'City wallet',
-    lead: 'Two people pay 10 from one wallet at the same moment. Both see 100, both write down 90, and one payment is gone.',
+    lead: 'I led the three people who built the wallet for my class’s smart city app. You top up with PromptPay, send money, and pay for things like the metro.',
     notes: [
-      'So the code stopped doing the maths. The database takes 10 off whatever is there, one payment after the other.',
-      'More than 50 of us built a smart city in class. I led the three people who did its money.',
+      'More than 50 of us made the app together. I wrote most of the wallet and the part that talks to the bank, SCB.',
+      'When two payments come in at the same moment, the database takes them one after the other, so both count.',
     ],
-    act: 'Pay twice at once',
+    act: 'Top up with PromptPay',
     photo: {
       label: 'See the real wallet',
       src: '/projects/smartcity-financial/dashboard.webp',
@@ -98,13 +99,13 @@ export const rooms: Room[] = [
   },
   {
     id: 'lazy-server',
-    name: 'Lazy server',
-    lead: 'It ran my students’ Java code. It cost about $60 a month and mostly sat there, so I let it sleep. That made it $6.',
+    name: 'Coding Challenges',
+    lead: 'Practice problems for the 18 first-years I mentored in Java. The server that ran their code cost about $60 a month. I made it turn itself off, and it became $6.',
     notes: [
-      'It woke up when someone opened a problem, and lay down again after 30 minutes without a run.',
-      'So the first student in had to wait 24 seconds for it. There were 18 of them, first-years I mentored in Java.',
+      'It started when someone opened a problem, and stopped after 30 minutes without a run.',
+      'The first student had to wait 24 seconds for it to start. After that, a run was checked right away.',
     ],
-    act: 'Wake it up',
+    act: 'Open a problem',
     photo: {
       label: 'See the real page',
       src: '/projects/coding-challenges/cover.webp',
@@ -118,7 +119,7 @@ export const rooms: Room[] = [
   {
     id: 'class-bot',
     name: 'Class bot',
-    lead: 'ChronoChunk is a Discord bot I built on about 183 hours of our lectures. It answered with the exact minute or page, so you could check it.',
+    lead: 'ChronoChunk is a Discord bot for my classes, built on about 183 hours of our lectures. It answers with the exact minute or page, so you can check it.',
     notes: [
       'It also wrote its own rules from our chats. One night it banned “lol”, “bro” and “lmao” in our server.',
       'Now it can’t make a rule unless it points to a message somebody really sent.',
@@ -130,14 +131,14 @@ export const rooms: Room[] = [
       wide: 2000,
       high: 934,
       alt: 'A Discord chat where the bot explains how a file is split into blocks and lists its sources.',
-      note: 'Look at the blue lines at the bottom. They’re two textbook pages, and the lecture at 1:40:40 and 1:39:19.',
+      note: 'The blue lines at the bottom are its sources: two textbook pages, and the lecture at 1:40:40 and 1:39:19.',
     },
     links: [{ label: 'See the code', href: `${github}Mykal-Steele/ChronoChunk` }],
   },
   {
     id: 'chess-engine',
     name: 'Chess engine',
-    lead: 'CogniMax is an engine that guesses what a player at your level will do next. At first it looked like it beat Stockfish. Then I looked at the clocks.',
+    lead: 'CogniMax is an engine that guesses what a player at your level will do next. It wins almost every game, but it takes far longer to think than Stockfish.',
     notes: [
       'Mine took about 4.4 seconds a move, and Stockfish took 0.03. Give both the same time, and Stockfish needs as many moves to win, or fewer.',
       'That’s the result, after 4,120 games. I did it as a research intern at the IC2 Lab at KMUTT.',
@@ -155,48 +156,24 @@ export const rooms: Room[] = [
   },
 ];
 
-export const crates = [
-  {
-    word: 'Uniloom',
-    caption: 'We plan the work, coding agents write it. I built the invite links.',
-    href: `${github}unishare-oss/uniloom`,
-  },
-  {
-    word: 'create-adorex',
-    caption: 'One command sets up a backend. Ends with “Good luck! XD”.',
-    href: 'https://www.npmjs.com/package/create-adorex',
-  },
-  {
-    word: 'Social',
-    caption: 'A feed for my class. It’s the first app I put on this site.',
-    href: '/social',
-  },
-  {
-    word: 'Hosting',
-    caption: 'Drop a file in, get a link out. You need an account.',
-    href: '/hosting',
-  },
-  {
-    word: 'Rhythm Dots',
-    caption: 'A rhythm game. Miss once and it’s over. You need an account.',
-    href: '/rygame',
-  },
-  {
-    word: 'CozyTalk',
-    caption: 'You get matched with a stranger, and you talk.',
-    href: `${github}CozyTalk/CozyTalk`,
-  },
-  {
-    word: 'Vexta',
-    caption: 'Your phone, as a camera for your computer.',
-    href: `${github}Mykal-Steele/Vexta`,
-  },
-  {
-    word: 'Mistbound',
-    caption: 'A 2D game from 2024. It’s just movement and stuff.',
-    href: `${github}Mykal-Steele/MistboundMain`,
-  },
-];
+const short: Record<string, string> = {
+  Uniloom: 'A work tracker for people and coding agents. I built the invite links and the setup.',
+  'create-adorex': 'One command sets up a backend project. About 30 to 40 students used it.',
+  Social: 'A feed for my class, and the first app on this site.',
+  Hosting: 'Upload a file and get a link. You need an account.',
+  CozyTalk: 'Our first mobile app. You get matched with a stranger and you talk.',
+  Vexta: 'Use your phone as a camera for your computer.',
+  'Rhythm Dots': 'A rhythm game in the browser. You need an account.',
+  Mistbound: 'A 2D Unity game from 2024. Not complete.',
+  ArchMaster: 'Exam prep for my computer architecture class.',
+  Runway: 'My finance tracker, with a daily budget. You need an account.',
+  'SCB API guides': 'How to use the bank’s DeepLink and Direct Debit APIs.',
+};
+
+// Everything that has no room of its own. The site itself is the container.
+export const crates = [...projects.filter(({ name }) => name in short), ...smaller].map(
+  ({ name, href }) => ({ word: name, caption: short[name], href: href! }),
+);
 
 // The first thing worth knowing. The rest of the story is on the skills page.
 export function start(story: string) {
@@ -230,28 +207,28 @@ export const skills = groups.map(([group, title]) => ({
     .map(({ id, name, story }) => ({ id, name, story: here(start(story)) })),
 }));
 
-export const jobs = [
+export const work = [
+  ...jobs,
   {
-    when: 'Since December 2026',
-    what: 'Software engineer intern, Issa Compass',
-    did: 'A visa services platform. I ship features and fixes, build backend APIs and fix concurrency bugs in production.',
-  },
-  {
-    when: 'August to December 2026',
-    what: 'Java mentor, KMUTT',
-    did: '18 first-years. The ones who were stuck at the start wrote their own classes and objects by the end.',
-  },
-  {
-    when: 'June and July 2026',
-    what: 'Research intern, IC2 Lab',
-    did: 'I ran CogniMax, the chess engine, mostly on my own.',
-  },
-  {
-    when: 'Until 2028',
-    what: 'Computer Science, KMUTT',
-    did: 'I’m in my third year, in Bangkok. I also study business online.',
+    name: community.map(({ name }) => name).join(' and '),
+    when: 'Since October 2025',
+    text: 'I go to events by GDG on Campus KMUTT and GDG Cloud Bangkok. I became a Microsoft Student Ambassador in April 2026.',
   },
 ];
+
+// The papers on the board, with the picture of each one
+export const papers = portfolioData.certificates.map(({ image, issuer, issued }, i) => ({
+  ...certificates[i],
+  from: [issuer, issued].filter(Boolean).join(', '),
+  photo: {
+    label: certificates[i].name,
+    src: image.src,
+    wide: image.width,
+    high: image.height,
+    alt: image.alt,
+    note: certificates[i].text,
+  },
+}));
 
 export const profiles = [
   { label: 'GitHub', href: `${github}Mykal-Steele` },

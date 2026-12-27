@@ -187,7 +187,7 @@ export const createServer: MakeRoom = (to, { kit, calm, after, say, offer, beep 
       if (busy) return;
       busy = true;
       beep('wake');
-      say('Someone opened a problem. 24 seconds, a bit faster in here.');
+      say('Starting. The real one took 24 seconds.');
       for (let i = 0; i <= 8; i++) after(i * 0.16, () => show(`${24 - i * 3} s`));
       after(1.35, () => {
         awake = true;
@@ -202,7 +202,7 @@ export const createServer: MakeRoom = (to, { kit, calm, after, say, offer, beep 
         line = 'Passed';
         face.redraw();
         beep('ok');
-        say('Checked, right away. Left on all month, the needle ends up at $60.');
+        say('The code is checked. Left on all month, it cost about $60.');
         cost = 60;
         dial.redraw();
       });
@@ -214,11 +214,11 @@ export const createServer: MakeRoom = (to, { kit, calm, after, say, offer, beep 
         sag.to = 1;
         cost = 6;
         dial.redraw();
-        say('30 minutes without a run, and it’s off again.');
+        say('Off after 30 minutes without a run. That’s about $6 a month.');
       });
       after(7, () => {
         busy = false;
-        offer('Wake it up again');
+        offer('Open another problem');
       });
     },
     step(dt, now) {

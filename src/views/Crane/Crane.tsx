@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { crates, homes, jobs, mail, profiles, rooms, skills } from './content';
+import { crates, homes, mail, papers, profiles, rooms, skills, work } from './content';
 import { fontsReady } from './fonts';
 import { along, onward } from './path';
 import type { Running } from './scene';
@@ -11,18 +11,30 @@ import s from './crane.module.css';
 const outside = (href: string) =>
   href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {};
 
-const stops = ['top', 'homes', ...rooms.map((r) => r.id), 'skills', 'more', 'work', 'contact'];
+const stops = [
+  'top',
+  'homes',
+  ...rooms.map((r) => r.id),
+  'skills',
+  'more',
+  'certificates',
+  'work',
+  'contact',
+];
 
 // Which part of the menu each stop belongs to
 const menu = [
   { name: 'Projects', to: rooms[0].id, has: [...rooms.map((r) => r.id), 'more'] },
   { name: 'Skills', to: 'skills', has: ['skills'] },
+  { name: 'Certificates', to: 'certificates', has: ['certificates'] },
   { name: 'Work', to: 'work', has: ['work'] },
   { name: 'Contact', to: 'contact', has: ['contact'] },
 ];
 
 // Without 3D the page is still a page: everything in one column, in the same order
 type Mode = 'wait' | 'live' | 'flat';
+
+const TIGHT = '(max-aspect-ratio: 17/20), (max-height: 499px) and (orientation: landscape)';
 
 export default function Crane() {
   const root = useRef<HTMLElement>(null);
@@ -42,8 +54,19 @@ export default function Crane() {
   const [photo, setPhoto] = useState(rooms[0].photo);
   const frame = useRef<HTMLDialogElement>(null);
 
-  const show = useCallback((i: number) => {
-    setPhoto(rooms[i].photo);
+  const [job, setJob] = useState(0);
+  // On a phone only the chosen job shows its text
+  const [tight, setTight] = useState(false);
+  useEffect(() => {
+    const room = matchMedia(TIGHT);
+    const look = () => setTight(room.matches);
+    look();
+    room.addEventListener('change', look);
+    return () => room.removeEventListener('change', look);
+  }, []);
+
+  const show = useCallback((next: (typeof rooms)[number]['photo']) => {
+    setPhoto(next);
     frame.current?.showModal();
   }, []);
 
@@ -92,7 +115,8 @@ export default function Crane() {
               if (press && i !== null)
                 main.querySelector<HTMLAnchorElement>(`[data-crate="${i}"]`)?.click();
             },
-            onPhoto: show,
+            onPhoto: (i) => show(rooms[i].photo),
+            onPaper: (i) => show(papers[i].photo),
             onLook(list, side) {
               list.forEach(({ x, on }, i) => {
                 const look = `${x.toFixed(1)}|${on.toFixed(2)}`;
@@ -230,12 +254,12 @@ export default function Crane() {
             </h1>
             <div>
               <p>
-                I’m a third-year student looking for an internship from June 2027. Everything I’ve
-                made ships in this one container, and it’s moved four times in under two years.
-                Scroll down to open it.
+                I’m a third-year student looking for an internship from June 2027. This whole site
+                runs in one container, and I’ve moved it to a new host four times. Scroll down to
+                see my projects inside.
               </p>
               <p className={s.hint} aria-live="polite">
-                {touched ? homes[spot].said : 'Grab it and put it down somewhere else.'}
+                {touched ? homes[spot].said : 'You can drag it to another host.'}
               </p>
             </div>
           </div>
@@ -248,8 +272,8 @@ export default function Crane() {
             <h2>Five homes, one container</h2>
             <div>
               <p>
-                One command starts the whole site, on any host. So when my Azure access ended, my
-                free backup could take over everything.
+                Adorio is this site and the apps on it. One command starts all of it, on any host.
+                So when my Azure access ended, my free backup could take over.
               </p>
               <ul className={s.homes}>
                 {homes.map((home, i) => (
@@ -293,7 +317,7 @@ export default function Crane() {
                 ))}
                 <ul className={s.links}>
                   <li>
-                    <button type="button" className={s.look} onClick={() => show(i)}>
+                    <button type="button" className={s.look} onClick={() => show(room.photo)}>
                       {room.photo.label}
                     </button>
                   </li>
@@ -346,7 +370,7 @@ export default function Crane() {
 
       <section id="more" className={s.stop}>
         <div className={s.words} data-words>
-          <h2 className={s.sr}>Smaller things</h2>
+          <h2 className={s.sr}>More projects</h2>
           <ul className={s.crates}>
             {crates.map((item, i) => (
               <li key={item.word}>
@@ -367,15 +391,49 @@ export default function Crane() {
         </div>
       </section>
 
+      <section id="certificates" className={s.stop}>
+        <div className={s.words} data-words>
+          <h2 className={s.where}>Certificates</h2>
+          <ul className={s.papers}>
+            {papers.map(({ name, from, href, goes, photo }) => (
+              <li key={name}>
+                <button type="button" onClick={() => show(photo)}>
+                  {name}
+                </button>
+                <p>
+                  {from}
+                  {href && (
+                    <>
+                      {'. '}
+                      <a href={href} {...outside(href)} aria-label={`Check ${name}`}>
+                        {goes}
+                      </a>
+                    </>
+                  )}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       <section id="work" className={s.stop}>
         <div className={s.words} data-words>
           <h2 className={s.where}>Where I’ve worked and studied</h2>
           <ul className={s.jobs}>
-            {jobs.map((job) => (
-              <li key={job.what}>
-                <span>{job.when}</span>
-                <h3>{job.what}</h3>
-                <p>{job.did}</p>
+            {work.map(({ name, when, text }, i) => (
+              <li key={name} data-on={job === i}>
+                <span>{when}</span>
+                <h3>
+                  {tight ? (
+                    <button type="button" aria-expanded={job === i} onClick={() => setJob(i)}>
+                      {name}
+                    </button>
+                  ) : (
+                    name
+                  )}
+                </h3>
+                <p>{text}</p>
               </li>
             ))}
           </ul>
@@ -386,11 +444,10 @@ export default function Crane() {
         <Label at={label} />
         <div className={s.words} data-words>
           <div className={s.hello}>
-            <h2>Where should I put it?</h2>
+            <h2>I’m looking for an internship from June 2027</h2>
             <div>
               <p>
-                I’m looking for a software engineering internship from June 2027, in backend, infra
-                or DevOps. Bangkok or remote. Write to me at{' '}
+                Software engineering, in backend, infra or DevOps. Bangkok or remote. Write to me at{' '}
                 <a href={`mailto:${mail}`}>
                   <b>{mail}</b>
                 </a>

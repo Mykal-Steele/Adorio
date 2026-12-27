@@ -1,14 +1,13 @@
 import * as THREE from 'three';
-import { crates } from './content';
+import { crates, papers } from './content';
 import { type } from './fonts';
 import { Loose } from './loose';
+import { BOARD, CAB, CRATES, TRUCK } from './places';
+import { stack, under } from './stack';
 import { add, box, COBALT, group, paint, Pile, rnd, rod, Spring, std, type Kit } from './kit';
 
-// What stands to the right of the container: crates with the smaller things, then the truck.
+// What stands to the right of the container: crates with the smaller things, a board with certificates, then the truck.
 // Positions are counted from the middle of the container.
-export const CRATES = 13.2;
-export const TRUCK = 29;
-export const CAB = 38.6;
 export const BED = 1.32;
 
 function planks(word: string) {
@@ -58,6 +57,8 @@ export interface Yard {
   group: THREE.Group;
   crates: { mesh: THREE.Mesh; hop: Spring; loose: Loose }[];
   cab: THREE.Group;
+  papers: THREE.Mesh[];
+  load(): void;
   honk(): void;
   step(dt: number, time: number): void;
   lights(on: boolean): void;
@@ -67,19 +68,6 @@ export function createYard(kit: Kit, scene: THREE.Scene, calm: boolean): Yard {
   const yard = group(scene);
   const blank = planks('');
 
-  // x, bottom, z, size. Stacked so every name can be read from the front.
-  const stack: [number, number, number, number, number][] = [
-    [-2.55, 0, 0.1, 1.5, 0.04],
-    [-0.95, 0, 0.25, 1.6, -0.05],
-    [0.75, 0, 0.05, 1.7, 0.03],
-    [2.45, 0, 0.2, 1.55, -0.04],
-    [-1.85, 1.6, 0.1, 1.35, -0.07],
-    [-0.25, 1.7, 0.1, 1.35, 0.06],
-    [1.6, 1.7, 0.05, 1.45, -0.03],
-    [0.6, 3.15, 0.05, 1.2, 0.05],
-  ];
-  // What each of the upper ones stands on, left and right
-  const under: Record<number, [number, number]> = { 4: [0, 1], 5: [1, 2], 6: [2, 3], 7: [5, 6] };
   const list = crates.map(({ word }, i) => {
     const [x, y, z, size, turn] = stack[i];
     const face = planks(word);
@@ -101,8 +89,37 @@ export function createYard(kit: Kit, scene: THREE.Scene, calm: boolean): Yard {
   });
   const pallet = new Pile();
   for (let i = 0; i < 5; i++)
-    pallet.put(kit.wood, box(7, 0.05, 0.3), CRATES, -0.02, -0.9 + i * 0.5);
+    pallet.put(kit.wood, box(8.6, 0.05, 0.3), CRATES + 0.8, -0.02, -0.9 + i * 0.5);
   pallet.done(yard);
+
+  // The notice board. The papers are only fetched once the page itself is up.
+  const board = group(yard, BOARD, 0, 0);
+  const posts = new Pile();
+  for (const x of [-2.35, 2.35]) posts.put(kit.wood, box(0.16, 3.7, 0.16), x, 1.85, -0.05);
+  posts.put(kit.wood, box(5.1, 0.12, 0.34), 0, 3.72, 0.02);
+  for (const y of [1.06, 3.56]) posts.put(kit.wood, box(4.7, 0.1, 0.14), 0, y, 0.03);
+  posts.done(board);
+  const cork = std({ color: '#3a5f4d', roughness: 0.95 });
+  add(box(4.6, 2.5, 0.08), cork, board, 0, 2.31, 0);
+  const pin = std({ color: '#e2371f', roughness: 0.4 });
+  const sheets = papers.map(({ photo }, i) => {
+    const row = i < 4 ? 0 : 1;
+    const col = row ? i - 4 : i;
+    const high = Math.min(0.98, (1.02 * photo.high) / photo.wide);
+    const wide = (high * photo.wide) / photo.high;
+    const print = new THREE.MeshBasicMaterial({ color: '#f4efe4' });
+    const sheet = add(
+      box(wide, high, 0.012),
+      print,
+      board,
+      (col - (row ? 1 : 1.5)) * 1.12,
+      2.9 - row * 1.16,
+      0.06,
+    );
+    sheet.rotation.z = [0.03, -0.02, 0.015, -0.03, -0.015, 0.03, -0.025][i];
+    add(new THREE.SphereGeometry(0.035, 12, 10), pin, sheet, 0, high / 2 - 0.07, 0.02);
+    return { mesh: sheet, print, src: photo.src };
+  });
 
   // The truck, waiting with its engine on
   const truck = group(yard, TRUCK, 0, 0);
@@ -200,6 +217,17 @@ export function createYard(kit: Kit, scene: THREE.Scene, calm: boolean): Yard {
     group: yard,
     crates: list,
     cab,
+    papers: sheets.map(({ mesh }) => mesh),
+    load() {
+      for (const { print, src } of sheets)
+        new THREE.TextureLoader().load(src, (map) => {
+          map.colorSpace = THREE.SRGBColorSpace;
+          map.anisotropy = 8;
+          print.map = map;
+          print.color.set('#ffffff');
+          print.needsUpdate = true;
+        });
+    },
     honk() {
       shake.speed = 1.5;
       flash = 0.7;

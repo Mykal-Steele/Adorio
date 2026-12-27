@@ -181,7 +181,7 @@ export const createChess: MakeRoom = (to, { kit, calm, after, say, offer, beep }
       if (!fair) {
         running = 0;
         ticked = 0;
-        say('CogniMax is thinking. This is how long it really took.');
+        say('CogniMax is thinking, in real time.');
         after(4.4, () => {
           running = -1;
           clocks[0].set(4.4);
@@ -193,7 +193,7 @@ export const createChess: MakeRoom = (to, { kit, calm, after, say, offer, beep }
           clocks[1].set(0.03);
           go(theirs, 4, 3);
           beep('thud');
-          say('0.03 seconds. That’s not a fair fight.');
+          say('0.03 seconds for one move.');
         });
         after(7.2, () => {
           fair = true;
@@ -211,7 +211,7 @@ export const createChess: MakeRoom = (to, { kit, calm, after, say, offer, beep }
       after(1.25, () => {
         king.tip.to = 1;
         beep('thud');
-        say('With the same time, Stockfish wins at least as fast. So that’s the result.');
+        say('With the same time, Stockfish wins at least as fast.');
       });
       after(4, () => {
         fair = false;

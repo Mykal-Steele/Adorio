@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { createContainer, DEEP, HIGH, LONG, ROOM, roomX } from './container';
+import { createContainer } from './container';
 import { Hoist } from './hoist';
 import { add, box, createKit, ease, group, mix, part, Spring } from './kit';
 import { distance, drop, haul, nearest, sideways, spots } from './path';
+import { DEEP, HIGH, LONG, ROOM, roomX, TRUCK } from './places';
 import { rooms as about } from './content';
 import { BEAM, createCrane, createPort } from './port';
 import { createBot } from './rooms/bot';
@@ -12,8 +13,8 @@ import type { MakeRoom, RoomScene } from './rooms/room';
 import { createServer } from './rooms/server';
 import { createWallet } from './rooms/wallet';
 import type { Sound } from './sound';
-import { END, FIRST, JOBS, poses, SKILLS, SMALL, type Pose } from './stops';
-import { BED, createYard, TRUCK } from './yard';
+import { CERTS, END, FIRST, JOBS, poses, SKILLS, SMALL, type Pose } from './stops';
+import { BED, createYard } from './yard';
 
 const FOV = 22;
 const makers: MakeRoom[] = [createCheckin, createWallet, createServer, createBot, createChess];
@@ -36,6 +37,7 @@ export interface Hooks {
   onCrate(index: number | null, press: boolean): void;
   // The picture on the wall was pressed
   onPhoto(room: number): void;
+  onPaper(i: number): void;
 }
 
 export interface Running {
@@ -306,7 +308,7 @@ export function startPort(
   let loaded = false;
   type Hit =
     | { kind: 'box' | 'truck' }
-    | { kind: 'room' | 'photo' | 'crate'; i: number }
+    | { kind: 'room' | 'photo' | 'crate' | 'paper'; i: number }
     | { kind: 'loose'; i: number; thing: number };
 
   function aim(x: number, y: number) {
@@ -332,6 +334,10 @@ export function startPort(
       return ray.intersectObjects(hits, true).length ? { kind: 'room', i } : null;
     }
     if (stop === JOBS) return ray.intersectObject(yard.cab, true).length ? { kind: 'truck' } : null;
+    if (stop === CERTS) {
+      const i = yard.papers.indexOf(ray.intersectObjects(yard.papers, false)[0]?.object as never);
+      return i < 0 ? null : { kind: 'paper', i };
+    }
     if (stop === SMALL) {
       const hit = ray.intersectObjects(yard.crates.map((c) => c.mesh))[0];
       const i = yard.crates.findIndex((c) => c.mesh === hit?.object);
@@ -449,6 +455,7 @@ export function startPort(
     const hit = find(e.clientX, e.clientY);
     if (hit?.kind === 'room' || hit?.kind === 'loose') rooms[hit.i].scene.act();
     if (hit?.kind === 'photo') hooks.onPhoto(hit.i);
+    if (hit?.kind === 'paper') hooks.onPaper(hit.i);
     if (hit?.kind === 'truck') {
       yard.honk();
       sound.play('horn');
@@ -593,7 +600,7 @@ export function startPort(
     renderer.render(scene, camera);
     hooks.onFirstFrame();
     frame = requestAnimationFrame(draw);
-    setTimeout(() => !gone && rooms.forEach((room) => room.load()), 1500);
+    setTimeout(() => !gone && [...rooms, yard].forEach((part) => part.load()), 1500);
     if (arrive) first = setTimeout(() => !held && hoist.held && hoist.let(home), 1100);
   });
   if (process.env.NODE_ENV !== 'production')

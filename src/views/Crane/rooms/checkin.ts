@@ -167,7 +167,7 @@ export const createCheckin: MakeRoom = (to, { kit, calm, after, say, offer, beep
     door.to = 0;
     show('wait');
     busy = false;
-    offer(next ? 'Tap a card it’s never seen' : 'Tap a card');
+    offer(next ? 'Tap a new card' : 'Tap a card');
   };
   const read = (i: number) => {
     const fresh = i === 1;
@@ -176,8 +176,8 @@ export const createCheckin: MakeRoom = (to, { kit, calm, after, say, offer, beep
     beep(fresh ? 'new' : 'ok');
     say(
       fresh
-        ? 'It’s never seen this card. You sign up on your phone.'
-        : 'Two beeps, and the door’s open.',
+        ? 'This card is new, so you sign up on your phone.'
+        : 'Two beeps, and you’re checked in.',
     );
     if (!fresh) door.to = 1;
     after(fresh ? 2.75 : 3.35, () => {
@@ -185,7 +185,7 @@ export const createCheckin: MakeRoom = (to, { kit, calm, after, say, offer, beep
       show('in');
       beep('ok');
       door.to = 1;
-      say('Signed up. The box turned green by itself.');
+      say('Signed up and checked in.');
       after(3, rest);
     });
   };

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { skills } from './content';
 import { type } from './fonts';
+import { DEEP, HIGH, LONG, POST, ROOM, ROOMS, roomX } from './places';
 import {
   add,
   bar,
@@ -16,15 +17,6 @@ import {
   std,
   type Kit,
 } from './kit';
-
-export const LONG = 15;
-export const HIGH = 3;
-export const DEEP = 3;
-export const ROOMS = 5;
-export const ROOM = LONG / ROOMS;
-const POST = 0.17;
-
-export const roomX = (i: number) => -LONG / 2 + ROOM * (i + 0.5);
 
 // The painted side: his name, the old homes it's been to, and years of weather
 function side(g: CanvasRenderingContext2D, w: number, h: number) {
