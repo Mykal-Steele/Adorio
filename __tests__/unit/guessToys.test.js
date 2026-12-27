@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
   allowed,
-  apart,
   checks,
   dots,
   foreseen,
@@ -9,6 +8,7 @@ import {
   machines,
   odds,
   queued,
+  wallet,
   LANES,
 } from '../../src/views/Guess/toys.ts';
 
@@ -29,16 +29,24 @@ describe('paying when the database does the maths', () => {
   });
 });
 
-describe('paying when both do the maths themselves', () => {
-  it('loses one when two pay at the same moment', () => {
-    const after = apart(at(1, 1.1), 9);
-    expect(after.balance).toBe(90);
-    expect(after.lost).toBe(1);
+describe('the wallet', () => {
+  const left = (...times) => times.map((t) => ({ x: 200, y: 500, t }));
+  const right = (...times) => times.map((t) => ({ x: 600, y: 500, t }));
+  it('starts with 120 baht', () => {
+    expect(wallet([], 3).balance).toBe(120);
   });
-  it('loses nothing when the second one waits', () => {
-    const after = apart(at(1, 5), 9);
-    expect(after.balance).toBe(80);
-    expect(after.lost).toBe(0);
+  it('gets 100 more from the code on the left, once it has been scanned', () => {
+    expect(wallet(left(1), 1.1).balance).toBe(120);
+    expect(wallet(left(1), 3).balance).toBe(220);
+  });
+  it('pays 25 for the metro on the right', () => {
+    expect(wallet(right(1), 3).balance).toBe(95);
+    expect(wallet([...left(1), ...right(2)], 5).balance).toBe(195);
+  });
+  it('never pays more than there is', () => {
+    expect(wallet(right(1, 2, 3, 4, 5, 6), 9).balance).toBe(20);
+    expect(wallet(right(1, 2, 3, 4, 5, 6), 9).short).toBe(true);
+    expect(wallet(right(1), 9).short).toBe(false);
   });
 });
 

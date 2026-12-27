@@ -31,25 +31,26 @@ export function queued(taps: Tap[], t: number) {
   };
 }
 
-// Everyone reads the balance when they press, takes ten off on their own, and writes that down
-export function apart(taps: Tap[], t: number) {
-  const slow = 0.8;
-  const written: { at: number; balance: number }[] = [];
-  const read = (when: number) => written.filter((w) => w.at <= when).at(-1)?.balance ?? FULL;
-  const payments = taps.map((tap) => {
-    const lands = tap.t + slow;
-    const balance = Math.max(0, read(tap.t) - PRICE);
-    written.push({ at: lands, balance });
-    return { from: tap, lands };
-  });
-  const paid = payments.filter((p) => p.lands <= t).length;
-  const balance = read(t);
-  return {
-    balance,
-    lost: Math.max(0, paid - (FULL - balance) / PRICE),
-    last: payments.filter((p) => p.lands <= t).at(-1)?.lands ?? -1,
-    moving: payments.filter((p) => p.from.t <= t && p.lands > t),
-  };
+const START = 120;
+export const TOPUP = 100;
+export const FARE = 25;
+export const SCAN = 0.6;
+
+// The code on the left tops it up, the train on the right is paid from it
+export function wallet(taps: Tap[], t: number) {
+  let balance = START;
+  let short = false;
+  let last: { topup: boolean; from: number; lands: number } | null = null;
+  for (const tap of taps) {
+    if (tap.t > t) break;
+    const topup = tap.x < 400;
+    last = { topup, from: tap.t, lands: tap.t + SCAN };
+    if (last.lands > t) break;
+    short = !topup && balance < FARE;
+    if (topup) balance += TOPUP;
+    else if (!short) balance -= FARE;
+  }
+  return { balance, short, last };
 }
 
 // ---------------------------------------------------------------- the checks

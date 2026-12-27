@@ -31,7 +31,6 @@ const WIDTH = 34;
 const BESIDE = 0.46;
 
 export class Play {
-  onScore: (his: number, all: number) => void = () => {};
   onHint: (hint: string) => void = () => {};
   // Which picture the board shows now
   onShow: (name: string) => void = () => {};
@@ -251,8 +250,6 @@ export class Play {
       this.cross = performance.now() + 1700;
       if (!this.still) this.knight.trip();
     }
-    const { his, yours } = this.mind.score;
-    this.onScore(his, his + yours);
   }
 
   private clicked(e: MouseEvent) {

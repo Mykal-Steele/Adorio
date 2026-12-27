@@ -9,6 +9,7 @@ import {
   numbers,
   pair,
   purse,
+  queue,
   reader,
   rules,
   start,
@@ -17,7 +18,6 @@ import {
 } from './scenes';
 import {
   allowed,
-  apart,
   BEAT,
   checks,
   dots,
@@ -28,6 +28,9 @@ import {
   machines,
   odds,
   queued,
+  SCAN,
+  TRAVEL,
+  wallet,
 } from './toys';
 import type { Tap } from './toys';
 
@@ -78,40 +81,40 @@ const card: Toy = (pen, t, hand, passed) => {
   reader(pen, since < (there ? 60 : 1.2) ? since : null, { x: memo.x, y: memo.y, lean });
 };
 
-const paying =
-  (lost: boolean): Toy =>
-  (pen, t, { taps }) => {
-    const now = lost ? apart(taps, t) : queued(taps, t);
-    const gone = 'lost' in now ? now.lost : 0;
-    const paid = 'paid' in now ? now.paid : 0;
-    const words = lost
-      ? gone > 1
-        ? `${gone} payments are gone`
-        : gone
-          ? 'One payment is gone'
-          : ''
-      : now.balance === 0
-        ? 'That was all of it'
-        : paid > 2
-          ? `All ${paid} are in`
-          : ['', 'It’s in', 'Both are in'][paid];
-    const long = lost ? 0.8 : 0.55;
-    purse(pen, {
-      lost,
-      balance: now.balance,
-      hit: now.last < 0 ? 1 : pop(t, now.last - 0.05, now.last + 0.35),
-      moving: now.moving.map(({ from, lands }, i) => {
-        const u = step(t, lands - long, lands);
-        const pops = 40 * Math.sin(i * 2.4);
-        return {
-          x: from.x + (400 - from.x) * u + (lost ? 0 : pops * (1 - u)),
-          y: from.y + (400 - from.y) * u,
-        };
-      }),
-      words,
-      shown: now.moving.length ? 0 : step(t, now.last + 0.1, now.last + 0.35),
-    });
-  };
+const paying: Toy = (pen, t, { taps }) => {
+  const { balance, last, short } = wallet(taps, t);
+  const since = last ? t - last.from : 9;
+  purse(pen, {
+    balance,
+    hit: last && t >= last.lands ? pop(t, last.lands - 0.05, last.lands + 0.35) : 1,
+    scan: last?.topup ? clamp(since / SCAN) : 0,
+    ride: last && !last.topup && !short ? step(since, 0, SCAN * 2) % 1 : 0,
+    words: short ? 'not enough for the metro' : undefined,
+  });
+};
+
+const together: Toy = (pen, t, { taps }) => {
+  const now = queued(taps, t);
+  const words =
+    now.balance === 0
+      ? 'Nothing left'
+      : now.paid > 2
+        ? `All ${now.paid} went through`
+        : ['', 'Paid', 'Both went through'][now.paid];
+  queue(pen, {
+    balance: now.balance,
+    hit: now.last < 0 ? 1 : pop(t, now.last - 0.05, now.last + 0.35),
+    moving: now.moving.map(({ from, lands }, i) => {
+      const u = step(t, lands - TRAVEL, lands);
+      return {
+        x: from.x + (400 - from.x) * u + 40 * Math.sin(i * 2.4) * (1 - u),
+        y: from.y + (400 - from.y) * u,
+      };
+    }),
+    words,
+    shown: now.moving.length ? 0 : step(t, now.last + 0.1, now.last + 0.35),
+  });
+};
 
 // One press wakes it for a while, and there's code to run right away
 const lazy: Toy = (pen, t, { x, y, taps }) => {
@@ -273,8 +276,15 @@ const play: Toy = (pen, t, { taps }) => {
 
 export const acts: Record<string, Act> = {
   box: { hint: 'Hold your card to the box.', follows: true, draw: card, keys: [[400, 565]] },
-  wallet: { hint: 'Press to pay. As fast as you like.', draw: paying(false), keys: [[400, 250]] },
-  'wallet-lost': { hint: 'Press twice, fast.', draw: paying(true), keys: [[400, 250]] },
+  wallet: {
+    hint: 'Press the code to top up, or the train to pay.',
+    draw: paying,
+    keys: [
+      [227, 480],
+      [572, 480],
+    ],
+  },
+  'wallet-queue': { hint: 'Press a few times, fast.', draw: together, keys: [[400, 250]] },
   server: { hint: 'Press to wake it.', draw: lazy, keys: [[400, 400]] },
   'server-idle': { hint: '', follows: true, draw: bored },
   'server-odd': {
@@ -291,12 +301,12 @@ export const acts: Record<string, Act> = {
   'bot-rule': { hint: '' },
   chess: { hint: 'Press to start both clocks again.' },
   'chess-guess': {
-    hint: 'Move to a black dot. It has already bet.',
+    hint: 'Pick a black dot. It has already guessed which one.',
     draw: bet,
     keys: goals.map(({ x, y }) => [x, y]),
   },
   'chess-notes': { hint: '' },
-  site: { hint: 'Press to move the site to its next home.', draw: travel, keys: [[400, 400]] },
+  site: { hint: 'Press to move the site to the next host.', draw: travel, keys: [[400, 400]] },
   'site-spare': {
     hint: 'Push one over.',
     draw: push,

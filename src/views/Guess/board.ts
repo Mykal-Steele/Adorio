@@ -174,7 +174,13 @@ export class Board {
       const left = photo.cut ? photo.cut[0] * wide : (wide - side) * x;
       const top = photo.cut ? photo.cut[1] * wide : (high - side) * y;
       pen.imageSmoothingQuality = 'high';
-      pen.drawImage(img, left, top, side, side, 0, 0, SIZE, SIZE);
+      if (photo.whole) {
+        const scale = Math.min(720 / wide, 580 / high);
+        pen.fillStyle = colour.dark;
+        pen.fillRect(0, 0, SIZE, SIZE);
+        const size = [wide * scale, high * scale];
+        pen.drawImage(img, (SIZE - size[0]) / 2, (SIZE - size[1]) / 2, size[0], size[1]);
+      } else pen.drawImage(img, left, top, side, side, 0, 0, SIZE, SIZE);
     } else {
       pen.save();
       // Somebody who doesn't want movement gets the moment that says the most

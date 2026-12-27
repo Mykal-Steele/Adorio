@@ -2,13 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { jobs, labels, photos, profiles, skills, smalls, works, type Work } from './content';
+import { jobs, labels, more, papers, photos, profiles, skills, works, type Work } from './content';
 import { fontsReady } from './fonts';
 import { horse } from './pen';
 import { Play } from './play';
 import s from './guess.module.css';
 
 const mail = 'me@oakar.dev';
+const places = [
+  ['Work', '#work'],
+  ['Skills', '#skills'],
+  ['Certificates', '#certificates'],
+];
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fromAddress = () => works.find((w) => w.id === location.hash.slice(1))?.id ?? null;
 
@@ -44,10 +49,8 @@ export default function Guess() {
   const play = useRef<Play | null>(null);
   const scrolled = useRef(0);
   const [open, setOpen] = useState<string | null>(null);
-  const [score, setScore] = useState({ his: 0, all: 0 });
   const [hint, setHint] = useState('');
   const [label, setLabel] = useState(labels[works[0].board]);
-  const beaten = score.all > 3 && score.his * 2 < score.all;
 
   // The words you didn't press leave the board, up from above it and down from below, so nothing
   // crosses the one you did press on its way up to become the title
@@ -181,6 +184,20 @@ export default function Guess() {
     }
   }, [leave, open]);
 
+  // To another part of the page, from a story too
+  const jump = useCallback(
+    (e: MouseEvent, to: string) => {
+      e.preventDefault();
+      if (open) {
+        history.pushState({ ...history.state, guess: 0 }, '', location.pathname);
+        leave(null);
+      }
+      const at = (document.querySelector(to)?.getBoundingClientRect().top ?? 0) + scrollY;
+      window.scrollTo({ top: at, behavior: calm() || open ? 'instant' : 'smooth' });
+    },
+    [leave, open],
+  );
+
   useEffect(() => {
     const parts = [root, knight, body, pupil, canvas, card].map((ref) => ref.current);
     if (parts.some((part) => !part)) return;
@@ -193,7 +210,6 @@ export default function Guess() {
       card: card.current!,
     });
     play.current = game;
-    game.onScore = (his, all) => setScore({ his, all });
     game.onHint = setHint;
     game.onShow = (name) => setLabel(labels[name] ?? ['', '']);
     let gone = false;
@@ -206,7 +222,10 @@ export default function Guess() {
         game.start();
       });
     // The other photos wait until the first one is there
-    const later = setTimeout(() => game.load(Object.keys(photos)), 2500);
+    const later = setTimeout(
+      () => game.load(Object.keys(photos).filter((name) => !photos[name].whole)),
+      2500,
+    );
     return () => {
       gone = true;
       clearTimeout(later);
@@ -255,12 +274,16 @@ export default function Guess() {
                 Issa&nbsp;Compass. I’m looking for my next internship from June&nbsp;2027.
               </p>
               <p className={s.quick}>
+                {places.map(([name, to]) => (
+                  <a key={to} href={to} onClick={(e) => jump(e, to)}>
+                    {name}
+                  </a>
+                ))}
                 <a href="/resume">Resume</a>
-                <a href={`mailto:${mail}`}>Email</a>
               </p>
               <p className={s.tap}>
-                I built a chess engine that guesses your next move. The knight does the same: he
-                stands on the name he thinks you’ll tap.
+                The knight tries to guess what you’ll tap. I built a chess engine that does that
+                with moves.
               </p>
             </header>
             <ul className={s.words}>
@@ -287,19 +310,19 @@ export default function Guess() {
               <h2>Where I’ve worked and studied</h2>
               <ul>
                 {jobs.map((job) => (
-                  <li key={job.what} data-row="" data-part={job.board}>
+                  <li key={job.name} data-row="" data-part={job.board}>
                     <span>{job.when}</span>
-                    <h3>{job.what}</h3>
-                    <p>{job.did}</p>
+                    <h3>{job.name}</h3>
+                    <p>{job.text}</p>
                   </li>
                 ))}
               </ul>
             </section>
 
-            <section className={s.smalls}>
-              <h2>Smaller things</h2>
+            <section className={s.smalls} id="more">
+              <h2>More projects</h2>
               <ul>
-                {smalls.map((small) => (
+                {more.map((small) => (
                   <li key={small.id} data-row="">
                     <a
                       href={small.href}
@@ -343,18 +366,35 @@ export default function Guess() {
               ))}
             </section>
 
+            <section className={s.jobs} id="certificates">
+              <h2>Certificates and community</h2>
+              <ul>
+                {papers.map((paper) => (
+                  <li key={paper.name} data-row="" data-part={paper.board}>
+                    <span>{paper.when}</span>
+                    <h3>
+                      {paper.href ? (
+                        <a
+                          href={paper.href}
+                          data-guess={paper.board}
+                          data-board={paper.board}
+                          {...outside(paper.href)}
+                        >
+                          {paper.name}
+                        </a>
+                      ) : (
+                        paper.name
+                      )}
+                    </h3>
+                    <p>{paper.text}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
             <section className={s.hi} id="contact">
-              <h2>
-                {score.all > 3
-                  ? `You made ${score.all} moves. The knight saw ${score.his || 'none'} of them coming.`
-                  : 'I’m looking for an internship from June 2027.'}
-              </h2>
-              <p>
-                {beaten ? 'So he gives up. ' : ''}
-                {score.all > 3
-                  ? 'Write me about an internship from June 2027 in backend, infra or DevOps, or tell me how you beat him.'
-                  : 'In backend, infra or DevOps. Write me, or tell me how to beat the knight.'}
-              </p>
+              <h2>I’m looking for an internship from June 2027.</h2>
+              <p>In backend, infra or DevOps. I don’t mind any country if I can work remote.</p>
               <a
                 className={s.mail}
                 href={`mailto:${mail}`}
@@ -407,24 +447,35 @@ export default function Guess() {
             <div className={s.bar}>
               <p className={s.hint}>
                 {hint}
-                <span>{hint ? '' : open ? label[1] : count(score, 'taps')}</span>
+                <span>{hint ? '' : label[0]}</span>
               </p>
               <a href={`mailto:${mail}`}>Email</a>
             </div>
           </div>
+          <nav className={s.nav} aria-label="Main">
+            {places.map(([name, to]) => (
+              <a
+                key={to}
+                href={to}
+                data-guess={`to-${name}`}
+                data-shy=""
+                onClick={(e) => jump(e, to)}
+              >
+                {name}
+              </a>
+            ))}
+            <a href="/resume" data-guess="resume" data-shy="">
+              Resume
+            </a>
+            <a href={`mailto:${mail}`} data-guess="email" data-shy="">
+              Email
+            </a>
+          </nav>
           <div className={s.under}>
             <p>
-              {score.all ? count(score, 'moves') : 'The knight guesses where you’re going.'}
-              <small>I built a chess engine that does that with moves.</small>
+              The knight tries to guess what you’ll click. I built a chess engine that does that
+              with moves.
             </p>
-            <nav aria-label="Quick links">
-              <a href="/resume" data-guess="resume" data-shy="">
-                Resume
-              </a>
-              <a href={`mailto:${mail}`} data-guess="email" data-shy="">
-                Email
-              </a>
-            </nav>
           </div>
         </aside>
       </main>
@@ -449,12 +500,6 @@ export default function Guess() {
     </div>
   );
 }
-
-const count = ({ his, all }: { his: number; all: number }, what: string) => {
-  if (!all) return 'The knight guesses what you’ll tap.';
-  if (all === 1) return his ? 'He saw that coming.' : 'He didn’t see that coming.';
-  return `He saw ${his || 'none'} of your ${all} ${what} coming.`;
-};
 
 const outside = (href: string) =>
   href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {};

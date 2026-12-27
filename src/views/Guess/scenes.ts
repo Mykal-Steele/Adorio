@@ -92,24 +92,7 @@ const boxNew: Scene = (pen, time) => {
       line(pen, [185, 405, 245, 465, 360, 335], 40, colour.white),
     );
   } else {
-    // Not a real code, only the three corners and some squares
-    for (const [x, y] of [
-      [120, 250],
-      [350, 250],
-      [120, 480],
-    ]) {
-      box(pen, x, y, 70, 70, 6, colour.ink);
-      box(pen, x + 14, y + 14, 42, 42, 3, colour.white);
-      box(pen, x + 24, y + 24, 22, 22, 2, colour.ink);
-    }
-    pen.fillStyle = colour.ink;
-    for (let i = 0; i < 100; i++) {
-      const x = i % 10;
-      const y = Math.floor(i / 10);
-      const corner = (x < 3 && (y < 3 || y > 6)) || (x > 6 && y < 3);
-      if (!corner && (x * 7 + y * 13 + x * y * 5) % 3 === 0)
-        pen.fillRect(120 + x * 30, 250 + y * 30, 30, 30);
-    }
+    code(pen, 120, 250, 30);
   }
   const phone = 540 + (1 - step(t, 0.3, 1)) * 320 + step(t, 5.2, 5.9) * 320;
   box(pen, phone, 270, 200, 360, 30, colour.ink);
@@ -129,57 +112,126 @@ const boxNew: Scene = (pen, time) => {
 
 // ---------------------------------------------------------------- the wallet
 
+// Not a real code, only the three corners and some squares
+function code(pen: Pen, left: number, top: number, cell: number) {
+  for (const [x, y] of [
+    [0, 0],
+    [7, 0],
+    [0, 7],
+  ]) {
+    const at = [left + x * cell, top + y * cell];
+    const c = cell / 30;
+    box(pen, at[0], at[1], 70 * c, 70 * c, 6 * c, colour.ink);
+    box(pen, at[0] + 14 * c, at[1] + 14 * c, 42 * c, 42 * c, 3 * c, colour.white);
+    box(pen, at[0] + 24 * c, at[1] + 24 * c, 22 * c, 22 * c, 2 * c, colour.ink);
+  }
+  pen.fillStyle = colour.ink;
+  for (let i = 0; i < 100; i++) {
+    const x = i % 10;
+    const y = Math.floor(i / 10);
+    const corner = (x < 3 && (y < 3 || y > 6)) || (x > 6 && y < 3);
+    if (!corner && (x * 7 + y * 13 + x * y * 5) % 3 === 0)
+      pen.fillRect(left + x * cell, top + y * cell, cell, cell);
+  }
+}
+
 export interface Purse {
-  lost: boolean;
   balance: number;
   // How far the number has settled after the last change, from 0 to 1
+  hit: number;
+  // How far the code is scanned, and how far the train has gone. 0 when nothing happens.
+  scan: number;
+  ride: number;
+  words?: string;
+}
+
+export function purse(pen: Pen, { balance, hit, scan, ride, words = 'in the wallet' }: Purse) {
+  fill(pen, colour.light);
+  scaled(pen, 400, 220, 0.86 + 0.14 * hit, () =>
+    say(pen, `฿${balance}`, 400, 262, 170, colour.ink),
+  );
+  say(pen, words, 400, 322, 40, '#3d5245', { big: false });
+
+  box(pen, 70, 370, 315, 325, 24, colour.white);
+  code(pen, 132, 392, 19);
+  if (scan > 0 && scan < 1)
+    line(pen, [112, 392 + scan * 190, 342, 392 + scan * 190], 9, colour.red);
+  say(pen, 'Top up ฿100', 227, 655, 42, colour.ink);
+
+  pen.save();
+  pen.beginPath();
+  pen.roundRect(415, 370, 315, 325, 24);
+  pen.clip();
+  fill(pen, colour.dark);
+  // Out on the right, and back in from the left
+  const x = 572 + (ride < 0.5 ? ride * ride * 1300 : -((1 - ride) ** 2) * 1300);
+  box(pen, x - 105, 410, 210, 140, 30, colour.white);
+  for (const side of [-68, 8]) box(pen, x + side, 438, 60, 50, 10, colour.mid);
+  box(pen, x - 105, 508, 210, 14, 0, colour.red);
+  dot(pen, x - 56, 556, 15, colour.ink);
+  dot(pen, x + 56, 556, 15, colour.ink);
+  line(pen, [400, 576, 750, 576], 7, '#8fc7a5');
+  say(pen, 'Metro ฿25', 572, 655, 42, colour.white);
+  pen.restore();
+}
+
+const wallet: Scene = (pen, time) => {
+  const t = time % 7;
+  const topped = t > 1.6;
+  const paid = t > 4.2;
+  purse(pen, {
+    balance: paid ? 195 : topped ? 220 : 120,
+    hit: paid ? pop(t, 4.15, 4.55) : topped ? pop(t, 1.55, 1.95) : 1,
+    scan: clamp((t - 0.8) / 0.8),
+    ride: step(t, 3.6, 4.8) % 1,
+  });
+};
+
+// Two payments that come at the same moment, taken one after the other
+export interface Queue {
+  balance: number;
   hit: number;
   moving: { x: number; y: number }[];
   words: string;
   shown: number;
 }
 
-export function purse(pen: Pen, { lost, balance, hit, moving, words, shown }: Purse) {
-  fill(pen, lost ? colour.dark : colour.light);
-  const ink = lost ? colour.white : colour.ink;
-  scaled(pen, 400, 480, 0.8 + 0.2 * hit, () => say(pen, `${balance}`, 400, 500, 260, ink));
+export function queue(pen: Pen, { balance, hit, moving, words, shown }: Queue) {
+  fill(pen, colour.light);
+  scaled(pen, 400, 480, 0.8 + 0.2 * hit, () => say(pen, `฿${balance}`, 400, 500, 220, colour.ink));
   for (const { x, y } of moving) {
     box(pen, x - 85, y - 55, 170, 100, 20, colour.red);
     say(pen, '−10', x, y + 18, 64, colour.white);
   }
   pen.globalAlpha = shown;
-  say(pen, words, 400, 620, 50, lost ? '#ffb4a8' : ink);
+  say(pen, words, 400, 620, 50, colour.ink);
   pen.globalAlpha = 1;
 }
 
-const wallet =
-  (lost: boolean): Scene =>
-  (pen, time) => {
-    const t = time % 5;
-    // Lost: both arrive together. Safe: the second one waits for the first.
-    const first = step(t, 0.7, 1.4);
-    const second = lost ? first : Math.max(step(t, 0.7, 1.2) * 0.25, step(t, 1.7, 2.4));
-    const after1 = t > 1.4;
-    const after2 = !lost && t > 2.4;
-    purse(pen, {
-      lost,
-      balance: after2 ? 80 : after1 ? 90 : 100,
-      hit: after2 ? pop(t, 2.35, 2.75) : after1 ? pop(t, 1.35, 1.75) : 1,
-      moving: (
-        [
-          [-1, first],
-          [1, second],
-        ] as const
-      )
-        .filter(([, going]) => going < 1)
-        .map(([side, going]) => ({
-          x: 400 + side * (110 + (1 - going) * 170),
-          y: 400 - (1 - going) * 190,
-        })),
-      words: lost ? 'One payment is gone' : 'Both are in',
-      shown: lost ? step(t, 2, 2.3) : step(t, 2.9, 3.2),
-    });
-  };
+const walletQueue: Scene = (pen, time) => {
+  const t = time % 5;
+  const first = step(t, 0.7, 1.4);
+  const second = Math.max(step(t, 0.7, 1.2) * 0.25, step(t, 1.7, 2.4));
+  const after1 = t > 1.4;
+  const after2 = t > 2.4;
+  queue(pen, {
+    balance: after2 ? 80 : after1 ? 90 : 100,
+    hit: after2 ? pop(t, 2.35, 2.75) : after1 ? pop(t, 1.35, 1.75) : 1,
+    moving: (
+      [
+        [-1, first],
+        [1, second],
+      ] as const
+    )
+      .filter(([, going]) => going < 1)
+      .map(([side, going]) => ({
+        x: 400 + side * (110 + (1 - going) * 170),
+        y: 400 - (1 - going) * 190,
+      })),
+    words: 'Both went through',
+    shown: step(t, 2.9, 3.2),
+  });
+};
 
 // ---------------------------------------------------------------- the server
 
@@ -885,13 +937,103 @@ const hi: Scene = (pen, time) => {
   pen.restore();
 };
 
+// Third year of four
+const degree: Scene = (pen, time) => {
+  fill(pen, colour.light);
+  for (let i = 0; i < 4; i++) {
+    const x = 90 + i * 160;
+    const h = 110 + i * 80;
+    box(pen, x, 560 - h, 140, h, 14, '#c4d3bf');
+    const full = i < 2 ? 1 : i === 2 ? 0.5 : 0;
+    const now = full * step(time, 0.2 + i * 0.35, 0.8 + i * 0.35) * h;
+    if (now > 1)
+      box(pen, x, 560 - now, 140, now, Math.min(14, now / 2), i === 2 ? colour.red : colour.dark);
+    say(pen, `${i + 1}`, x + 70, 625, 54, colour.ink);
+  }
+  say(pen, 'Third year', 90, 220, 76, colour.ink, { align: 'left' });
+};
+
+// ---------------------------------------------------------------- made for class, or for himself
+
+const arch: Scene = (pen, time) => {
+  const t = time % 6;
+  fill(pen, colour.dark);
+  say(pen, '1011 = ?', 400, 290, 130, colour.white);
+  const picked = t > 2 && t < 5.6;
+  [9, 11, 13].forEach((n, i) => {
+    const x = 110 + i * 200;
+    const right = picked && n === 11;
+    const size = n === 11 && picked ? 0.9 + 0.1 * pop(t, 2, 2.35) : 1;
+    scaled(pen, x + 90, 470, size, () => {
+      box(pen, x, 385, 180, 170, 22, right ? '#00ae31' : colour.white);
+      say(pen, `${n}`, x + 90, 502, 90, right ? colour.white : colour.ink);
+    });
+  });
+  if (picked) say(pen, 'Right', 400, 650, 62, colour.white);
+};
+
+// What's left of today is there tomorrow
+const runway: Scene = (pen, time) => {
+  const t = time % 7;
+  fill(pen, colour.light);
+  const spent = step(t, 0.6, 1.8);
+  const over = step(t, 2.6, 3.4);
+  const row = (y: number, name: string, amount: number) => {
+    say(pen, name, 90, y, 50, '#3d5245', { big: false, align: 'left' });
+    say(pen, `฿${Math.round(amount)}`, 710, y, 76, colour.ink, { align: 'right' });
+    box(pen, 90, y + 32, 620, 76, 18, '#c4d3bf');
+  };
+  row(240, 'Today', 300 - 220 * spent);
+  box(pen, 90, 272, Math.max(36, 490 - 360 * spent), 76, 18, colour.dark);
+  row(480, 'Tomorrow', 300 + 80 * over);
+  box(pen, 90, 512, 490, 76, 18, colour.dark);
+  if (over > 0) {
+    const y = 272 + 240 * over;
+    const x = 90 + 490 * over;
+    box(pen, x, y, 130, 76, 18, colour.red);
+  }
+};
+
+const guides: Scene = (pen, time) => {
+  const t = time % 7;
+  fill(pen, colour.mid);
+  box(pen, 130, 130, 540, 620, 20, colour.white);
+  const at = { align: 'left' as const };
+  const rows = (top: number, name: string, from: number) => {
+    say(pen, name, 180, top, 62, colour.ink, at);
+    [380, 300, 420].forEach((w, i) => {
+      const on = step(t, from + i * 0.25, from + 0.4 + i * 0.25);
+      if (on > 0)
+        line(pen, [186, top + 48 + i * 42, 186 + w * on, top + 48 + i * 42], 14, '#a9cdb2');
+    });
+  };
+  rows(230, 'DeepLink', 0.3);
+  rows(470, 'Direct Debit', 1.4);
+};
+
+// People who listen, and somebody at the front
+const meetup: Scene = (pen, time) => {
+  fill(pen, colour.dark);
+  box(pen, 210, 130, 380, 220, 16, colour.white);
+  [240, 300, 180].forEach((w, i) =>
+    line(pen, [250, 185 + i * 52, 250 + w, 185 + i * 52], 14, '#a9cdb2'),
+  );
+  for (let i = 0; i < 12; i++) {
+    const x = 125 + (i % 6) * 110;
+    const y = 470 + Math.floor(i / 6) * 130;
+    const nod = Math.max(0, Math.sin(time * 1.4 + i * 2.1) - 0.86) * 60;
+    dot(pen, x, y + nod, 34, i === 8 ? colour.red : '#8fc7a5');
+    box(pen, x - 44, y + 44, 88, 70, 30, i === 8 ? colour.red : '#8fc7a5');
+  }
+};
+
 const blank: Scene = (pen) => fill(pen, colour.dark);
 
 export const scenes: Record<string, Scene> = {
   box: boxTap,
   'box-new': boxNew,
-  wallet: wallet(false),
-  'wallet-lost': wallet(true),
+  wallet,
+  'wallet-queue': walletQueue,
   server: server(true),
   'server-idle': server(false),
   'server-odd': odd,
@@ -912,6 +1054,11 @@ export const scenes: Record<string, Scene> = {
   cozytalk: cozy,
   vexta,
   mistbound: mist,
+  archmaster: arch,
+  runway,
+  'scb-guides': guides,
+  meetup,
+  degree,
   passport,
   mentor,
   hi,
