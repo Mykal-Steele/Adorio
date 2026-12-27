@@ -26,6 +26,7 @@ const body = `
   <div class="stage pin" style="--ground:${first.ground};--words:${first.words}">
     <svg class="art" viewBox="0 0 1000 800" aria-hidden="true"></svg>
     <div class="caption"><h1>${text(first.title)}</h1><p>${text(first.line)}</p></div>
+    <div class="next" hidden></div>
     <div class="player">
       <button type="button" id="play">Play</button>
       <output>0:00</output>

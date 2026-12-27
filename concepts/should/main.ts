@@ -56,6 +56,7 @@ function move(q: number, deep: number) {
 
 const deck = pileUp({
   ids: pile.map((l) => l.id),
+  ms: 640,
   cards: sides,
   fits: () => sides.every((s) => s.scrollHeight <= s.clientHeight + 1),
   measure: () => up.fill(-1),

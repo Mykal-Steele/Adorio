@@ -11,6 +11,7 @@ import {
 import { cut, place } from '../../concepts/minute/cut.ts';
 import {
   clock,
+  covered,
   FRAME,
   onTwos,
   rests,
@@ -84,11 +85,30 @@ describe('the stops of the page', () => {
         expect(timeAt(q)).toBeGreaterThan(last);
         last = timeAt(q);
       }
-      const mostly = sceneAt(timeAt(k + 0.12));
-      expect(mostly).toBe(scenes[k + 1]);
+      expect(sceneAt(timeAt(k + 0.5))).toBe(scenes[k + 1]);
     }
     expect(timeAt(99)).toBe(rests.at(-1));
     expect(timeAt(-1)).toBe(rests[0]);
+  });
+  it('should keep the picture while the page is only pulled, with the next sheet coming up', () => {
+    // A pull shows up to 0.22 of the way before the page gives way
+    for (let k = 0; k < scenes.length - 1; k++) {
+      expect(sceneAt(timeAt(k + 0.22))).toBe(scenes[k]);
+      expect(covered(k)).toBe(0);
+      expect(covered(k + 0.1)).toBeGreaterThan(0);
+      expect(covered(k + 0.22)).toBeGreaterThan(covered(k + 0.1) * 2);
+      expect(covered(k + 0.22)).toBeLessThan(0.4);
+    }
+  });
+  it('should change the scene at the moment the next sheet covers the window', () => {
+    for (let q = 0; q < scenes.length - 1; q += 0.01) {
+      const [now, then] = [q, q + 0.01].map((x) => sceneAt(timeAt(x)));
+      if (now !== then && Math.floor(q) === Math.floor(q + 0.01)) {
+        expect(covered(q)).toBeGreaterThan(0.9);
+        expect(covered(q + 0.011)).toBe(0);
+      }
+    }
+    expect(covered(scenes.length - 1)).toBe(0);
   });
   it('should know which part of the page any moment of the film belongs to', () => {
     for (const q of [0, 0.4, 1, 3.7, scenes.length - 1])

@@ -1,11 +1,23 @@
 import { pileUp } from '../shared/deck';
 import { place } from './cut';
-import { clock, LONG, onTwos, rests, sceneAt, scenes, stopAt, timeAt, type Scene } from './film';
+import {
+  clock,
+  covered,
+  LONG,
+  onTwos,
+  rests,
+  sceneAt,
+  scenes,
+  stopAt,
+  timeAt,
+  type Scene,
+} from './film';
 
 const $ = <T extends Element>(s: string) => document.querySelector<T>(s)!;
 const all = <T extends Element>(s: string) => [...document.querySelectorAll<T>(s)];
 const stage = $<HTMLElement>('.stage');
 const art = $<SVGElement>('.art');
+const sheet = $<HTMLElement>('.next');
 const caption = $<HTMLElement>('.caption');
 const [title, line] = [$('.caption h1'), $('.caption p')];
 const button = $<HTMLButtonElement>('#play');
@@ -57,6 +69,15 @@ function show(t: number) {
   time.textContent = clock(t);
 }
 
+// The next scene's paper, coming up over this one
+function lift(q: number) {
+  const part = calm.matches ? 0 : covered(q);
+  sheet.hidden = !part;
+  if (!part) return;
+  sheet.style.background = scenes[Math.floor(q) + 1].ground;
+  sheet.style.translate = `0 ${((1 - part) * 100).toFixed(2)}%`;
+}
+
 let playing = 0;
 let until = 0;
 // The whole film moves the page along. One scene plays where it is
@@ -75,14 +96,15 @@ function move(q: number, deep: number) {
   for (const a of links)
     if (a.hash === id) a.setAttribute('aria-current', 'true');
     else a.removeAttribute('aria-current');
-  if (playing || led) return;
+  if (playing || led) return lift(0);
   show(timeAt(q));
+  lift(q);
   label();
 }
 
 const film = pileUp({
   ids: scenes.map(() => ''),
-  ms: 800,
+  ms: 1000,
   fits() {
     // Every scene's words have to fit where they stand, and leave room for the picture
     const room = stage.clientHeight - 180;

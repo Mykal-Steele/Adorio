@@ -263,7 +263,7 @@ const halves = cards.map((c) => [
 
 const deck = pileUp({
   ids: () => stops(small()).map((s) => s.id),
-  ms: 560,
+  ms: 640,
   cards: halves.flat(),
   shows: (k) => (small() ? k : k >> 1),
   fits: () => [...cards, ...halves.flat()].every((el) => el.scrollHeight <= el.clientHeight + 1),

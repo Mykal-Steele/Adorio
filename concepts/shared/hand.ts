@@ -1,50 +1,131 @@
-// Scrolling from stop to stop. One gesture is one step, however hard it was.
+// Scrolling from page to page. A push moves the page a little and it gets heavier, until it gives
+// way and turns, always at the page's own speed. A push that isn't enough settles back. However
+// hard it was, one push turns one page.
 // Fingers use the browser's own snapping, see `html[data-hand='finger']`, with help for slow swipes.
-// A wheel or a trackpad is read here, because browsers snap those back to where they started.
 
-const QUIET = 140; // ms without an event: the hand has left the wheel
-const PACE = 560; // ms between steps while it keeps turning
-const PUSH = 36; // px before a push means anything
+// What it takes to turn a page. The same finger sends several times as many px on one computer as
+// on another, so speed counts a little less than distance does. Chromium on Linux sends the most,
+// and there it's 5 to 7 mm on a trackpad
+export const WEIGHT = { linux: 320, others: 225 };
+const force = (size: number, ms: number) => (size / ms) ** 0.85 * ms;
+const QUIET = 140; // ms without an event: the hand may have left
+const STALL = 400; // ms a busy page can hold events back
+const HOLD = 180; // ms a pull stays where it is before it settles back
+const SLIP = 12; // px the other way that a finger can slip when it lifts
 
-export class Reader {
+// Tells one push from the next. A trackpad goes on sending events for a second or more after the
+// fingers have left, and a busy page gets several of them as one, so the size of an event says
+// little. This looks at the speed: what rolls out only gets slower.
+export class Push {
+  at = 0; // how far the page is pulled, 1 or -1 is where it turns
+  constructor(private weight = WEIGHT.others) {}
+  private log: { from: number; to: number; size: number }[] = [];
   private last = -Infinity;
-  private stepped = -Infinity;
-  private sum = 0;
-  private size = 0;
-  private low = Infinity;
   private way = 0;
-  private spent = false;
+  private slip = 0;
+  private spent = false; // this push has turned its page
+  private peak = 0;
+  private low = 0;
+  private steady = Infinity;
 
-  // 1 or -1 when this event completes a step, otherwise 0
-  read(now: number, delta: number) {
-    const way = Math.sign(delta);
-    const size = Math.abs(delta);
-    if (!way) return 0;
-    if (now - this.last > QUIET || way !== this.way) this.fresh(way);
-    // What rolls on after a flick only gets weaker. When it gets stronger, that's a new one
-    else if (this.spent && size > this.low * 1.6 + 6) this.fresh(way);
-    // The same strong push again and again is a hand that keeps turning
-    else if (this.spent && now - this.stepped > PACE && size >= 60 && size >= this.size * 0.9)
-      this.fresh(way);
-    this.last = now;
-    this.size = Math.max(this.size, size);
-    this.low = Math.min(this.low, size);
-    if (this.spent) return 0;
-    this.sum += size;
-    if (this.sum < PUSH) return 0;
-    this.spent = true;
-    this.stepped = now;
+  // 1 or -1 when this event turns the page, otherwise 0. moving: the page is still turning.
+  // notch: it comes from a mouse with a wheel that clicks, and a click is a whole push
+  read(now: number, delta: number, moving = false, notch = false) {
+    if (!this.follow(now, delta, moving)) return 0;
+    const { from, to, size } = this.log[this.log.length - 1];
+    this.at += (this.way * force(size, to - from || 1)) / this.weight;
+    if (notch && this.log.length === 1) this.at = this.way;
+    if (Math.abs(this.at) < 1) return 0;
+    const way = Math.sign(this.at);
+    this.spend();
     return way;
   }
 
-  private fresh(way: number) {
+  // True when a hand is behind this event, and not the rest of a push that has done its work
+  follow(now: number, delta: number, moving = false) {
+    const way = Math.sign(delta);
+    const size = Math.abs(delta);
+    if (!way) return false;
+    const gap = now - this.last;
+    if (gap <= QUIET && this.way && way !== this.way) {
+      this.slip += size;
+      if (this.slip < SLIP) {
+        // As if that time hadn't been, or the rest looks like a new push after a pause
+        for (const e of this.log) [e.from, e.to] = [e.from + gap, e.to + gap];
+        this.last = now;
+        return false;
+      }
+      this.fresh();
+    } else if (gap > QUIET && !this.late(gap, size, way)) this.fresh();
+    this.slip = 0;
     this.way = way;
-    this.sum = 0;
-    this.size = 0;
-    this.low = Infinity;
+    this.log = this.log.filter((e) => e.to > now - STALL);
+    this.log.push({ from: this.log.length ? this.last : now - 16, to: now, size });
+    this.last = now;
+    if (this.spent && this.again(now, moving)) this.fresh(this.log.at(-1));
+    return !this.spent;
+  }
+
+  // The page has gone where this push wanted. What still comes from it doesn't count
+  spend() {
+    this.at = 0;
+    this.spent = true;
+    this.peak = this.low = this.speed(this.last, 80);
+    this.steady = Infinity;
+  }
+
+  // Lets the page settle back when nobody pulls
+  ease(now: number, dt: number) {
+    const left = Math.min((now - this.last - HOLD) / 150, 1);
+    if (left > 0) this.at *= Math.exp(-dt * 10 * left);
+    if (Math.abs(this.at) < 0.01) this.at = 0;
+  }
+
+  private fresh(first?: { from: number; to: number; size: number }) {
+    this.log = first ? [first] : [];
     this.spent = false;
   }
+
+  // px per ms over some time, with every event spread over the time it stands for
+  private speed(to: number, ms: number) {
+    let sum = 0;
+    for (const e of this.log) {
+      const part = Math.min(e.to, to) - Math.max(e.from, to - ms);
+      if (part > 0) sum += (e.size * part) / (e.to - e.from || 1);
+    }
+    return sum / ms;
+  }
+
+  // The page stood still for a moment and gets what rolled out meanwhile
+  private late(gap: number, size: number, way: number) {
+    if (!this.spent || way !== this.way || gap > STALL) return false;
+    const before = this.speed(this.last, 100);
+    const rolling = this.log.filter((e) => e.to > this.last - 100).length > 3;
+    return rolling && size / gap > before * 0.3 && size / gap < before * 1.1;
+  }
+
+  // After a push has turned its page: it got clearly faster again, or it keeps its speed long
+  // after the page has landed, so the fingers are still there
+  private again(now: number, moving: boolean) {
+    const speed = this.speed(now, 80);
+    if (speed > this.peak && this.low >= this.peak * 0.6) this.peak = this.low = speed;
+    const kept = this.speed(now, 120);
+    // Over a longer time than the rise, so one late event isn't a dip
+    this.low = Math.min(this.low, Math.max(speed, kept));
+    if (this.low < this.peak * 0.6 && speed > this.low * 1.6 + 0.15) return true;
+    const holds =
+      !moving &&
+      kept >= this.speed(now - 120, 120) * 0.85 &&
+      kept >= Math.min(0.25, this.peak * 0.5);
+    this.steady = holds ? Math.min(this.steady, now) : Infinity;
+    return now - this.steady >= 200;
+  }
 }
+
+// How far the page shows a pull, from 0 to 1. It follows the hand and gets heavier
+export const resist = (at: number) => Math.sign(at) * (1 - (1 - Math.min(Math.abs(at), 1)) ** 2);
+// A page turning: it's already moving when it gives way, and it lands softly
+export const turning = (t: number) => t * (1 + t * (1 - t));
 
 // The stop a step goes to, or null when there's none that way
 export function target(y: number, stops: number[], way: number) {
@@ -74,38 +155,88 @@ export interface Hand {
 }
 
 // stops() gives the places to stop, from the top down. Below the last one the page scrolls freely.
+// ms is how long a page takes to turn
 export function hand(stops: () => number[], ms = 480): Hand {
   const root = document.documentElement;
-  const reader = new Reader();
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const push = new Push(/Linux/.test(navigator.userAgent) ? WEIGHT.linux : WEIGHT.others);
   let frame = 0;
-  let aim: number | null = null;
+  let last = 0;
+  let trip: {
+    from: number;
+    to: number;
+    began: number;
+    ms: number;
+    curve(t: number): number;
+    then?(): void;
+  } | null = null;
+  let next = 0; // one more page, asked for while this one turns
+  let base = 0; // where the page rests while it's pulled
+  let shown = 0; // px it's pulled from there
+  let put = 0;
 
+  const place = (y: number) => {
+    scrollTo({ top: y, behavior: 'instant' });
+    put = scrollY;
+  };
   const end = () => {
     cancelAnimationFrame(frame);
     frame = 0;
-    aim = null;
+    trip = null;
+    next = shown = push.at = 0;
   };
-  const to = (y: number, time = ms, then?: () => void) => {
-    cancelAnimationFrame(frame);
-    aim = y;
-    const from = scrollY;
-    const began = performance.now();
-    const go = (now: number) => {
-      const t = Math.min(1, Math.max(0, now - began) / time);
-      scrollTo({ top: from + (y - from) * out(t), behavior: 'instant' });
-      if (t < 1) frame = requestAnimationFrame(go);
-      else {
-        end();
-        then?.();
-      }
-    };
-    frame = requestAnimationFrame(go);
+  const wake = () => {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(draw);
   };
-  const step = (way: number) => {
-    const next = target(aim ?? scrollY, stops(), way);
-    if (next !== null) to(next);
-    return next !== null;
+  function draw(now: number) {
+    frame = 0;
+    const dt = Math.max(0, now - last) / 1000;
+    last = now;
+    if (trip) {
+      const { from, to, began, curve, then } = trip;
+      const t = Math.min(1, Math.max(0, now - began) / trip.ms);
+      place(from + (to - from) * curve(t));
+      if (t < 1) return wake();
+      trip = null;
+      base = to;
+      shown = 0;
+      then?.();
+      const way = next;
+      next = 0;
+      if (way) step(way);
+      if (push.at) wake();
+      return;
+    }
+    // Somebody else moved the page, such as the scrollbar or a search
+    if (Math.abs(scrollY - put) > 3) return end();
+    push.ease(now, dt);
+    const goal = calm.matches ? 0 : resist(push.at) * reach(Math.sign(push.at));
+    shown += (goal - shown) * (1 - Math.exp(-dt * 25));
+    if (!push.at && Math.abs(shown) < 0.5) shown = 0;
+    place(base + shown);
+    if (push.at || shown) wake();
+  }
+  // How far a pull can move the page before it gives way
+  const reach = (way: number) => {
+    const goal = target(base, stops(), way);
+    return goal === null ? 0 : Math.min(Math.abs(goal - base) * 0.22, innerHeight * 0.14);
   };
+  const travel = (y: number, time: number, curve = out, then?: () => void) => {
+    push.at = next = 0;
+    trip = { from: scrollY, to: y, began: performance.now(), ms: time, curve, then };
+    wake();
+  };
+  // Where the page is, or where it's going
+  const here = () => trip?.to ?? (frame ? base : scrollY);
+  function step(way: number) {
+    const goal = target(here(), stops(), way);
+    if (goal === null) return false;
+    if (trip && Math.sign(trip.to - trip.from) === way) next = way;
+    else travel(goal, calm.matches ? 1 : ms, turning);
+    return true;
+  }
 
   const holds = (el: EventTarget | null) => {
     for (let e = el as HTMLElement | null; e && e !== document.body; e = e.parentElement)
@@ -117,23 +248,33 @@ export function hand(stops: () => number[], ms = 480): Hand {
     if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || holds(e.target)) return;
     root.dataset.hand = 'wheel';
     const all = stops();
-    const last = all[all.length - 1];
-    const y = aim ?? scrollY;
+    const bottom = all[all.length - 1];
+    const y = here();
     const size =
       e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
-    if (y > last + 2) {
-      // Free reading. Coming back up it stops at the last stop, it doesn't run past it
-      reader.read(e.timeStamp, size);
-      if (size < 0 && y + size <= last) {
+    const now = e.timeStamp;
+    if (y > bottom + 2 || (y >= bottom - 2 && size > 0)) {
+      // Free reading. What's left of the push that came here doesn't run on into it
+      if (!push.follow(now, size, !!trip) || trip) return e.preventDefault();
+      push.at = 0;
+      // Coming back up it stops at the last stop, it doesn't run past it
+      if (size < 0 && y + size <= bottom) {
         e.preventDefault();
-        if (aim === null) to(last, 260);
+        push.spend();
+        travel(bottom, 260);
       }
       return;
     }
-    const way = reader.read(e.timeStamp, size);
-    if (y >= last - 2 && size > 0 && aim === null) return;
+    if (y <= all[0] + 2 && size < 0 && !trip) return void push.follow(now, size);
     e.preventDefault();
+    if (!frame) {
+      base = put = scrollY;
+      shown = 0;
+    }
+    const notch = e.deltaMode === 1 || (e as { wheelDeltaY?: number }).wheelDeltaY! % 120 === 0;
+    const way = push.read(now, size, !!trip, notch);
     if (way) step(way);
+    else if (push.at) wake();
   };
   const key = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
@@ -143,9 +284,9 @@ export function hand(stops: () => number[], ms = 480): Hand {
     const way = { ArrowDown: 1, PageDown: 1, ' ': e.shiftKey ? -1 : 1, ArrowUp: -1, PageUp: -1 }[
       e.key
     ];
-    if (!way || (aim ?? scrollY) > stops().at(-1)! + 2) return;
+    if (!way || here() > stops().at(-1)! + 2) return;
     root.dataset.hand = 'wheel';
-    if (step(way)) e.preventDefault();
+    if ((e.repeat && trip) || step(way)) e.preventDefault();
   };
   let down = 0;
   let watch = 0;
@@ -173,7 +314,7 @@ export function hand(stops: () => number[], ms = 480): Hand {
       still = Math.abs(gone) < 0.3 ? still + 1 : 0;
       if (back < 2 && still < 5) return void (watch = requestAnimationFrame(look));
       root.dataset.hand = 'pull';
-      to(goal, 380, () => (root.dataset.hand = 'finger'));
+      travel(goal, 380, out, () => (root.dataset.hand = 'finger'));
     };
     watch = requestAnimationFrame(look);
   };
@@ -183,7 +324,7 @@ export function hand(stops: () => number[], ms = 480): Hand {
     const all = stops();
     if (scrollY > all[all.length - 1]) return;
     const near = all.reduce((a, b) => (Math.abs(b - scrollY) < Math.abs(a - scrollY) ? b : a));
-    if (Math.abs(near - scrollY) > 2) to(near, 260);
+    if (Math.abs(near - scrollY) > 2) travel(near, 260);
   };
 
   root.dataset.hand = matchMedia('(hover: none)').matches ? 'finger' : 'wheel';
@@ -193,7 +334,7 @@ export function hand(stops: () => number[], ms = 480): Hand {
   addEventListener('touchend', lift, { passive: true });
   addEventListener('scrollend', settle);
   return {
-    to,
+    to: (y, time = ms) => travel(y, time),
     stop() {
       end();
       delete root.dataset.hand;

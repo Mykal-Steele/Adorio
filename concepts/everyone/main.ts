@@ -251,7 +251,7 @@ function size() {
 
 pileUp({
   ids: () => stops(isPhone(seen())).map((s) => s.ids.join(' ')),
-  ms: 620,
+  ms: 900,
   cards: leaves,
   shows,
   fits() {

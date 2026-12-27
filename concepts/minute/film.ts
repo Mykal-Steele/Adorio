@@ -19,8 +19,13 @@ export const rests = scenes.map((s) => {
   const moves = s.parts.flatMap((p) => [p.until ?? 0, ...p.keys.map((k) => k[0])]);
   return Math.min(s.from + Math.max(...moves) + FRAME, s.to - FRAME);
 });
-// How much of the way to the next stop still shows the last picture
-const HOLD = 0.08;
+// How much of the way to the next stop still shows the last picture, while the next sheet comes up
+const HOLD = 0.4;
+// How much of the window that sheet covers. Slow at first, so a small pull only lifts its edge
+export function covered(q: number) {
+  const k = Math.min(Math.max(Math.floor(q), 0), rests.length - 1);
+  return k < rests.length - 1 && q - k < HOLD ? Math.max((q - k) / HOLD, 0) ** 2 : 0;
+}
 export function timeAt(q: number) {
   const k = Math.min(Math.max(Math.floor(q), 0), rests.length - 1);
   const part = q - k;
