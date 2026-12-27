@@ -59,6 +59,12 @@ const page: Page = {
   description: 'One portfolio, made several ways. Same projects in each, so pick the one you like.',
   bar: '#e9ecef',
   fonts: ['instrument.woff2'],
+  share: {
+    url: 'https://concepts.oakar.dev/',
+    picture: '/img/card.jpg',
+    alt: 'Oakar Oo, spelled with a letter from seven versions of my portfolio',
+  },
+  touch: '/img/touch.png',
   body,
 };
 

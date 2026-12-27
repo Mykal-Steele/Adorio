@@ -27,16 +27,16 @@ const tiles = all<HTMLAnchorElement>('.tile');
 const names = new Map(sites.map((s) => [s.host, s.name]));
 let busy = false;
 
+const hosts = sites.map((s) => s.host);
+const shown = () => tiles.map((t) => t.dataset.host as string);
+let coming: string[] | undefined;
+
 async function shuffle() {
   if (busy) return;
   busy = true;
-  const now = tiles.map((t) => t.dataset.host as string);
+  const now = shown();
   const held = () => tiles.flatMap((t, i) => (t.matches(':hover, :focus-visible') ? [i] : []));
-  const dealt = deal(
-    sites.map((s) => s.host),
-    now,
-    held(),
-  );
+  const dealt = coming ?? deal(hosts, now, []);
   await Promise.all(dealt.map(load));
   // A letter never changes under someone's finger, so look again now that the pictures are here
   const next = settle(now, dealt, held());
@@ -65,6 +65,9 @@ async function shuffle() {
   });
   await Promise.all(turns);
   busy = false;
+  // Have the next seven ready, so the button answers at once
+  coming = deal(hosts, shown(), []);
+  if (!saving()) coming.forEach(load);
 }
 
 const again = document.querySelector<HTMLButtonElement>('.again');

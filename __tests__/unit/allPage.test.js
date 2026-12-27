@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'bun:test';
-import { existsSync, statSync } from 'node:fs';
+import { afterAll, describe, expect, it } from 'bun:test';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { build } from '../../concepts/build.js';
 import page from '../../concepts/all/page.ts';
 import { CUTS, FIRST, WHOLE, deal, half, settle } from '../../concepts/all/cut.ts';
 import { groups, sites } from '../../concepts/all/sites.ts';
@@ -130,5 +132,42 @@ describe('the short films on the cards', () => {
   it('should cost nothing until a card is near, so none of them is in the page itself', () => {
     expect(page.body).not.toContain('<video');
     expect(page.body).not.toContain('.mp4');
+  });
+});
+
+describe('a link to the page, pasted in a chat', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'all-'));
+  const made = build('all', folder).then(() => readFileSync(join(folder, 'index.html'), 'utf8'));
+  afterAll(() => rmSync(folder, { recursive: true, force: true }));
+  const tag = (html, name) =>
+    html.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)">`))?.[1];
+
+  it('should show a big picture with a title and a line under it', async () => {
+    const html = await made;
+    expect(tag(html, 'og:title')).toContain('Oakar Oo');
+    expect(tag(html, 'og:description').length).toBeGreaterThan(40);
+    expect(tag(html, 'og:type')).toBe('website');
+    expect(tag(html, 'og:site_name')).toBe('Oakar Oo');
+    expect(tag(html, 'og:url')).toBe('https://concepts.oakar.dev/');
+    expect(tag(html, 'twitter:card')).toBe('summary_large_image');
+    expect(tag(html, 'og:image:alt').length).toBeGreaterThan(10);
+  });
+  it('should give the picture as a full address to a jpg of the size it says, light enough for every chat app', async () => {
+    const html = await made;
+    const picture = tag(html, 'og:image');
+    expect(picture).toBe('https://concepts.oakar.dev/img/card.jpg');
+    const file = readFileSync(join(folder, 'img/card.jpg'));
+    expect(file.length).toBeLessThan(300_000);
+    const at = file.findIndex((b, i) => b === 0xff && [0xc0, 0xc2].includes(file[i + 1]));
+    expect(String(file.readUInt16BE(at + 7))).toBe(tag(html, 'og:image:width'));
+    expect(String(file.readUInt16BE(at + 5))).toBe(tag(html, 'og:image:height'));
+    expect(tag(html, 'og:image:width')).toBe('1200');
+    expect(tag(html, 'og:image:height')).toBe('630');
+  });
+  it('should name its own address and have an icon for a home screen', async () => {
+    const html = await made;
+    expect(html).toContain('<link rel="canonical" href="https://concepts.oakar.dev/">');
+    expect(html).toContain('<link rel="apple-touch-icon" href="/img/touch.png">');
+    expect(existsSync(join(folder, 'img/touch.png'))).toBe(true);
   });
 });

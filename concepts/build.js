@@ -54,6 +54,20 @@ export async function build(name, out = join(here, 'out', name)) {
     cpSync(join(photos, file), join(out, file), { recursive: true });
   }
 
+  const { share, touch } = page;
+  const sharing = share
+    ? `<link rel="canonical" href="${text(share.url)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Oakar Oo">
+<meta property="og:url" content="${text(share.url)}">
+<meta property="og:image" content="${text(new URL(share.picture, share.url).href)}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${text(share.alt)}">
+<meta name="twitter:card" content="summary_large_image">
+`
+    : '';
   const html = `<!doctype html>
 <html lang="en"${page.html ? ` ${page.html}` : ''}>
 <head>
@@ -64,8 +78,8 @@ export async function build(name, out = join(here, 'out', name)) {
 <meta name="theme-color" content="${page.bar}">
 <meta property="og:title" content="${text(page.title)}">
 <meta property="og:description" content="${text(page.description)}">
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
-${(page.fonts ?? []).map((f) => `<link rel="preload" href="/fonts/${f}" as="font" type="font/woff2" crossorigin>`).join('\n')}
+${sharing}<link rel="icon" href="/icon.svg" type="image/svg+xml">
+${touch ? `<link rel="apple-touch-icon" href="${touch}">\n` : ''}${(page.fonts ?? []).map((f) => `<link rel="preload" href="/fonts/${f}" as="font" type="font/woff2" crossorigin>`).join('\n')}
 <style>${style}</style>
 ${script}
 </head>

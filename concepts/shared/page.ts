@@ -8,6 +8,10 @@ export interface Page {
   bar: string;
   // Fonts the first screen needs, from the concept's fonts folder
   fonts?: string[];
+  // How a link to the page looks in a chat: its own address, and a 1200 by 630 jpg from its img folder
+  share?: { url: string; picture: string; alt: string };
+  // A square png for a phone's home screen
+  touch?: string;
   // Extra classes or attributes on <html>
   html?: string;
 }
